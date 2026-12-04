@@ -97,13 +97,14 @@
     <b>Mouse / arrow keys</b><span>look around (arrows work while you walk)</span>
     <b>Left click</b><span>katana: hit · yumi: shoot · shuriken: throw · <b>hold</b> to break blocks (pickaxes are faster)</span>
     <b>Right click</b><span>place block · use doors, chests, beds and the forge</span>
+    <b>Right click a horse</b><span>climb on and tame it (wild horses throw you off at first: keep trying!) · <b>Shift</b> get off</span>
     <b>1 – 9 / wheel</b><span>choose tool or block</span>
     <b>E</b><span>inventory (drag items into your hotbar)</span>
     <b>M</b><span>treasure map (on treasure-hunt days)</span>
     <b>F</b><span>eat a fish (heals you)</span>
     <b>H</b><span>pause and show these controls</span>
     <b>N</b><span>sound on / off · <b>Esc</b> pause</span>
-    <b>🎮 Controller</b><span>left stick walk (press it: run) · right stick look (press it: crouch) · <b>B</b> jump · <b>ZR</b> hit / hold to break · <b>ZL</b> or <b>A</b> place / use · <b>L R</b> choose · <b>X</b> inventory · <b>Y</b> map · ↓ eat fish · <b>−</b> controls · <b>+</b> pause / play. In menus: stick moves the pointer, <b>A</b> clicks, <b>B</b> goes back.</span>
+    <b>🎮 Controller</b><span>left stick walk (press it: run) · right stick look (press it: crouch / get off a horse) · <b>B</b> jump · <b>ZR</b> hit / hold to break · <b>ZL</b> or <b>A</b> place / use · <b>L R</b> choose · <b>X</b> inventory · <b>Y</b> map · ↓ eat fish · <b>−</b> controls · <b>+</b> pause / play. In menus: stick moves the pointer, <b>A</b> clicks, <b>B</b> goes back.</span>
   </div>
   <button class="btn" id="play">Click to play (🎮 or press +)</button>
   <div id="note"></div>
@@ -684,7 +685,7 @@ function moveAxis(e, ax, d) { // ax 0 = x, 2 = z
   if (!bs.length) { if (ax) p.z = n; else p.x = n; return; }
   if (e.onGround) { // a low ledge such as a stair: step up onto it
     const top = Math.max(...bs.map(b => b[4]));
-    if (top - p.y <= STEP && !at(top).length) { if (ax) p.z = n; else p.x = n; p.y = top; return; }
+    if (top - p.y <= (e.step || STEP) && !at(top).length) { if (ax) p.z = n; else p.x = n; p.y = top; return; }
   }
   const lo = ax ? 2 : 0, hi = ax ? 5 : 3;
   const c = d > 0 ? Math.min(...bs.map(b => b[lo])) - e.hw - 1e-4 : Math.max(...bs.map(b => b[hi])) + e.hw + 1e-4;
@@ -945,6 +946,137 @@ function hitBird(b) {
   const n = Math.random() < 0.4 ? 2 : 1; mats.feather += n; saveDirty = true; SFX.ding(); toast(`🐦 Got it! +${n} 🪶 Feather`); questEvent("bird");
 }
 
+// ---------- Horses ----------
+// Wild horses wander the meadows. Climb on (right click) to tame one: it throws you off a few times, then trusts you.
+const HORSE_COATS = [
+  { body: 0x8a5a2b, mane: 0x2e1c10 }, { body: 0xece6da, mane: 0xa89f90 }, { body: 0x2a2420, mane: 0x0e0c0a },
+  { body: 0xa9561f, mane: 0xf0e2c4 }, { body: 0x8e8f96, mane: 0x3c3d44, spots: true }, { body: 0xd6b07a, mane: 0xf7efdc },
+  { body: 0xfff4f8, mane: 0xff5aa8, flowers: true, name: "Sakura" }, // white with a pink mane and a flower crown
+  { body: 0xd7c6f2, mane: 0x8a56d0, ribbon: true, name: "Fuji" },    // lavender with a ribbon (fuji = wisteria)
+  { body: 0xffffff, mane: "rainbow", horn: true, name: "Niji" },     // the unicorn (niji = rainbow)
+];
+const UNICORN = 8, RAINBOW_COLS = [0xff5a5a, 0xffa53a, 0xffe14a, 0x5ad16a, 0x4aa8ff, 0xa86aff];
+const HORSE_NAMES = ["Hana", "Yuki", "Momo", "Kumo", "Hoshi", "Kaze", "Mochi", "Sora", "Kiko", "Ume", "Taro", "Kuri"];
+const horses = []; let riding = null;
+function makeHorseMesh(coat) {
+  const C = HORSE_COATS[coat], L = c => new THREE.MeshLambertMaterial({ color: c }), body = L(C.body), dark = L(0x2a2018);
+  const maneCol = i => C.mane === "rainbow" ? RAINBOW_COLS[i % 6] : C.mane;
+  const g = new THREE.Group(), box = (w, h, d, m, x, y, z, par) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); (par || g).add(b); return b; };
+  box(0.62, 0.62, 1.35, body, 0, 1.15, 0);
+  if (C.spots) for (let i = 0; i < 7; i++) box(0.64, 0.12, 0.14, L(0xd8d8dc), 0, 1.0 + (i % 3) * 0.17, -0.5 + i * 0.16);
+  const neck = new THREE.Group(); neck.position.set(0, 1.32, 0.56); neck.rotation.x = 0.45; g.add(neck);
+  box(0.3, 0.8, 0.36, body, 0, 0.38, 0, neck);
+  for (let i = 0; i < 5; i++) box(0.14, 0.2, 0.13, L(maneCol(i)), 0, 0.1 + i * 0.16, -0.23, neck);
+  const head = new THREE.Group(); head.position.set(0, 0.8, 0.16); head.rotation.x = 0.3; neck.add(head);
+  box(0.3, 0.32, 0.62, body, 0, 0, 0.1, head); box(0.31, 0.16, 0.16, dark, 0, -0.08, 0.36, head);
+  for (const sx of [-0.155, 0.155]) { box(0.02, 0.06, 0.06, dark, sx, 0.06, -0.02, head); box(0.07, 0.15, 0.07, body, sx * 0.6, 0.22, -0.16, head); }
+  if (C.horn) { const horn = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.55, 8), new THREE.MeshLambertMaterial({ color: 0xfff0a0, emissive: 0x554400 })); horn.position.set(0, 0.36, 0.06); horn.rotation.x = 0.7; head.add(horn); }
+  if (C.flowers) for (let i = 0; i < 5; i++) { const a = (i / 4 - 0.5) * 2.2; box(0.11, 0.11, 0.11, L(i % 2 ? 0xffffff : 0xff4fa0), Math.sin(a) * 0.19, 0.2, -0.12 + Math.cos(a) * 0.05, head); }
+  const tail = new THREE.Group(); tail.position.set(0, 1.38, -0.68); tail.rotation.x = 0.35; g.add(tail);
+  for (let i = 0; i < 3; i++) box(0.14, 0.24, 0.14, L(maneCol(i * 2)), 0, -0.12 - i * 0.22, 0, tail);
+  if (C.ribbon) { const rib = L(0x7a3cc8); box(0.26, 0.1, 0.06, rib, 0, 0.0, -0.02, tail); box(0.06, 0.14, 0.06, rib, 0, -0.08, -0.02, tail); }
+  const legs = [[-0.19, 0.5], [0.19, 0.5], [-0.19, -0.5], [0.19, -0.5]].map(([x, z]) => { const piv = new THREE.Group(); piv.position.set(x, 0.85, z); g.add(piv);
+    box(0.18, 0.72, 0.18, body, 0, -0.36, 0, piv); box(0.19, 0.14, 0.19, dark, 0, -0.78, 0, piv); return piv; });
+  const saddle = new THREE.Group(); g.add(saddle);
+  box(0.7, 0.04, 0.72, L(coat >= 6 ? 0xff9fd0 : 0x2a4a9a), 0, 1.47, 0.02, saddle); box(0.5, 0.12, 0.5, L(0x7a3418), 0, 1.53, 0.02, saddle); box(0.52, 0.06, 0.06, L(0xe0b040), 0, 1.6, 0.25, saddle);
+  scene.add(g);
+  return { g, legs, neck, tail, saddle };
+}
+function makeHorse(coat, p, o = {}) {
+  const h = { pos: new THREE.Vector3(p[0], p[1], p[2]), vel: new THREE.Vector3(), hw: 0.55, h: 1.6, step: 1.05, coat, tame: !!o.tame, trust: o.trust || 0, name: o.name || null, home: o.home || null,
+    yaw: o.yaw != null ? o.yaw : Math.random() * 6.28, wanderT: Math.random() * 3, walk: 0, graze: false, phase: Math.random() * 6, buckT: 0, mesh: makeHorseMesh(coat) };
+  h.mesh.saddle.visible = h.tame; horses.push(h); return h;
+}
+function removeHorse(h) { scene.remove(h.mesh.g); h.mesh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); horses.splice(horses.indexOf(h), 1); if (riding === h) riding = null; }
+function spawnHorse(coat) { // on grass in the meadows (not in the mountain)
+  for (let t = 0; t < 80; t++) {
+    const x = 4 + Math.floor(Math.random() * (OLD.W - 8)), z = 4 + Math.floor(Math.random() * (D - 8)), y = surfaceY(x, z), g0 = get(x, y - 1, z);
+    if ((g0 !== GRASS && g0 !== PETALGRASS) || boxHits(x + 0.5, y, z + 0.5, 0.55, 1.6)) continue;
+    return makeHorse(coat, [x + 0.5, y, z + 0.5]);
+  }
+}
+function spawnHerd() { const plain = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5); for (const c of [...plain, 6, 7, UNICORN]) spawnHorse(c); }
+function targetHorse(o, d, max) { let best = null, bt = max;
+  for (const h of horses) { if (h === riding) continue; const p = h.pos, t = rayBox(o, d, [p.x - 0.6, p.y, p.z - 0.6], [p.x + 0.6, p.y + 1.75, p.z + 0.6]); if (t != null && t < bt) { bt = t; best = h; } }
+  return best ? { h: best, t: bt } : null; }
+function neigh() { tone("sawtooth", 900, 520, 0.22, 0.07); setTimeout(() => tone("sawtooth", 760, 420, 0.3, 0.06), 200); }
+function mountHorse(h) {
+  if (riding || player.dead) return;
+  riding = h; h.vel.set(0, 0, 0); h.walk = 0; sprinting = false; neigh();
+  if (h.tame) toast(`🐴 Riding ${h.name}! Double-tap W (or press the left stick) to gallop · Space jumps · Shift gets off.`);
+  else { h.buckT = 1.2 + Math.random() * 1.8; toast(h.trust ? "🐴 Hold on! It's starting to trust you…" : "🐴 A wild horse! Hold on: it may throw you off. Keep trying to tame it!"); }
+}
+function dismount(thrown) {
+  const h = riding; if (!h) return; riding = null; h.vel.set(0, 0, 0); if (h.tame) h.home = [h.pos.x, h.pos.z];
+  const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  for (const [ox, oz] of [[rx, rz], [-rx, -rz], [0, 0]]) { const x = h.pos.x + ox * 1.15, z = h.pos.z + oz * 1.15;
+    if (!ox || !boxHits(x, h.pos.y, z, player.hw, 1.8)) { player.pos.set(x, h.pos.y, z); break; } }
+  player.vel.set(thrown ? rx * 4 : 0, thrown ? 6 : 0, thrown ? rz * 4 : 0);
+}
+function tameTry(h) {
+  if (Math.random() < 0.3 + h.trust * 0.25) {
+    h.tame = true; h.home = [h.pos.x, h.pos.z]; h.mesh.saddle.visible = true; saveDirty = true;
+    const taken = horses.map(o => o.name);
+    h.name = HORSE_COATS[h.coat].name && !taken.includes(HORSE_COATS[h.coat].name) ? HORSE_COATS[h.coat].name : HORSE_NAMES.find(n => !taken.includes(n)) || "Uma";
+    SFX.fanfare(); for (let i = 0; i < 4; i++) setTimeout(() => burst(h.pos.x, h.pos.y + 2, h.pos.z, i % 2 ? 0xff4a7a : 0xff9fd0, 6, 2.5), i * 150);
+    questEvent("tame");
+    toast(`❤️ You tamed a horse! Its name is ${h.name}. Ride: W A S D, double-tap W to gallop, Space jumps, Shift gets off.`, true);
+  } else { h.trust++; neigh(); dismount(true); toast("🐴 Whoa! The horse threw you off. Try again: it trusts you a little more each time."); }
+}
+function rideHorse(dt, wet) { // the horse moves; you sit on it
+  const h = riding, cl = v => Math.max(-1, Math.min(1, v));
+  const f = cl((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + pad.mz), s = cl((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pad.mx), jump = keys.Space || pad.jump;
+  if (f <= 0) sprinting = false;
+  if (!h.tame) { // bucking and jumping about
+    h.buckT -= dt; h.vel.x += (Math.random() - 0.5) * 60 * dt; h.vel.z += (Math.random() - 0.5) * 60 * dt; h.vel.x *= 0.94; h.vel.z *= 0.94;
+    if (h.onGround && Math.random() < dt * 2.5) h.vel.y = 6; h.yaw += (Math.random() - 0.5) * dt * 8;
+  } else {
+    const uni = h.coat === UNICORN, spd = (sprinting ? (uni ? 13 : 10.5) : 6) * (wet ? 0.5 : 1);
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    let mx = fx * f + rx * s, mz = fz * f + rz * s; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    const k = Math.min(1, dt * (h.onGround || wet ? 6 : 2));
+    h.vel.x += (mx * spd - h.vel.x) * k; h.vel.z += (mz * spd - h.vel.z) * k;
+    h.yaw = Math.atan2(-Math.sin(yaw), -Math.cos(yaw)); // the horse looks where you look
+    if (wet) { if (jump) h.vel.y = h.hitWall ? 7.5 : Math.min(3, h.vel.y + 22 * dt); }
+    else if (jump && h.onGround) h.vel.y = uni ? 12 : 10;
+  }
+  if (wet) h.vel.y = Math.max(-2.5, h.vel.y - 8 * dt); else h.vel.y = Math.max(-30, h.vel.y - 28 * dt);
+  const ox = h.pos.x, oz = h.pos.z;
+  moveEntity(h, dt);
+  if (h.tame) questEvent("ride", Math.hypot(h.pos.x - ox, h.pos.z - oz));
+  if (h.pos.y < -10) { h.pos.y = surfaceY(Math.floor(h.pos.x), Math.floor(h.pos.z)); h.vel.set(0, 0, 0); }
+  player.pos.set(h.pos.x - Math.sin(h.yaw) * 0.3, h.pos.y + 1.05, h.pos.z - Math.cos(h.yaw) * 0.3); player.vel.set(0, 0, 0); player.onGround = true; player.sneak = false; player.h = 1.8;
+  player.eyeH += (1.6 - player.eyeH) * Math.min(1, dt * 12);
+  if (!h.tame && h.buckT <= 0) tameTry(h);
+}
+function updateHorses(dt) {
+  for (const h of horses) {
+    if (h !== riding) {
+      h.wanderT -= dt;
+      if (h.wanderT <= 0) { h.wanderT = 2 + Math.random() * 5; const go = Math.random() < (h.tame ? 0.25 : 0.55); h.walk = go ? 1.3 : 0; h.graze = !go && Math.random() < 0.7; if (go) h.yaw = Math.random() * Math.PI * 2; }
+      if (h.tame && h.home && h.walk && Math.hypot(h.pos.x - h.home[0], h.pos.z - h.home[1]) > 4) h.yaw = Math.atan2(h.home[0] - h.pos.x, h.home[1] - h.pos.z); // tame horses stay near where you left them
+      const dx = Math.sin(h.yaw), dz = Math.cos(h.yaw);
+      if (h.walk) { const ax = Math.floor(h.pos.x + dx * 1.4), az = Math.floor(h.pos.z + dz * 1.4); // don't walk into lakes, off cliffs or into the mountain
+        const bad = ax < 2 || az < 2 || ax >= W - 2 || az >= D - 2 || (!h.tame && ax >= OLD.W - 2) || get(ax, surfaceY(ax, az) - 1, az) === WATER || Math.abs(surfaceY(ax, az) - h.pos.y) > 2;
+        if (bad) { h.yaw += Math.PI * (0.6 + Math.random() * 0.8); h.walk = 0; h.wanderT = 1; } }
+      const wet = inWater(h);
+      h.vel.x += (dx * h.walk - h.vel.x) * Math.min(1, dt * 4); h.vel.z += (dz * h.walk - h.vel.z) * Math.min(1, dt * 4);
+      if (wet) h.vel.y = Math.max(-2, Math.min(2, h.vel.y + 6 * dt)); else h.vel.y -= 28 * dt;
+      moveEntity(h, dt);
+      if (h.hitWall && h.onGround && h.walk) h.vel.y = 7.5;
+      if (h.pos.y < -10) { h.pos.y = surfaceY(Math.floor(h.pos.x), Math.floor(h.pos.z)); h.vel.set(0, 0, 0); }
+    }
+    const m = h.mesh, sp = Math.hypot(h.vel.x, h.vel.z);
+    m.g.position.copy(h.pos); let dy = h.yaw - m.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.g.rotation.y += dy * Math.min(1, dt * 8);
+    h.phase += dt * (2 + sp * 2.2); const sw = Math.min(0.9, sp * 0.13) * Math.sin(h.phase);
+    m.legs[0].rotation.x = m.legs[3].rotation.x = sw; m.legs[1].rotation.x = m.legs[2].rotation.x = -sw;
+    m.neck.rotation.x += ((h.graze && sp < 0.3 && h !== riding ? 1.9 : 0.45) - m.neck.rotation.x) * Math.min(1, dt * 3);
+    m.tail.rotation.z = Math.sin(clock * 2 + h.phase) * 0.15;
+    m.g.rotation.x = h === riding && !h.tame ? Math.sin(clock * 13) * 0.22 : 0; // bucking
+    if (h.coat === UNICORN && Math.random() < dt * 4) burst(h.pos.x + (Math.random() - 0.5), h.pos.y + 1 + Math.random(), h.pos.z + (Math.random() - 0.5), RAINBOW_COLS[Math.floor(Math.random() * 6)], 1, 0.8);
+  }
+}
+
 // ---------- Items ----------
 // Everything you can put in the hotbar. "need" items must be unlocked first: at the forge or as a quest prize.
 const ITEMS = {}, INV_ORDER = [], GEAR_ORDER = [];
@@ -1098,6 +1230,7 @@ function primary() {
 function secondary() {
   if (player.dead || cool > 0) return;
   const d = lookDir(), hit = raycastBlock(eye(), d, 6);
+  const ht = targetHorse(eye(), d, 3.5); if (ht && (!hit || ht.t < hit.t)) { mountHorse(ht.h); cool = 0.4; return; }
   if (hit && hit.t <= 5.5) { // using a block comes before placing one
     const hb = world[I(hit.x, hit.y, hit.z)];
     if (isDoor(hb)) { toggleDoor(hit.x, hit.y, hit.z); return; }
@@ -1129,7 +1262,7 @@ function hurtPlayer(n, kx, kz) {
   player.hp -= n * armour(); player.hurtT = 5; SFX.hurt();
   player.vel.x += kx * 7; player.vel.z += kz * 7; player.vel.y = Math.max(player.vel.y, 4);
   const h = $("hurt"); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 180);
-  if (player.hp <= 0.01) { player.hp = 0; player.dead = true; if (quest && quest.type === "survive" && !quest.done) { quest.failed = true; hudCache = ""; } document.exitPointerLock && document.exitPointerLock(); if (padPlay) leaveGame();
+  if (player.hp <= 0.01) { player.hp = 0; player.dead = true; if (riding) dismount(); if (quest && quest.type === "survive" && !quest.done) { quest.failed = true; hudCache = ""; } document.exitPointerLock && document.exitPointerLock(); if (padPlay) leaveGame();
     $("deadInfo").textContent = `You survived until day ${dayNum} · zombies defeated: ${kills}. You keep all your things.`; show("dead"); }
 }
 function eatFish() {
@@ -1174,7 +1307,7 @@ function clearQuest() {
 }
 function newQuest() {
   clearQuest();
-  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", "zombies", "cave", "summit", "birds", "survive", "mine", "tomb"].filter(t => t !== "tomb" || tomb).filter(t => !quest || t !== quest.type);
+  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", "zombies", "cave", "summit", "birds", "survive", "mine", "tomb", "horse"].filter(t => t !== "tomb" || tomb).filter(t => t !== "horse" || horses.length).filter(t => !quest || t !== quest.type);
   const fossilDay = (!quest || quest.type !== "fossil") && Math.random() < 0.34;
   const q = { type: fossilDay ? "fossil" : pick(types), day: dayNum, done: false, n: 0, prize: pickPrize() };
   const px = player.pos.x, pz = player.pos.z;
@@ -1205,6 +1338,7 @@ function newQuest() {
     const a = Math.random() * Math.PI * 2, off = Math.random() * 4; q.center = [tomb.entrance[0] + Math.cos(a) * off, tomb.entrance[1] + Math.sin(a) * off]; q.r = 7;
   }
   if (q.type === "birds") q.goal = 3 + Math.floor(Math.random() * 3);
+  if (q.type === "horse") { q.ride = !horses.some(h => !h.tame); q.goal = q.ride ? 150 + 50 * Math.floor(Math.random() * 3) : 1; } // tame one, or (all tame) go for a long ride
   if (q.type === "stars") {
     q.stars = []; q.next = 0; let fx = px, fz = pz;
     for (let i = 0; i < 5; i++) { const s = landSpot(10, 22, fx, fz) || landSpot(4, 40, SPAWN_X, SPAWN_Z); if (!s) break; q.stars.push([s[0] + 0.5, s[1] + 1.2, s[2] + 0.5]); fx = s[0]; fz = s[2]; }
@@ -1231,6 +1365,8 @@ function questText(q) {
     case "summit": return { title: "🏔️ Mountain climber", desc: "Climb to the very top of the mountain in the east and touch the red flag!" };
     case "fossil": { const f = FOSSILS[q.kind]; return { title: "🦴 Fossil hunter", desc: `Find the ${f.icon} ${f.name}! It's buried deep (3 to 6 blocks down) somewhere in the circle on your map (M). When you dig right next to it you'll see bits of bone!` }; }
     case "tomb": return { title: "👑 The mummy's tomb", desc: "Deep in the mountain is a labyrinth. Find the tomb, defeat the Pharaoh mummy and open his treasure! The entrance is in the circle on your map (M)." };
+    case "horse": return q.ride ? { title: "🐴 Long ride", desc: `Ride one of your horses ${q.goal} blocks. Gallop!`, prog: `${Math.floor(q.n)} / ${q.goal}` }
+      : { title: "🐴 Horse whisperer", desc: "Tame a wild horse! Right-click it to climb on. It throws you off at first: keep trying, it trusts you more each time." };
     case "birds": return { title: "🐦 Bird hunter", desc: `Shoot ${q.goal} birds with your yumi or shuriken (they fly in the daytime).`, prog: `${q.n} / ${q.goal}` };
     case "survive": return { title: "🌙 Survivor", desc: "Don't die before the next sunrise. Build a safe house!", prog: q.failed ? "❌ You died. A new quest comes at sunrise." : "You win at sunrise" };
     case "fish": return { title: "🎣 Fisher", desc: `Catch ${q.goal} fish in a lake: hit them with your katana.`, prog: `${q.n} / ${q.goal}` };
@@ -1249,6 +1385,8 @@ function completeQuest() {
 function questEvent(kind, a) {
   const q = quest; if (!q || q.done) return;
   if (kind === "kill" && q.type === "zombies") { q.n++; hudCache = ""; if (q.n >= q.goal) completeQuest(); }
+  if (kind === "tame" && q.type === "horse" && !q.ride) completeQuest();
+  if (kind === "ride" && q.type === "horse" && q.ride) { const before = Math.floor(q.n); q.n += a; if (Math.floor(q.n) !== before) hudCache = ""; if (q.n >= q.goal) completeQuest(); }
   if (kind === "bird" && q.type === "birds") { q.n++; hudCache = ""; if (q.n >= q.goal) completeQuest(); }
   if (kind === "fish" && q.type === "fish") { q.n++; hudCache = ""; if (q.n >= q.goal) completeQuest(); }
   if (kind === "mine" && q.type === "mine" && a === q.mat) { q.n++; hudCache = ""; if (q.n >= q.goal) completeQuest(); }
@@ -1604,6 +1742,7 @@ addEventListener("keydown", e => {
   if (e.code === "Escape" && padPlay) { pauseGame(); return; }
   if (menu) { if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code[5] - 1); return; }
   keys[e.code] = true;
+  if (e.code.startsWith("Shift") && !e.repeat && riding) dismount();
   if (e.code === "KeyW" && !e.repeat) { const now = performance.now(); if (now - lastW < 300) sprinting = true; lastW = now; } // double-tap W to run
   if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code[5] - 1);
   if (e.code === "KeyM" && !e.repeat && playing) toggleMap();
@@ -1649,7 +1788,8 @@ function save() {
   if (noSave) return;
   try { let s = ""; for (let i = 0; i < world.length; i += 0x8000) s += String.fromCharCode.apply(null, world.subarray(i, i + 0x8000));
     localStorage.setItem(SAVE_KEY, JSON.stringify({ w: btoa(s), tod, dayNum, kills, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
-      mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used })); saveDirty = false; } catch (_) {}
+      mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used,
+      horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, yaw: h.yaw })) })); saveDirty = false; } catch (_) {}
 }
 function load() {
   try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!o) return false; const s = atob(o.w);
@@ -1662,6 +1802,7 @@ function load() {
     quest = o.quest || null; chests = o.chests || {}; player.spawn = o.spawn || null; regrow = o.regrow || [];
     if (!o.shell && !grown) { addGraniteShell(); saveDirty = true; } // worlds saved before granite existed
     Object.assign(fossils, o.fossils || {}); fossilBonus = !!o.fossilBonus; Object.assign(used, o.used || {});
+    if (Array.isArray(o.horses)) for (const hs of o.horses) if (HORSE_COATS[hs.coat]) makeHorse(hs.coat, hs.p, hs);
     if (!o.fossilsAdded && !grown) { addFossils(); saveDirty = true; }
     if (!o.fossilsV2) { thinFossils(); saveDirty = true; }
     if (o.tomb) tomb = o.tomb; else if (!tomb) { addTomb(); saveDirty = true; setTimeout(() => toast("👑 Rumours say a mummy's tomb is hidden deep inside the mountain…", true), 12000); }
@@ -1679,8 +1820,9 @@ function growOldWorld(s) { // keep every block of the old world, add new land (a
 function newWorld() {
   for (const zb of [...zombies]) removeZombie(zb);
   for (const f of [...fishes]) removeFish(f);
+  for (const h of [...horses]) removeHorse(h);
   clearQuest(); quest = null; chests = {}; player.spawn = null; regrow = [];
-  genWorld(Math.floor(Math.random() * 1e9)); tod = 0.08; dayNum = 1; kills = 0; respawn(); buildAll(); newQuest(); save();
+  genWorld(Math.floor(Math.random() * 1e9)); tod = 0.08; dayNum = 1; kills = 0; respawn(); buildAll(); spawnHerd(); newQuest(); save();
 }
 
 // ---------- Main loop ----------
@@ -1710,7 +1852,7 @@ function pollPad(dt) {
     pad.mx = ax[0]; pad.mz = -ax[1]; pad.jump = now[0];
     yaw -= ax[2] * Math.abs(ax[2]) * 3.2 * dt; pitch = Math.max(-1.55, Math.min(1.55, pitch - ax[3] * Math.abs(ax[3]) * 2.3 * dt));
     if (down(10)) sprinting = true;              // press the left stick: run
-    if (down(11)) pad.sneak = !pad.sneak;        // press the right stick: crouch on / off
+    if (down(11)) { if (riding) dismount(); else pad.sneak = !pad.sneak; } // press the right stick: crouch on / off (or get off the horse)
     if (down(7)) { lmb = true; primary(); }      // ZR: hit / shoot / hold to break
     if (up(7)) { lmb = false; mining = null; }
     if (down(6) || down(1)) secondary();         // ZL or A: place / use
@@ -1746,7 +1888,8 @@ function step(dt) {
   // arrow keys look around (handy on a laptop touchpad, which switches off while keys are held)
   yaw -= ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 2.4 * dt;
   pitch = Math.max(-1.55, Math.min(1.55, pitch + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 1.6 * dt));
-  // player movement
+  // player movement (or the horse, when riding)
+  if (riding) rideHorse(dt, wet); else {
   if (!player.dead) {
     const cl = v => Math.max(-1, Math.min(1, v));
     const f = cl((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + pad.mz), s = cl((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pad.mx);
@@ -1768,6 +1911,7 @@ function step(dt) {
   if (wet) player.vel.y = Math.max(-2.5, player.vel.y - 8 * dt); else player.vel.y = Math.max(-30, player.vel.y - 28 * dt);
   if (!wet && !player.onGround && (keys.Space || pad.jump) && player.vel.y < 0 && unlocked.has("glider") && !player.dead) player.vel.y = Math.max(player.vel.y, -2); // gliding
   moveEntity(player, dt);
+  }
   if (player.pos.y < -10) { player.pos.y = surfaceY(Math.floor(player.pos.x), Math.floor(player.pos.z)); player.vel.set(0, 0, 0); }
   player.hurtT -= dt; player.regenT += dt;
   if (!player.dead && player.hurtT <= 0 && player.hp < maxHp() && player.regenT > 3) { player.hp = Math.min(maxHp(), player.hp + 1); player.regenT = 0; }
@@ -1775,6 +1919,7 @@ function step(dt) {
   if (night && !player.dead) { spawnT -= dt; const max = Math.min(16, 3 + dayNum * 2);
     if (spawnT <= 0 && zombies.filter(z => !z.mummy).length < max) { spawnT = 3.5; spawnZombie(); } }
   updateZombies(dt, night);
+  updateHorses(dt);
   // fish: keep the lakes lively
   fishT -= dt; if (fishT <= 0) { fishT = 4; if (fishes.length < 16) spawnFish(); }
   updateFish(dt);
@@ -1851,12 +1996,13 @@ function frame(now) {
 if (!load()) { genWorld(Math.floor(Math.random() * 1e9)); respawn(); }
 buildAll(); buildHotbar(); buildHeld();
 for (let i = 0; i < 12; i++) spawnFish();
+if (!horses.length) { spawnHerd(); setTimeout(() => toast("🐴 Wild horses are running in the meadows! Right-click one to tame it.", true), 4000); }
 if (!quest || quest.day < dayNum) newQuest(); else spawnQuestObjs();
 if (grown) setTimeout(() => toast("🏔️ Your world grew! Look east: a big mountain with caves to explore.", true), 800);
 requestAnimationFrame(frame);
 window.__sw = { step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
-  completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
+  completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
 </script>
 </body>
 </html>

@@ -22,6 +22,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 | Crouch (you can't fall off edges) | `Shift` | Press the right stick in |
 | Hit, shoot, throw, hold to break | Left click | ZR |
 | Place a block, use doors, chests, bed, forge | Right click | ZL or A |
+| Climb on a horse / get off | Right click it / `Shift` | ZL or A / press the right stick in |
 | Choose an item | `1`–`9` or the mouse wheel | L / R |
 | Inventory | `E` | X |
 | Treasure map | `M` | Y |
@@ -42,6 +43,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
   - **Shuriken:** 1 iron makes 8, and you can pick them up again where they land.
 - **Wear and repair:** katanas and pickaxes wear out with use; watch the little bar on the hotbar. A worn-out one goes **blunt** (💥) and gets weak, but it never disappears. Repair it at the forge with 1 of its metal and 1 coal. The Bokken, the Sakura-maru and the yumi never wear out.
 - **Fossils:** six animals are hidden deep in the stone. Some only turn up on fossil map days, and bone dust means you're very close. Collect all six for a museum prize.
+- **Horses:** wild horses roam the meadows. Right-click one to climb on. At first it throws you off, but it trusts you a little more each time until it's tamed and gets a saddle and a name. Ride with `W A S D`, double-tap `W` to gallop, `Space` to jump (horses jump a whole block). Look out for the three special horses: **Sakura** (pink mane and a flower crown), **Fuji** (lavender with a ribbon) and **Niji**, a rainbow unicorn that's the fastest and jumps highest. Some daily quests ask you to tame a horse or go for a long ride.
 - **The mountain:** caves, birds, snow on top, and somewhere inside a **labyrinth with a mummy's tomb**. Defeat the Pharaoh to win his crown, which gives 5 extra hearts.
 
 ## Pictures
@@ -50,6 +52,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 |---|---|
 | ![Pharaoh's chamber](screenshots/pic_chamber.png) | ![Fossils](screenshots/pic_fossils.png) |
 | ![Labyrinth](screenshots/pic_maze.png) | ![Forge](screenshots/pic_forge.png) |
+| ![Horses](screenshots/pic_horses.png) | ![Riding Niji the unicorn](screenshots/pic_riding.png) |
 
 ---
 Made with [three.js](https://threejs.org) (MIT licence).
