@@ -175,7 +175,14 @@
 "use strict";
 const $ = id => document.getElementById(id);
 // ---------- World ----------
-const W = 128, D = 96, H = 48, CH = 16, SEA = 7, SPAWN_X = 48, SPAWN_Z = 48;
+// ---------- Worlds ----------
+// Each world has its own save. Your things (items, materials, fossils) are shared in the profile and travel with you.
+const WORLDS = { sakura: { key: "sakuraworld_v2", name: "Sakura World", icon: "🌸" }, egypt: { key: "sakuraworld_egypt", name: "Ancient Egypt", icon: "🏜️" } };
+try { const m = location.search.match(/[?&]world=(\w+)/); // ?world=egypt: a grown-up shortcut to visit a world early
+  if (m && WORLDS[m[1]]) { localStorage.setItem("sakuraworld_current", m[1]); history.replaceState(null, "", location.pathname); } } catch (_) {}
+const WORLD = WORLDS[localStorage.getItem("sakuraworld_current")] ? localStorage.getItem("sakuraworld_current") : "sakura";
+const W = WORLD === "egypt" ? 192 : 128, D = WORLD === "egypt" ? 144 : 96, H = 48, // Egypt is 1.5x wider and longer than the sakura world
+   CH = 16, SEA = 7, SPAWN_X = 48, SPAWN_Z = 48;
 const OLD = { W: 96, H: 32, D: 96 }; // size of the world before the mountain was added (old saves grow into the new size)
 const AIR = 0, GRASS = 1, DIRT = 2, STONE = 3, LOG = 4, LEAVES = 5, PLANKS = 6, GLASS = 7, SAND = 8, BEDROCK = 9, BRICK = 10, COBBLE = 11, BLOSSOM = 12, CHERRY = 13, PETALGRASS = 14;
 const WATER = 15, COAL_ORE = 16, IRON_ORE = 17, GOLD_ORE = 18, DIAMOND_ORE = 19;
@@ -221,12 +228,6 @@ function shapeOf(b, x, y, z, bump) { // the boxes of a shaped block (bump: the o
   if (bump && isGate(b)) return GATE_BUMP[b];
   return SHAPE[b];
 }
-// ---------- Worlds ----------
-// Each world has its own save. Your things (items, materials, fossils) are shared in the profile and travel with you.
-const WORLDS = { sakura: { key: "sakuraworld_v2", name: "Sakura World", icon: "🌸" }, egypt: { key: "sakuraworld_egypt", name: "Ancient Egypt", icon: "🏜️" } };
-try { const m = location.search.match(/[?&]world=(\w+)/); // ?world=egypt: a grown-up shortcut to visit a world early
-  if (m && WORLDS[m[1]]) { localStorage.setItem("sakuraworld_current", m[1]); history.replaceState(null, "", location.pathname); } } catch (_) {}
-const WORLD = WORLDS[localStorage.getItem("sakuraworld_current")] ? localStorage.getItem("sakuraworld_current") : "sakura";
 const SAVE_KEY = WORLDS[WORLD].key, PROFILE_KEY = "sakuraworld_profile";
 let pyramids = [], portals = [], portalArmed = false;
 let world = new Uint8Array(W * H * D);
@@ -352,9 +353,10 @@ function genEgypt(seed) {
     return (g(x0, z0) * (1 - fx) + g(x0 + 1, z0) * fx) * (1 - fz) + (g(x0, z0 + 1) * (1 - fx) + g(x0 + 1, z0 + 1) * fx) * fz; };
   const L = SEA + 4; // the flat ground level of the plateau where things are built
   const nileX = z => 22 + Math.sin(z / 13) * 5 + Math.sin(z / 5.3) * 1.2;
-  const OASIS = [62, 16], TEMPLE = [38, 64, 50, 75];
-  const PYR = [{ cx: 100, cz: 30, base: 31 }, { cx: 102, cz: 72, base: 23 }, { cx: 75, cz: 82, base: 15 }];
-  const flats = [...PYR.map(p => [p.cx - p.base / 2 - 3, p.cz - p.base / 2 - 3, p.cx + p.base / 2 + 3, p.cz + p.base / 2 + 3]), [TEMPLE[0] - 2, TEMPLE[1] - 2, TEMPLE[2] + 2, TEMPLE[3] + 2], [74, 22, 82, 38]];
+  const OASES = [[62, 16], [108, 126]], TEMPLE = [38, 64, 50, 75], SPHINX = [140, 50]; // the sphinx's nose is at SPHINX, it looks west to the great pyramid
+  const PYR = [{ cx: 100, cz: 30, base: 31 }, { cx: 102, cz: 72, base: 23 }, { cx: 75, cz: 82, base: 15 }, { cx: 162, cz: 120, base: 27 }, { cx: 174, cz: 24, base: 17 }];
+  const OBELISKS = [[79, 25], [79, 35], [145, 113], [145, 127], [134, 44], [134, 56]];
+  const flats = [...PYR.map(p => [p.cx - p.base / 2 - 3, p.cz - p.base / 2 - 3, p.cx + p.base / 2 + 3, p.cz + p.base / 2 + 3]), [TEMPLE[0] - 2, TEMPLE[1] - 2, TEMPLE[2] + 2, TEMPLE[3] + 2], [74, 22, 82, 38], [140, 110, 148, 130], [SPHINX[0] - 8, SPHINX[1] - 10, SPHINX[0] + 24, SPHINX[1] + 10]];
   const flatW = (x, z) => { let w = 0; for (const [a, b, c, d] of flats) { const dx = Math.max(a - x, 0, x - c), dz = Math.max(b - z, 0, z - d); w = Math.max(w, 1 - Math.min(1, Math.hypot(dx, dz) / 5)); } return w; };
   const hmap = [], green = [];
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
@@ -363,7 +365,7 @@ function genEgypt(seed) {
     if (dc < 12) { const t = Math.max(0, (dc - 7) / 5); h = h * t + L * (1 - t); }
     const dn = Math.abs(x - nileX(z)); // the river and its green banks
     if (dn < 3.5) h = SEA - 3 + dn * 0.6; else if (dn < 10) h = Math.min(h, SEA + 1 + (dn - 3.5) * 0.7);
-    const doa = Math.hypot(x - OASIS[0], z - OASIS[1]); if (doa < 9) h = Math.min(h, SEA - 2 + Math.pow(doa / 4.5, 2) * 4);
+    const doa = Math.min(...OASES.map(([ox, oz]) => Math.hypot(x - ox, z - oz))); if (doa < 9) h = Math.min(h, SEA - 2 + Math.pow(doa / 4.5, 2) * 4);
     hmap[x + z * W] = Math.max(2, Math.min(H - 6, Math.round(h))); green[x + z * W] = dn < 8 || doa < 7;
   }
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
@@ -402,7 +404,7 @@ function genEgypt(seed) {
     pyramids.push({ cx, cz, half, y0, chest, entrance: [cx - half - 1.5, cz + 0.5] });
   }
   // obelisks guard the great pyramid
-  for (const [ox, oz] of [[79, 25], [79, 35]]) {
+  for (const [ox, oz] of OBELISKS) {
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) set(ox + dx, L + 1, oz + dz, SANDSTONE);
     for (let y = L + 2; y <= L + 10; y++) set(ox, y, oz, y === L + 6 ? TOMB_GLYPH : SANDSTONE);
     set(ox, L + 11, oz, GOLD_BLOCK);
@@ -415,6 +417,21 @@ function genEgypt(seed) {
     if (hgt === 6 && R() < 0.7) for (let dz = 0; dz <= 2; dz++) set(x, L + 7, z + (z === tz0 + 1 ? dz : -dz), SANDSTONE);
   }
   set(Math.round((tx0 + tx1) / 2), L + 1, Math.round((tz0 + tz1) / 2), LAMP);
+  { // the great sphinx: a lion's body lying in the sand, a pharaoh's head with a striped headdress, looking west
+    const [sx, sz] = SPHINX, y0 = L + 1, box = (x0, x1, z0, z1, ya, yb, b) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (let y = ya; y <= yb; y++) set(x, y, z, typeof b === "function" ? b(x, y, z) : b); };
+    box(sx + 6, sx + 20, sz - 3, sz + 3, y0, y0 + 3, SANDSTONE); box(sx + 7, sx + 19, sz - 2, sz + 2, y0 + 4, y0 + 4, SANDSTONE); // body and back
+    box(sx + 20, sx + 21, sz - 1, sz + 1, y0, y0 + 2, SANDSTONE); box(sx + 22, sx + 23, sz + 2, sz + 3, y0, y0, SANDSTONE); // haunches and tail
+    for (const pz of [sz - 3, sz - 2, sz + 2, sz + 3]) box(sx - 1, sx + 5, pz, pz, y0, y0 + 1, SANDSTONE); // front paws
+    box(sx + 2, sx + 6, sz - 2, sz + 2, y0, y0 + 6, SANDSTONE); // chest
+    box(sx + 1, sx + 5, sz - 2, sz + 2, y0 + 7, y0 + 11, SANDSTONE); // head
+    box(sx + 2, sx + 6, sz - 3, sz + 3, y0 + 5, y0 + 12, (x, y, z) => Math.abs(z - sz) < 3 && y < y0 + 12 && x < sx + 6 ? world[I(x, y, z)] : (y % 2 ? GOLD_BLOCK : TOMB_GLYPH)); // the striped headdress
+    set(sx, y0 + 9, sz, SANDSTONE); set(sx + 1, y0 + 6, sz, GOLD_BLOCK); set(sx + 1, y0 + 5, sz, GOLD_BLOCK); // nose and beard
+    set(sx + 1, y0 + 10, sz - 1, TOMB_BRICK); set(sx + 1, y0 + 10, sz + 1, TOMB_BRICK); // eyes
+    box(sx + 9, sx + 13, sz - 1, sz + 1, y0, y0 + 2, (x, y, z) => x === sx + 13 && z === sz && y === y0 ? TREASURE : AIR); // a secret room inside the body
+    box(sx + 2, sx + 8, sz, sz, y0, y0 + 1, AIR); // reached by a tunnel between the paws
+    set(sx + 12, y0 + 2, sz - 1, LAMP);
+    pyramids.push({ cx: sx + 11, cz: sz, half: 0, y0, chest: [sx + 13, y0, sz], entrance: [sx - 0.5, sz + 0.5], sphinx: true });
+  }
   // palm trees along the Nile and at the oasis
   const palm = (x, z) => { const h = hmap[x + z * W]; if (world[I(x, h, z)] !== GRASS && world[I(x, h, z)] !== SAND) return;
     const th = 5 + Math.floor(R() * 3), lx = R() < 0.5 ? 1 : -1; let px = x;
@@ -422,7 +439,7 @@ function genEgypt(seed) {
     const top = h + th; set(px, top + 1, z, PALM_LEAVES);
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) for (let k = 1; k <= 3; k++) {
       const yy = k === 3 ? top - 1 : top + (k === 1 ? 1 : 0); if (inB(px + dx * k, yy, z + dz * k) && !world[I(px + dx * k, yy, z + dz * k)]) set(px + dx * k, yy, z + dz * k, PALM_LEAVES); } };
-  for (let n = 0; n < 400; n++) { const x = 3 + Math.floor(R() * (W - 6)), z = 3 + Math.floor(R() * (D - 6));
+  for (let n = 0; n < 400 * W * D / 12288; n++) { const x = 3 + Math.floor(R() * (W - 6)), z = 3 + Math.floor(R() * (D - 6));
     if (Math.hypot(x - SPAWN_X, z - SPAWN_Z) < 9 || flatW(x, z) > 0) continue;
     if ((green[x + z * W] && hmap[x + z * W] > SEA && R() < 0.2) || R() < 0.01) {
       let near = false; for (let dx = -3; dx <= 3 && !near; dx++) for (let dz = -3; dz <= 3; dz++) if (inB(x + dx, 1, z + dz) && isLog(world[I(x + dx, hmap[(x + dx) + (z + dz) * W] + 1, z + dz)])) { near = true; break; }
@@ -1198,7 +1215,7 @@ function spawnHorse(coat) { // on grass in the meadows (not in the mountain)
   }
 }
 function spawnHerd() {
-  if (WORLD === "egypt") { for (let i = 0; i < 6; i++) spawnHorse(CAMEL); for (let i = 0; i < 3; i++) spawnHorse(Math.floor(Math.random() * 6)); return; }
+  if (WORLD === "egypt") { for (let i = 0; i < 9; i++) spawnHorse(CAMEL); for (let i = 0; i < 4; i++) spawnHorse(Math.floor(Math.random() * 6)); return; }
   const plain = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5); for (const c of [...plain, 6, 7, UNICORN]) spawnHorse(c); }
 function targetHorse(o, d, max) { let best = null, bt = max;
   for (const h of horses) { if (h === riding) continue; const p = h.pos, t = rayBox(o, d, [p.x - 0.6, p.y, p.z - 0.6], [p.x + 0.6, p.y + h.h + 0.15, p.z + 0.6]); if (t != null && t < bt) { bt = t; best = h; } }
@@ -1399,6 +1416,7 @@ let mining = null, lmb = false, tooHardT = 0, regrow = [];
 function startMining(hit) {
   const b = world[I(hit.x, hit.y, hit.z)], it = item(), tier = it.tool === "pick" && !worn(it) ? it.tier : 0;
   if (b === BEDROCK) return;
+  if (b === GOLD_BLOCK && portals.some(p => p.x === hit.x && p.z === hit.z && p.y + 6 === hit.y)) { if (tooHardT <= 0) { tooHardT = 1.5; toast("🌀 Magic portal stone: it can't be broken."); } return; }
   if (NEED_TIER[b] && tier < NEED_TIER[b]) { if (tooHardT <= 0) { tooHardT = 1.5; toast(b === PORTAL || b === PORTAL_STONE || b === PORTAL_OFF ? "🌀 Magic portal stone: it can't be broken." : NEED_TIER[b] > 9 ? "✨ Ancient magic bricks: they can't be broken. Find your way through the labyrinth!" : "🪨 Too hard! Granite needs an iron pickaxe (make one at the forge)."); tone("square", 140, 110, 0.12, 0.15); } return; }
   if (!HARD[b] || b === TREASURE) { breakBlock(hit.x, hit.y, hit.z); cool = Math.max(cool, 0.18); return; }
   mining = { x: hit.x, y: hit.y, z: hit.z, p: 0, tickT: 0 };
@@ -2022,7 +2040,7 @@ $("importFile").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   let txt, o; try { txt = await f.text(); o = JSON.parse(txt); } catch (_) { o = null; }
   const multi = o && o.keys && typeof o.keys === "object";
-  if (!o || (!multi && (typeof o.w !== "string" || !o.dayNum))) { alert("That file isn't a SakuraWorld world."); return; }
+  if (!o || (!multi && ((typeof o.w !== "string" && typeof o.z !== "string") || !o.dayNum))) { alert("That file isn't a SakuraWorld world."); return; }
   if (!confirm(`Load the worlds from "${f.name}"?\nThe world in this browser will be replaced. (Save it to a file first if you want to keep it.)`)) return;
   noSave = true;
   if (multi) { for (const k in o.keys) if (Object.values(WORLDS).some(w => w.key === k) || k === PROFILE_KEY) localStorage.setItem(k, o.keys[k]); localStorage.setItem("sakuraworld_current", WORLDS[o.current] ? o.current : "sakura"); }
@@ -2036,10 +2054,18 @@ if (matchMedia("(pointer: coarse)").matches) $("note").textContent = "SakuraWorl
 
 // ---------- Save / load (in this browser) ----------
 let noSave = false; // set while a loaded file takes over, so the old world isn't saved on top of it
+function packWorld(a) { // run-length: [count, block] pairs, then base64. A world shrinks to a small part of its size
+  const out = new Uint8Array(a.length * 2); let n = 0;
+  for (let i = 0; i < a.length;) { const b = a[i]; let k = 1; while (k < 255 && i + k < a.length && a[i + k] === b) k++; out[n++] = k; out[n++] = b; i += k; }
+  let s = ""; for (let i = 0; i < n; i += 0x8000) s += String.fromCharCode.apply(null, out.subarray(i, Math.min(n, i + 0x8000))); return btoa(s);
+}
+function unpackWorld(z) { const s = atob(z); let r = ""; const parts = [];
+  for (let i = 0; i < s.length; i += 2) { parts.push(String.fromCharCode(s.charCodeAt(i + 1)).repeat(s.charCodeAt(i))); if (parts.length > 4096) { r += parts.join(""); parts.length = 0; } }
+  return r + parts.join(""); }
 function save() {
   if (noSave) return;
-  try { let s = ""; for (let i = 0; i < world.length; i += 0x8000) s += String.fromCharCode.apply(null, world.subarray(i, i + 0x8000));
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ w: btoa(s), tod, dayNum, kills, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
       horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, yaw: h.yaw })) }));
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ hb: HOTBAR, mats, unl: [...unlocked], fossils, fossilBonus, used })); saveDirty = false; } catch (_) {}
@@ -2051,16 +2077,17 @@ function applyProfile() { // your things, shared by all worlds
     Object.assign(fossils, pr.fossils || {}); fossilBonus = fossilBonus || !!pr.fossilBonus; Object.assign(used, pr.used || {}); } catch (_) {}
 }
 function load() {
-  try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!o) return false; const s = atob(o.w);
+  try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!o) return false; const s = o.z ? unpackWorld(o.z) : atob(o.w); // older saves were not compressed
     if (s.length === world.length) for (let i = 0; i < s.length; i++) world[i] = s.charCodeAt(i);
-    else if (s.length === OLD.W * OLD.H * OLD.D) { growOldWorld(s); grown = true; }
+    else if (WORLD === "sakura" && s.length === OLD.W * OLD.H * OLD.D) { growOldWorld(s); grown = true; }
+    else if (WORLD === "egypt" && s.length === 128 * H * 96) growEgypt(s);
     else return false;
     tod = o.tod; dayNum = o.dayNum; kills = o.kills; player.pos.set(...o.p); yaw = o.yaw; pitch = o.pitch;
     if (Array.isArray(o.hb) && o.hb.length === HOTBAR.length && o.hb.every(k => ITEMS[k])) HOTBAR.splice(0, HOTBAR.length, ...o.hb);
     Object.assign(mats, o.mats || {}); for (const k of o.unl || []) if (ITEMS[k]) unlocked.add(k);
     quest = o.quest || null; chests = o.chests || {}; player.spawn = o.spawn || null; regrow = o.regrow || [];
     if (!o.shell && !grown) { addGraniteShell(); saveDirty = true; } // worlds saved before granite existed
-    Object.assign(fossils, o.fossils || {}); fossilBonus = !!o.fossilBonus; Object.assign(used, o.used || {}); questsDone = o.questsDone || 0; portals = o.portals || []; pyramids = o.pyramids || [];
+    Object.assign(fossils, o.fossils || {}); fossilBonus = !!o.fossilBonus; Object.assign(used, o.used || {}); questsDone = o.questsDone || 0; portals = o.portals || []; pyramids = (o.pyramids || []).concat(egyptExtra); egyptExtra = [];
     if (Array.isArray(o.horses)) for (const hs of o.horses) if (HORSE_COATS[hs.coat]) makeHorse(hs.coat, hs.p, hs);
     if (!o.fossilsAdded && !grown) { addFossils(); saveDirty = true; }
     if (!o.fossilsV2) { thinFossils(); saveDirty = true; }
@@ -2069,7 +2096,21 @@ function load() {
     if (!o.hb || !o.hb.some(k => ITEMS[k] && ITEMS[k].tool === "pick")) setTimeout(() => toast("⛏️ New: a pickaxe! Find it in your inventory (E). Hold left click to mine."), 6500);
     return true; } catch (_) { return false; }
 }
-let grown = false;
+let grown = false, egyptExtra = [];
+function growEgypt(s) { // an Egypt saved before it grew: keep every old block, new desert (and the sphinx) east and south of it
+  const OW = 128, OD = 96, oi = (x, y, z) => x + z * OW + y * OW * OD;
+  genEgypt(Math.floor(Math.random() * 1e9)); egyptExtra = pyramids.filter(p => p.cx >= OW || p.cz >= OD);
+  for (let y = 0; y < H; y++) for (let z = 0; z < OD; z++) for (let x = 0; x < OW; x++) world[I(x, y, z)] = s.charCodeAt(oi(x, y, z));
+  const ground = (x, z) => { let y = H - 1; for (; y > 0; y--) { const b = world[I(x, y, z)]; if (b && b !== WATER && b !== PALM && b !== PALM_LEAVES) break; } return y; };
+  const B = 8; // blend the new land into the old edge over a few blocks
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    const d = Math.max(x - (OW - 1), z - (OD - 1)); if (d <= 0 || d > B) continue;
+    const oh = ground(Math.min(x, OW - 1), Math.min(z, OD - 1)), nh = ground(x, z), h = Math.round(oh + (nh - oh) * d / (B + 1));
+    for (let y = 1; y < H; y++) { const b = world[I(x, y, z)];
+      if (y <= h) { if (!b || b === WATER || b === PALM || b === PALM_LEAVES) world[I(x, y, z)] = y > h - 3 ? SAND : SANDSTONE; }
+      else world[I(x, y, z)] = y <= SEA ? WATER : AIR; }
+  }
+}
 function growOldWorld(s) { // keep every block of the old world, add new land (and the mountain) on its east side
   const oi = (x, y, z) => x + z * OLD.W + y * OLD.W * OLD.D, edge = [];
   for (let z = 0; z < OLD.D; z++) { let y = OLD.H - 1; for (; y > 0; y--) { const b = s.charCodeAt(oi(OLD.W - 1, y, z)); if (b && b !== WATER && !LEAFY[b] && !isLog(b)) break; } edge.push(y); }
@@ -2264,7 +2305,7 @@ if (!horses.length) { spawnHerd(); if (WORLD === "sakura") setTimeout(() => toas
 if (!quest || quest.day < dayNum) newQuest(); else spawnQuestObjs();
 if (grown) setTimeout(() => toast("🏔️ Your world grew! Look east: a big mountain with caves to explore.", true), 800);
 requestAnimationFrame(frame);
-window.__sw = { step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
+window.__sw = { saveNow: () => save(), dims: [W, D], step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
 </script>

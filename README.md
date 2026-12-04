@@ -52,8 +52,9 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 **🌸 Sakura World** is where you start. Near the start stands a **magic portal** with rune pillars. Its pad stays grey and asleep until you've completed **35 quests** in the sakura world. Then it wakes up, glowing and sparkling. Step on it to travel to:
 
 **🏜️ Ancient Egypt**
-- Desert dunes, the Nile with palm trees, an oasis and a ruined temple.
-- Three **pyramids**, each with a corridor to a secret treasure chamber.
+- A bigger world than the sakura one: desert dunes, the Nile with palm trees, two oases and a ruined temple.
+- Five **pyramids**, each with a corridor to a secret treasure chamber.
+- The **Great Sphinx**, looking west towards the pyramids. There's a tunnel between its paws…
 - **Camels** to tame and ride.
 - **Mummies** walk at night.
 - New quests such as "Pyramid treasure", and the top of the great pyramid is the summit to climb.
@@ -68,6 +69,7 @@ Your things (katanas, tools, materials, fossils) travel with you. Each world kee
 |---|---|
 | ![The great pyramid](screenshots/egypt_pyramid.png) | ![The treasure chamber](screenshots/egypt_chamber.png) |
 | ![Camels](screenshots/egypt_camels.png) | ![The portal in the sakura world](screenshots/sakura_portal.png) |
+| ![The Great Sphinx](screenshots/egypt_sphinx.png) | ![A new pyramid](screenshots/egypt_new_pyramid.png) |
 
 ## Pictures
 
