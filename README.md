@@ -6,7 +6,9 @@ A block-building adventure in a world of cherry blossoms. Build by day, survive 
 
 ## How to start
 
-Open `index.html` in Chrome or Firefox. Click **Play**, or press **+** on a controller. The game saves by itself in your browser.
+**▶ Play it here: https://maxgnesi.github.io/sakuraworld/**
+
+Or download the files and open `index.html` in Chrome or Firefox. Click **Play**, or press **+** on a controller. The game saves by itself in your browser.
 
 ## Controls
 
