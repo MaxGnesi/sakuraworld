@@ -116,6 +116,7 @@
     <b>Tip</b><span>Zombies can't break blocks, open doors or climb walls 2 blocks high.</span>
     <b>Tip</b><span>Dig down for ores: coal and iron near the top, gold and diamonds deep down.</span>
     <b>Tip</b><span>Build a forge and turn your ores into katanas, shuriken and samurai armour.</span>
+    <b>Tip</b><span>Build a paddock for your horses: fences are too tall to jump over. Use a fence gate to get in and out.</span>
     <b>Tip</b><span>Katanas and pickaxes wear out and go blunt. Repair them at the forge with 1 of their metal and 1 coal.</span>
     <b>Tip</b><span>Sleep in a bed to skip the night (not with zombies close by).</span>
     <b>Tip</b><span>Lakes can't be filled in, but you can build bridges and docks on the water.</span>
@@ -198,6 +199,26 @@ const SHAPE = { [DOOR_A]: [[0, 0, DP, 1, 1, DQ]], [DOOR_B]: [[DP, 0, 0, DQ, 1, 1
 const STAIR_HIGH = [[0.5, 0.5, 0, 1, 1, 1], [0, 0.5, 0, 0.5, 1, 1], [0, 0.5, 0.5, 1, 1, 1], [0, 0.5, 0, 1, 1, 0.5]];
 for (let k = 0; k < 4; k++) SHAPE[STAIR_W + k] = SHAPE[STAIR_C + k] = [[0, 0, 0, 1, 0.5, 1], STAIR_HIGH[k]];
 const FULL = [[0, 0, 0, 1, 1, 1]];
+// fences and gates: they join up with their neighbours, and are 1.5 blocks tall for bumping into (so horses and zombies can't jump over)
+const FENCE = 57, GATE_X = 58, GATE_Z = 59, GATE_XO = 60, GATE_ZO = 61;
+const isGate = b => b >= GATE_X && b <= GATE_ZO, isPen = b => b === FENCE || b === GATE_X || b === GATE_Z;
+const swapXZ = q => [q[2], q[1], q[0], q[5], q[4], q[3]];
+const F_POST = [0.375, 0, 0.375, 0.625, 1, 0.625], F_POST_C = [0.375, 0, 0.375, 0.625, 1.5, 0.625];
+const railsX = (a, b) => [[a, 0.375, 0.4375, b, 0.5625, 0.5625], [a, 0.75, 0.4375, b, 0.9375, 0.5625]];
+const FENCE_ARMS = [ // [dx, dz, drawn boxes, bumping box]
+  [1, 0, railsX(0.625, 1), [[0.625, 0, 0.375, 1, 1.5, 0.625]]], [-1, 0, railsX(0, 0.375), [[0, 0, 0.375, 0.375, 1.5, 0.625]]],
+  [0, 1, railsX(0.625, 1).map(swapXZ), [[0.375, 0, 0.625, 0.625, 1.5, 1]]], [0, -1, railsX(0, 0.375).map(swapXZ), [[0.375, 0, 0, 0.625, 1.5, 0.375]]]];
+const GATE_POSTS = [[0, 0.3125, 0.4375, 0.125, 1, 0.5625], [0.875, 0.3125, 0.4375, 1, 1, 0.5625]];
+const GATE_SHUT = [...GATE_POSTS, ...railsX(0.125, 0.875), [0.4375, 0.5625, 0.4375, 0.5625, 0.75, 0.5625]];
+const GATE_OPEN = [...GATE_POSTS, [0, 0.375, 0.5625, 0.125, 0.5625, 1], [0, 0.75, 0.5625, 0.125, 0.9375, 1], [0.875, 0.375, 0.5625, 1, 0.5625, 1], [0.875, 0.75, 0.5625, 1, 0.9375, 1]];
+SHAPE[FENCE] = [F_POST]; SHAPE[GATE_X] = GATE_SHUT; SHAPE[GATE_Z] = GATE_SHUT.map(swapXZ); SHAPE[GATE_XO] = GATE_OPEN; SHAPE[GATE_ZO] = GATE_OPEN.map(swapXZ);
+const GATE_BUMP = { [GATE_X]: [[0, 0, 0.375, 1, 1.5, 0.625]], [GATE_Z]: [[0.375, 0, 0, 0.625, 1.5, 1]], [GATE_XO]: [], [GATE_ZO]: [] };
+const fenceLink = n => n === FENCE || isGate(n) || (n && n !== WATER && !SHAPE[n] && !TRANSP[n]);
+function shapeOf(b, x, y, z, bump) { // the boxes of a shaped block (bump: the ones you collide with)
+  if (b === FENCE) { const out = [bump ? F_POST_C : F_POST]; for (const [dx, dz, vis, col] of FENCE_ARMS) if (fenceLink(get(x + dx, y, z + dz))) out.push(...(bump ? col : vis)); return out; }
+  if (bump && isGate(b)) return GATE_BUMP[b];
+  return SHAPE[b];
+}
 const SAVE_KEY = "sakuraworld_v2";
 let world = new Uint8Array(W * H * D);
 const I = (x, y, z) => x + z * W + y * W * D;
@@ -501,6 +522,7 @@ function tileFor(b, f) { // faces: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z
     case LOG: return tb ? T.LOG_TOP : T.LOG_SIDE;
     case BIRCH: return tb ? T.BIRCH_TOP : T.BIRCH_SIDE;
     case PINE: return tb ? T.PINE_TOP : T.PINE_SIDE;
+    case FENCE: case GATE_X: case GATE_Z: case GATE_XO: case GATE_ZO: return T.PLANKS;
     case DIRT: return T.DIRT; case STONE: return T.STONE; case LEAVES: return T.LEAVES; case PLANKS: return T.PLANKS;
     case GLASS: return T.GLASS; case SAND: return T.SAND; case BEDROCK: return T.BEDROCK; case BRICK: return T.BRICK; case COBBLE: return T.COBBLE;
     case WATER: return T.WATER; case COAL_ORE: return T.COAL_ORE; case IRON_ORE: return T.IRON_ORE; case GOLD_ORE: return T.GOLD_ORE; case DIAMOND_ORE: return T.DIAMOND_ORE;
@@ -560,9 +582,9 @@ function buildChunk(cx, cz) {
   for (let y = 0; y < H; y++) for (let z = cz * CH; z < cz * CH + CH; z++) for (let x = cx * CH; x < cx * CH + CH; x++) {
     const b = get(x, y, z); if (!b) continue;
     const o = b === WATER ? A.w : b === GLASS ? A.g : (b === CRYSTAL || b === LAMP) ? A.e : A.s;
-    if (SHAPE[b]) { // doors, stairs, beds: draw each box, texture cut to the box size
+    if (SHAPE[b]) { // doors, stairs, beds, fences: draw each box, texture cut to the box size
       const dt = isDoor(b) ? (isDoor(get(x, y - 1, z)) ? T.DOOR_UP : T.DOOR_LOW) : -1;
-      for (const q of SHAPE[b]) for (let f = 0; f < 6; f++) {
+      for (const q of shapeOf(b, x, y, z)) for (let f = 0; f < 6; f++) {
         const d = FACES[f].dir, t = dt >= 0 ? dt : tileFor(b, f), sh = SHADE[f];
         const [ua, fu, va, fv] = UVMAP[f], base = o.p.length / 3;
         for (const [px, py, pz] of FACES[f].c) {
@@ -656,12 +678,12 @@ let chests = {}; // "x,y,z" -> array of 9 item keys (or null)
 // all solid boxes (world coords) that overlap the given box
 function hits(x0, y0, z0, x1, y1, z1) {
   const out = [];
-  for (let y = Math.floor(y0); y <= Math.floor(y1 - 1e-9); y++)
+  for (let y = Math.floor(y0) - 1; y <= Math.floor(y1 - 1e-9); y++) // one row lower too: fences reach 1.5 blocks up
     for (let z = Math.floor(z0); z <= Math.floor(z1 - 1e-9); z++)
       for (let x = Math.floor(x0); x <= Math.floor(x1 - 1e-9); x++) {
         const b = (x < 0 || z < 0 || x >= W || z >= D) ? STONE : get(x, y, z); // invisible walls at the edge of the world
         if (!b || b === WATER) continue;
-        for (const q of SHAPE[b] || FULL) {
+        for (const q of shapeOf(b, x, y, z, true) || FULL) {
           const a0 = x + q[0], b0 = y + q[1], c0 = z + q[2], a1 = x + q[3], b1 = y + q[4], c1 = z + q[5];
           if (a0 < x1 && a1 > x0 && b0 < y1 && b1 > y0 && c0 < z1 && c1 > z0) out.push([a0, b0, c0, a1, b1, c1]);
         }
@@ -723,7 +745,7 @@ function raycastBlock(o, d, max) { // water is see-through for the ray
     if (b && b !== WATER && !SHAPE[b]) return { x, y, z, n, t };
     if (b && SHAPE[b]) { // door, stairs, bed: only count it if the ray touches the actual shape
       let bt = Infinity, bn = n; const Dd = [d.x, d.y, d.z];
-      for (const q of SHAPE[b]) { const r = rayBoxN(o, d, [x + q[0], y + q[1], z + q[2]], [x + q[3], y + q[4], z + q[5]]);
+      for (const q of isGate(b) ? [[0, 0, 0.3, 1, 1, 0.7].map((v, i) => b === GATE_Z || b === GATE_ZO ? [0.3, 0, 0, 0.7, 1, 1][i] : v)] : shapeOf(b, x, y, z)) { const r = rayBoxN(o, d, [x + q[0], y + q[1], z + q[2]], [x + q[3], y + q[4], z + q[5]]);
         if (r && r[0] < bt) { bt = r[0]; if (r[1] >= 0) { bn = [0, 0, 0]; bn[r[1]] = -Math.sign(Dd[r[1]]); } else bn = n; } }
       if (bt <= max) return { x, y, z, n: bn, t: bt };
     }
@@ -768,6 +790,7 @@ const BLOCK_COL = { [GRASS]: 0x6aa83a, [DIRT]: 0x86603f, [STONE]: 0x808082, [LOG
   [FORGE]: 0x707074, [CHEST]: 0xa06e37, [TREASURE]: 0xebb928, [BED]: 0xdc3c50, [BIRCH]: 0xdedcd4, [BIRCH_LEAVES]: 0x82b446, [PINE]: 0x4a3420, [PINE_LEAVES]: 0x2c5a36, [MAPLE_LEAVES]: 0xe0702a,
   [IRON_BLOCK]: 0xd7d7de, [GOLD_BLOCK]: 0xfacd3c, [DIAMOND_BLOCK]: 0x6ee6e4, [RAINBOW]: 0xff66cc, [CRYSTAL]: 0xc07cff, [SNOW]: 0xf0f4fa, [GRANITE]: 0x60525a, [TOMB_BRICK]: 0xd8c086, [TOMB_GLYPH]: 0xd8c086, [LAMP]: 0xffb040 };
 for (let b = DOOR_A; b <= DOOR_BO; b++) BLOCK_COL[b] = 0x9e7442;
+for (let b = FENCE; b <= GATE_ZO; b++) BLOCK_COL[b] = 0xb08850;
 for (let i = 0; i < 6; i++) BLOCK_COL[FOSSIL0 + i] = 0xe0d6bc;
 for (let k = 0; k < 4; k++) { BLOCK_COL[STAIR_W + k] = BLOCK_COL[PLANKS]; BLOCK_COL[STAIR_C + k] = BLOCK_COL[COBBLE]; }
 let toastTimer = 0;
@@ -1049,7 +1072,22 @@ function rideHorse(dt, wet) { // the horse moves; you sit on it
   player.eyeH += (1.6 - player.eyeH) * Math.min(1, dt * 12);
   if (!h.tame && h.buckT <= 0) tameTry(h);
 }
+// is this horse shut in? flood out from it at its feet: fences, closed gates and 2-high walls stop it; open land or the world edge means it's free
+function penned(h) {
+  const y = Math.floor(h.pos.y + 0.01), sx = Math.floor(h.pos.x), sz = Math.floor(h.pos.z);
+  const full = b => (b && b !== WATER && !SHAPE[b]) || b === DOOR_A || b === DOOR_B;
+  const wall = (x, z) => { const b0 = get(x, y, z), b1 = get(x, y + 1, z); return isPen(b0) || (full(b0) && (full(b1) || isPen(b1))); };
+  const seen = new Set([sx + "," + sz]), q = [[sx, sz]];
+  while (q.length) { const [x, z] = q.pop(); if (seen.size > 900) return false;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz, k = nx + "," + nz;
+      if (seen.has(k) || wall(nx, nz)) continue; if (nx < 0 || nz < 0 || nx >= W || nz >= D) return false; seen.add(k); q.push([nx, nz]); } }
+  return true;
+}
+let penT = 0;
 function updateHorses(dt) {
+  penT -= dt; const q = quest;
+  if (penT <= 0 && q && q.type === "paddock" && !q.done) { penT = 1; const n = horses.filter(h => h !== riding && penned(h)).length;
+    if (n !== q.n) { q.n = n; hudCache = ""; } if (n >= q.goal) completeQuest(); }
   for (const h of horses) {
     if (h !== riding) {
       h.wanderT -= dt;
@@ -1097,6 +1135,8 @@ for (const [b, name] of [[GRASS, "Grass"], [PETALGRASS, "Petal grass"], [DIRT, "
   [LOG, "Oak log"], [CHERRY, "Cherry log"], [BIRCH, "Birch log"], [PINE, "Pine log"], [LEAVES, "Oak leaves"], [BLOSSOM, "Blossom"], [BIRCH_LEAVES, "Birch leaves"], [PINE_LEAVES, "Pine needles"],
   [MAPLE_LEAVES, "Maple leaves"], [GLASS, "Glass"], [WATER, "Water"], [SNOW, "Snow"], [GRANITE, "Granite (very hard)"]]) addItem("b" + b, { block: b, name });
 addItem("door", { door: true, name: "Door" });
+addItem("b" + FENCE, { block: FENCE, name: "Fence (keeps horses in)" });
+addItem("gate", { gate: true, name: "Fence gate (right-click to open / close)" });
 addItem("stairsW", { stairs: STAIR_W, name: "Wooden stairs" });
 addItem("stairsC", { stairs: STAIR_C, name: "Stone stairs" });
 addItem("b" + FORGE, { block: FORGE, name: "Forge (right-click it to craft)" });
@@ -1170,6 +1210,7 @@ const HARD = { [LOG]: 0.4, [CHERRY]: 0.4, [BIRCH]: 0.4, [PINE]: 0.4, [STONE]: 0.
   [DIAMOND_ORE]: 3, [CRYSTAL]: 2, [IRON_BLOCK]: 2, [GOLD_BLOCK]: 2, [DIAMOND_BLOCK]: 3, [GRANITE]: 16 };
 for (let k = 0; k < 4; k++) HARD[STAIR_C + k] = 0.7;
 for (let i = 0; i < 6; i++) HARD[FOSSIL0 + i] = 1.2;
+for (let b = FENCE; b <= GATE_ZO; b++) HARD[b] = 0.4;
 const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99 }; // granite needs an iron pickaxe; the tomb can't be broken at all
 let mining = null, lmb = false, tooHardT = 0, regrow = [];
 function startMining(hit) {
@@ -1234,6 +1275,8 @@ function secondary() {
   if (hit && hit.t <= 5.5) { // using a block comes before placing one
     const hb = world[I(hit.x, hit.y, hit.z)];
     if (isDoor(hb)) { toggleDoor(hit.x, hit.y, hit.z); return; }
+    if (isGate(hb)) { const open = hb <= GATE_Z; if (!open && cellHasEntity(hit.x, hit.y, hit.z)) return;
+      setB(hit.x, hit.y, hit.z, open ? hb + 2 : hb - 2); tone("triangle", open ? 320 : 220, open ? 200 : 130, 0.12, 0.2); noiseBurst(0.05, 0.25, 800); cool = 0.25; return; }
     if (hb === FORGE) { openMenu("forge"); return; }
     if (hb === CHEST) { openMenu("inv", hit.x + "," + hit.y + "," + hit.z); return; }
     if (hb === TREASURE) { openTreasure(hit.x, hit.y, hit.z); return; }
@@ -1251,6 +1294,9 @@ function secondary() {
   if (it.door) { // two blocks tall, facing the player
     if (!free(x, y + 1, z)) return;
     const id = alongZ ? DOOR_A : DOOR_B; setB(x, y, z, id); setB(x, y + 1, z, id);
+  } else if (it.gate) { // lines up with the fence next to it; otherwise across your view
+    const along = get(x - 1, y, z) === FENCE || get(x + 1, y, z) === FENCE ? true : get(x, y, z - 1) === FENCE || get(x, y, z + 1) === FENCE ? false : alongZ;
+    setB(x, y, z, along ? GATE_X : GATE_Z);
   } else if (it.stairs) { // they go up in the direction you are looking
     setB(x, y, z, it.stairs + (alongZ ? (d.z > 0 ? 2 : 3) : (d.x > 0 ? 0 : 1)));
   } else { setB(x, y, z, it.block); questEvent("place", [x, y, z, it.block]); }
@@ -1307,7 +1353,7 @@ function clearQuest() {
 }
 function newQuest() {
   clearQuest();
-  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", "zombies", "cave", "summit", "birds", "survive", "mine", "tomb", "horse"].filter(t => t !== "tomb" || tomb).filter(t => t !== "horse" || horses.length).filter(t => !quest || t !== quest.type);
+  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", "zombies", "cave", "summit", "birds", "survive", "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => !quest || t !== quest.type);
   const fossilDay = (!quest || quest.type !== "fossil") && Math.random() < 0.34;
   const q = { type: fossilDay ? "fossil" : pick(types), day: dayNum, done: false, n: 0, prize: pickPrize() };
   const px = player.pos.x, pz = player.pos.z;
@@ -1338,6 +1384,7 @@ function newQuest() {
     const a = Math.random() * Math.PI * 2, off = Math.random() * 4; q.center = [tomb.entrance[0] + Math.cos(a) * off, tomb.entrance[1] + Math.sin(a) * off]; q.r = 7;
   }
   if (q.type === "birds") q.goal = 3 + Math.floor(Math.random() * 3);
+  if (q.type === "paddock") q.goal = Math.min(horses.length, 2 + (Math.random() < 0.4 ? 1 : 0));
   if (q.type === "horse") { q.ride = !horses.some(h => !h.tame); q.goal = q.ride ? 150 + 50 * Math.floor(Math.random() * 3) : 1; } // tame one, or (all tame) go for a long ride
   if (q.type === "stars") {
     q.stars = []; q.next = 0; let fx = px, fz = pz;
@@ -1365,6 +1412,7 @@ function questText(q) {
     case "summit": return { title: "🏔️ Mountain climber", desc: "Climb to the very top of the mountain in the east and touch the red flag!" };
     case "fossil": { const f = FOSSILS[q.kind]; return { title: "🦴 Fossil hunter", desc: `Find the ${f.icon} ${f.name}! It's buried deep (3 to 6 blocks down) somewhere in the circle on your map (M). When you dig right next to it you'll see bits of bone!` }; }
     case "tomb": return { title: "👑 The mummy's tomb", desc: "Deep in the mountain is a labyrinth. Find the tomb, defeat the Pharaoh mummy and open his treasure! The entrance is in the circle on your map (M)." };
+    case "paddock": return { title: "🐴 Horse paddock", desc: `Build a fence with a gate and get ${q.goal} horses inside! Tame them, ride them in, hop off and close the gate.`, prog: `${q.n} / ${q.goal} horses inside` };
     case "horse": return q.ride ? { title: "🐴 Long ride", desc: `Ride one of your horses ${q.goal} blocks. Gallop!`, prog: `${Math.floor(q.n)} / ${q.goal}` }
       : { title: "🐴 Horse whisperer", desc: "Tame a wild horse! Right-click it to climb on. It throws you off at first: keep trying, it trusts you more each time." };
     case "birds": return { title: "🐦 Bird hunter", desc: `Shoot ${q.goal} birds with your yumi or shuriken (they fly in the daytime).`, prog: `${q.n} / ${q.goal}` };
@@ -1543,7 +1591,13 @@ const held = new THREE.Group(); camera.add(held); held.position.set(0.42, -0.38,
 const tileTex = {}; const texOf = t => tileTex[t] || (tileTex[t] = Object.assign(new THREE.CanvasTexture(tileCanvas[t]), { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, colorSpace: THREE.SRGBColorSpace }));
 function buildHeld() {
   held.clear(); const it = item();
-  if (it.block) {
+  if (it.block === FENCE || it.gate) {
+    const mat = new THREE.MeshLambertMaterial({ map: texOf(T.PLANKS) }), g = new THREE.Group();
+    const bx = (w, h, d, px, py) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(px, py, 0); g.add(m); };
+    if (it.gate) { bx(0.04, 0.22, 0.04, -0.13, 0.02); bx(0.04, 0.22, 0.04, 0.13, 0.02); bx(0.24, 0.04, 0.03, 0, -0.03); bx(0.24, 0.04, 0.03, 0, 0.07); }
+    else { bx(0.06, 0.3, 0.06, 0, 0); bx(0.3, 0.04, 0.03, 0, -0.03); bx(0.3, 0.04, 0.03, 0, 0.08); }
+    g.rotation.set(0.2, 0.7, 0); held.add(g);
+  } else if (it.block) {
     const mats6 = [1, 0, 3, 2, 5, 4].map(f => new THREE.MeshLambertMaterial({ map: texOf(tileFor(it.block, f)), transparent: it.block === GLASS || it.block === WATER, alphaTest: LEAFY[it.block] ? 0.5 : 0 }));
     const c = new THREE.Mesh(new THREE.BoxGeometry(0.28, it.block === BED ? 0.16 : 0.28, 0.28), mats6); c.rotation.set(0.2, 0.7, 0); held.add(c);
   } else if (it.door) {
@@ -1619,6 +1673,11 @@ function iconHTML(key) {
     else if (it.tool === "pick") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d");
       x.lineWidth = 4; x.strokeStyle = "#7a5530"; x.beginPath(); x.moveTo(6, 27); x.lineTo(22, 11); x.stroke();
       x.lineWidth = 5; x.strokeStyle = "#" + it.color.toString(16).padStart(6, "0"); x.beginPath(); x.moveTo(10, 6); x.quadraticCurveTo(24, 6, 27, 20); x.stroke(); }
+    else if (it.block === FENCE || it.gate) { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d");
+      x.fillStyle = "#b08850"; x.strokeStyle = "#5a3a1a"; x.lineWidth = 1;
+      const r = (a, b, w, h) => { x.fillRect(a, b, w, h); x.strokeRect(a + 0.5, b + 0.5, w - 1, h - 1); };
+      if (it.gate) { r(2, 6, 5, 24); r(25, 6, 5, 24); r(7, 11, 18, 5); r(7, 21, 18, 5); r(14, 11, 4, 15); }
+      else { r(5, 3, 6, 27); r(21, 3, 6, 27); r(1, 9, 30, 5); r(1, 19, 30, 5); } }
     else if (it.block) c = tileCanvas[tileFor(it.block, it.block === BED ? 3 : 5)];
     else {
       c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
@@ -2002,7 +2061,7 @@ if (grown) setTimeout(() => toast("🏔️ Your world grew! Look east: a big mou
 requestAnimationFrame(frame);
 window.__sw = { step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
-  completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
+  completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
 </script>
 </body>
 </html>
