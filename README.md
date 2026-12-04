@@ -59,7 +59,17 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - **Mummies** walk at night.
 - New quests such as "Pyramid treasure", and the top of the great pyramid is the summit to climb.
 
-The portal home is next to where you arrive. A third portal leads to Ancient Rome, which is coming soon.
+The portal home is next to where you arrive. The other portal opens after **40 quests in Egypt** and leads to:
+
+**🏛️ Ancient Rome**
+- Green hills, the river Tiber with a stone bridge, cypresses and umbrella pines, villas with red roofs, a brick aqueduct, the temple of Jupiter and the Pantheon.
+- **The Colosseum:** on arena days, walk into the arena and fight **gladiators** or **lions** while the crowd cheers.
+- **The Circus Maximus:** on race days, ride a horse two laps round the long middle wall.
+- **Ghost legionaries** march at night.
+- Portals take you back to Egypt or straight home.
+- **The end:** win **40 quests in Rome** to become the **Champion of Rome**. You get the 🌿 Golden Laurel (5 more hearts) and a fireworks finale. After that the worlds are still yours to play.
+
+**Going back:** when you return to a world you've played before, you can carry on or start its quests again. Your buildings stay, and an opened portal stays open.
 
 Your things (katanas, tools, materials, fossils) travel with you. Each world keeps its own buildings, animals and quest count. The pause screen shows how close you are to the next portal.
 
@@ -70,6 +80,12 @@ Your things (katanas, tools, materials, fossils) travel with you. Each world kee
 | ![The great pyramid](screenshots/egypt_pyramid.png) | ![The treasure chamber](screenshots/egypt_chamber.png) |
 | ![Camels](screenshots/egypt_camels.png) | ![The portal in the sakura world](screenshots/sakura_portal.png) |
 | ![The Great Sphinx](screenshots/egypt_sphinx.png) | ![A new pyramid](screenshots/egypt_new_pyramid.png) |
+
+| | |
+|---|---|
+| ![The Colosseum](screenshots/rome_colosseum.png) | ![Gladiator and lion in the arena](screenshots/rome_fight.png) |
+| ![The Circus Maximus](screenshots/rome_circus.png) | ![The aqueduct](screenshots/rome_aqueduct.png) |
+| ![The temple of Jupiter](screenshots/rome_temple.png) | ![Ghost legionaries at night](screenshots/rome_night.png) |
 
 ## Pictures
 
