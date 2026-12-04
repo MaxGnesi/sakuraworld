@@ -10,6 +10,8 @@ A block-building adventure in a world of cherry blossoms. Build by day, survive 
 
 Or download the files and open `index.html` in Chrome or Firefox. Click **Play**, or press **+** on a controller. The game saves by itself in your browser.
 
+**Moving your world:** each website keeps its own save. To take a world somewhere else, pause the game, click **💾 Save world to a file**, then open the game in the other place and click **📂 Load world from a file**.
+
 ## Controls
 
 | | Keyboard and mouse | Controller (Switch Pro, Xbox, 8BitDo) |
@@ -38,6 +40,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
   - The legendary **Sakura-maru** only comes from quests.
   - **Yumi** bows shoot arrows.
   - **Shuriken:** 1 iron makes 8, and you can pick them up again where they land.
+- **Wear and repair:** katanas and pickaxes wear out with use; watch the little bar on the hotbar. A worn-out one goes **blunt** (💥) and gets weak, but it never disappears. Repair it at the forge with 1 of its metal and 1 coal. The Bokken, the Sakura-maru and the yumi never wear out.
 - **Fossils:** six animals are hidden deep in the stone. Some only turn up on fossil map days, and bone dust means you're very close. Collect all six for a museum prize.
 - **The mountain:** caves, birds, snow on top, and somewhere inside a **labyrinth with a mummy's tomb**. Defeat the Pharaoh to win his crown, which gives 5 extra hearts.
 

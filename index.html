@@ -16,6 +16,9 @@
   .slot { width: 46px; height: 46px; border: 2px solid rgba(255,255,255,.25); border-radius: 4px; display: grid; place-items: center; position: relative; font-size: 26px; background: rgba(0,0,0,.25); box-sizing: border-box; }
   .slot.sel { border-color: #fff; box-shadow: 0 0 8px #fff8; }
   .slot img { width: 32px; height: 32px; image-rendering: pixelated; pointer-events: none; }
+  .slot b.wear { position: absolute; left: 4px; right: 4px; bottom: 3px; height: 3px; background: rgba(0,0,0,.6); }
+  .slot b.wear b { display: block; height: 100%; }
+  .slot i.blunt { position: absolute; right: 1px; bottom: 0; font-size: 13px; font-style: normal; }
   .slot i.cnt { position: absolute; right: 3px; bottom: 1px; font-size: 11px; font-style: normal; font-weight: bold; text-shadow: 0 0 3px #000; }
   .slot span { position: absolute; left: 3px; top: 1px; font-size: 10px; opacity: .7; }
   .slot.locked { opacity: .35; }
@@ -112,6 +115,7 @@
     <b>Tip</b><span>Zombies can't break blocks, open doors or climb walls 2 blocks high.</span>
     <b>Tip</b><span>Dig down for ores: coal and iron near the top, gold and diamonds deep down.</span>
     <b>Tip</b><span>Build a forge and turn your ores into katanas, shuriken and samurai armour.</span>
+    <b>Tip</b><span>Katanas and pickaxes wear out and go blunt. Repair them at the forge with 1 of their metal and 1 coal.</span>
     <b>Tip</b><span>Sleep in a bed to skip the night (not with zombies close by).</span>
     <b>Tip</b><span>Lakes can't be filled in, but you can build bridges and docks on the water.</span>
     <b>Tip</b><span>Fossils are rare and deep. Some only turn up on fossil map days. Collect all six animals!</span>
@@ -121,6 +125,9 @@
   </div>
   <button class="btn" id="resume">Resume</button>
   <button class="btn alt" id="showHelp">Controls (H)</button>
+  <button class="btn alt" id="exportWorld">💾 Save world to a file</button>
+  <button class="btn alt" id="importWorld">📂 Load world from a file</button>
+  <input type="file" id="importFile" accept=".json,application/json" style="display:none">
   <button class="btn alt" id="newworld">New world</button>
 </div>
 <div id="inv" class="screen menu hidden">
@@ -631,6 +638,17 @@ const MAT = { coal: { icon: "⚫", name: "Coal" }, iron: { icon: "🔩", name: "
   feather: { icon: "🪶", name: "Feather" }, crystal: { icon: "🔮", name: "Crystal" } };
 const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0 }; // shuriken: how many throwing stars you carry
 const unlocked = new Set();
+// wear: how many times each katana / pickaxe has been used. When it reaches the item's "dur" it goes blunt (never disappears).
+const used = {};
+const worn = it => !!it.dur && (used[it.key] || 0) >= it.dur;
+const fixCost = it => it.fixMat ? { [it.fixMat]: 1, coal: 1 } : { coal: 1 };
+function wearOut(it) {
+  if (!it.dur || worn(it)) return;
+  used[it.key] = (used[it.key] || 0) + 1; saveDirty = true; buildHotbar();
+  const left = it.dur - used[it.key], cost = Object.entries(fixCost(it)).map(([m, n]) => n + " " + MAT[m].icon).join(" + ");
+  if (left === 0) { SFX.hurt(); toast(`💥 Your ${it.name} is blunt! It's weak now. Repair it at the forge: ${cost}`, true); }
+  else if (left === Math.floor(it.dur * 0.2)) toast(`🔧 Your ${it.name} is getting worn. Repair it at the forge soon (${cost}).`);
+}
 let chests = {}; // "x,y,z" -> array of 9 item keys (or null)
 
 // ---------- Physics ----------
@@ -932,14 +950,14 @@ function hitBird(b) {
 const ITEMS = {}, INV_ORDER = [], GEAR_ORDER = [];
 function addItem(key, o) { ITEMS[key] = Object.assign({ key }, o); (o.gear ? GEAR_ORDER : INV_ORDER).push(key); }
 addItem("sword", { tool: "sword", dmg: 3, color: 0xc49a6c, wood: true, name: "Bokken (wooden katana)" });
-addItem("sword_iron", { tool: "sword", dmg: 4.5, color: 0xc8d0da, name: "Tetsu Katana (iron)", need: "forge", desc: "Tetsu means iron. Hits harder" });
-addItem("sword_gold", { tool: "sword", dmg: 5.5, color: 0xffd34a, name: "Kin Katana (gold)", need: "forge", desc: "Kin means gold. Hits even harder" });
-addItem("sword_diamond", { tool: "sword", dmg: 7, color: 0x5ff0e8, name: "Kongō Katana (diamond)", need: "forge", desc: "Kongō means diamond. Beats a zombie in one hit" });
-addItem("sword_crystal", { tool: "sword", dmg: 8, color: 0xc07cff, name: "Suishō Katana (crystal)", need: "forge", desc: "Suishō means crystal. Made from cave crystals" });
+addItem("sword_iron", { tool: "sword", dmg: 4.5, color: 0xc8d0da, name: "Tetsu Katana (iron)", dur: 120, fixMat: "iron", need: "forge", desc: "Tetsu means iron. Hits harder" });
+addItem("sword_gold", { tool: "sword", dmg: 5.5, color: 0xffd34a, name: "Kin Katana (gold)", dur: 180, fixMat: "gold", need: "forge", desc: "Kin means gold. Hits even harder" });
+addItem("sword_diamond", { tool: "sword", dmg: 7, color: 0x5ff0e8, name: "Kongō Katana (diamond)", dur: 360, fixMat: "diamond", need: "forge", desc: "Kongō means diamond. Beats a zombie in one hit" });
+addItem("sword_crystal", { tool: "sword", dmg: 8, color: 0xc07cff, name: "Suishō Katana (crystal)", dur: 450, fixMat: "crystal", need: "forge", desc: "Suishō means crystal. Made from cave crystals" });
 addItem("sword_sakura", { tool: "sword", dmg: 10, color: 0xff8fc6, name: "Sakura-maru", need: "quest", desc: "The legendary cherry-blossom katana. The strongest of all. Only from quests!" });
-addItem("pick_stone", { tool: "pick", speed: 2, tier: 1, color: 0x9a9a9a, name: "Stone pickaxe" });
-addItem("pick_iron", { tool: "pick", speed: 3, tier: 2, color: 0xc8ced8, name: "Iron pickaxe", need: "forge", desc: "Mines faster. Can break the mountain's granite" });
-addItem("pick_diamond", { tool: "pick", speed: 7, tier: 3, color: 0x5ff0e8, name: "Diamond pickaxe", need: "forge", desc: "Mines super fast" });
+addItem("pick_stone", { tool: "pick", speed: 2, tier: 1, color: 0x9a9a9a, name: "Stone pickaxe", dur: 250 });
+addItem("pick_iron", { tool: "pick", speed: 3, tier: 2, color: 0xc8ced8, name: "Iron pickaxe", dur: 400, fixMat: "iron", need: "forge", desc: "Mines faster. Can break the mountain's granite" });
+addItem("pick_diamond", { tool: "pick", speed: 7, tier: 3, color: 0x5ff0e8, name: "Diamond pickaxe", dur: 1000, fixMat: "diamond", need: "forge", desc: "Mines super fast" });
 addItem("bow", { tool: "bow", dmg: 4, speed: 32, color: 0xb5853f, name: "Yumi (bow)" });
 addItem("bow_power", { tool: "bow", dmg: 7, speed: 46, color: 0xe0a82a, glow: true, name: "Raijin Yumi (thunder bow)", need: "forge", desc: "Raijin is the thunder god. Arrows fly further and hit harder" });
 addItem("shuriken", { tool: "shuriken", dmg: 5, speed: 38, ammo: "shuriken", name: "Shuriken (throwing stars)", need: "forge", desc: "1 iron makes 8. They fly fast and straight. Pick them up again where they land!" });
@@ -1023,7 +1041,7 @@ for (let i = 0; i < 6; i++) HARD[FOSSIL0 + i] = 1.2;
 const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99 }; // granite needs an iron pickaxe; the tomb can't be broken at all
 let mining = null, lmb = false, tooHardT = 0, regrow = [];
 function startMining(hit) {
-  const b = world[I(hit.x, hit.y, hit.z)], it = item(), tier = it.tool === "pick" ? it.tier : 0;
+  const b = world[I(hit.x, hit.y, hit.z)], it = item(), tier = it.tool === "pick" && !worn(it) ? it.tier : 0;
   if (b === BEDROCK) return;
   if (NEED_TIER[b] && tier < NEED_TIER[b]) { if (tooHardT <= 0) { tooHardT = 1.5; toast(NEED_TIER[b] > 9 ? "✨ Ancient magic bricks: they can't be broken. Find your way through the labyrinth!" : "🪨 Too hard! Granite needs an iron pickaxe (make one at the forge)."); tone("square", 140, 110, 0.12, 0.15); } return; }
   if (!HARD[b] || b === TREASURE) { breakBlock(hit.x, hit.y, hit.z); cool = Math.max(cool, 0.18); return; }
@@ -1037,10 +1055,10 @@ function updateMining(dt) {
   }
   const hit = raycastBlock(eye(), lookDir(), 6);
   if (!lmb || player.dead || !hit || hit.t > 5.5 || hit.x !== mining.x || hit.y !== mining.y || hit.z !== mining.z) { mining = null; return; }
-  const b = world[I(hit.x, hit.y, hit.z)], it = item(), spd = it.tool === "pick" ? it.speed : 1;
+  const b = world[I(hit.x, hit.y, hit.z)], it = item(), spd = it.tool === "pick" ? (worn(it) ? 1 : it.speed) : 1;
   mining.p += dt * spd / (HARD[b] || 0.01); swingT = Math.max(swingT, 0.12);
   mining.tickT -= dt; if (mining.tickT <= 0) { mining.tickT = 0.22; noiseBurst(0.05, 0.25, 900 + Math.random() * 400); burst(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5, BLOCK_COL[b] || 0x888888, 1, 1.5); }
-  if (mining.p >= 1) { if (b === GRANITE) regrow.push([hit.x, hit.y, hit.z]); breakBlock(hit.x, hit.y, hit.z); mining = null; cool = 0.12; saveDirty = true; }
+  if (mining.p >= 1) { if (b === GRANITE) regrow.push([hit.x, hit.y, hit.z]); breakBlock(hit.x, hit.y, hit.z); mining = null; cool = 0.12; saveDirty = true; if (it.tool === "pick") wearOut(it); }
 }
 function regrowMountain() { // at sunrise, broken granite grows back (unless something was built there or someone stands in it)
   let n = 0;
@@ -1072,7 +1090,7 @@ function primary() {
   const sword = it.tool === "sword", reach = sword ? 3.4 : 2.6;
   const zt = targetZombie(o, d, reach), ft = targetFish(o, d, reach);
   if (ft && (!zt || ft.t < zt.t) && (!hit || ft.t < hit.t)) { cool = 0.3; swingT = 0.25; if (sword) slash(); catchFish(ft.f); return; }
-  if (zt && (!hit || zt.t < hit.t)) { cool = sword ? 0.4 : 0.5; swingT = 0.25; if (sword) slash(); hurtZombie(zt.zb, sword ? it.dmg : it.tool === "pick" ? 2 : 1, d);
+  if (zt && (!hit || zt.t < hit.t)) { cool = sword ? 0.4 : 0.5; swingT = 0.25; if (sword) slash(); hurtZombie(zt.zb, sword ? (worn(it) ? ITEMS.sword.dmg : it.dmg) : it.tool === "pick" ? 2 : 1, d); if (sword) wearOut(it);
     if (it.key === "sword_sakura") burst(zt.zb.pos.x, zt.zb.pos.y + 1.2, zt.zb.pos.z, 0xffb7d5, 10, 3); return; }
   if (sword) { cool = 0.3; swingT = 0.25; SFX.swing(); slash(); }
   if (hit && hit.t < 5.5) startMining(hit);
@@ -1474,7 +1492,9 @@ function iconHTML(key) {
   return `<img src="${iconCache[key]}">`;
 }
 const esc = s => String(s).replace(/"/g, "&quot;");
-const ammoHTML = key => ITEMS[key].ammo ? `<i class="cnt">${mats[ITEMS[key].ammo]}</i>` : "";
+const ammoHTML = key => { const it = ITEMS[key]; if (it.ammo) return `<i class="cnt">${mats[it.ammo]}</i>`;
+  if (!it.dur || !used[key]) return ""; if (worn(it)) return `<i class="blunt">💥</i>`;
+  const f = 1 - used[key] / it.dur; return `<b class="wear"><b style="width:${Math.round(f * 100)}%;background:${f > 0.5 ? "#5d5" : f > 0.2 ? "#ec3" : "#e44"}"></b></b>`; };
 const slotHTML = (key, i, extra) => `<div class="slot${i === sel ? " sel" : ""}${extra || ""}" data-i="${i}" data-name="${esc(ITEMS[key].name)}"><span>${i + 1}</span>${iconHTML(key)}${ammoHTML(key)}</div>`;
 function buildHotbar() { $("hotbar").innerHTML = HOTBAR.map((k, i) => slotHTML(k, i)).join(""); }
 function selectSlot(i) { sel = (i + HOTBAR.length) % HOTBAR.length; buildHotbar(); buildHeld(); if (menu === "inv") renderInv(); }
@@ -1513,12 +1533,19 @@ function renderInv() {
 }
 function renderForge() {
   $("forgeMats").innerHTML = matsHTML();
-  $("forgeList").innerHTML = RECIPES.map(([k, cost, batch], idx) => { const it = ITEMS[k], owned = unlocked.has(k) && !batch, can = !owned && Object.keys(cost).every(m => mats[m] >= cost[m]);
+  const fixes = Object.values(ITEMS).filter(it => it.dur && used[it.key] && have(it.key)).map(it => { const cost = fixCost(it), can = Object.keys(cost).every(m => mats[m] >= cost[m]);
+      const costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
+      return `<div class="slot">${iconHTML(it.key)}</div><div><b>🔧 Repair: ${it.name}</b><br><small>${worn(it) ? "Blunt! Repair it to make it strong again" : `${it.dur - used[it.key]} of ${it.dur} uses left`}</small></div><div class="cost">${costH}</div>
+      <button class="btn" style="font-size:15px;padding:8px 14px" data-fix="${it.key}" ${can ? "" : "disabled"}>Repair</button>`; }).join("");
+  $("forgeList").innerHTML = fixes + RECIPES.map(([k, cost, batch], idx) => { const it = ITEMS[k], owned = unlocked.has(k) && !batch, can = !owned && Object.keys(cost).every(m => mats[m] >= cost[m]);
     const costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
     return `<div class="slot">${iconHTML(k)}</div><div><b>${it.name}</b><br><small>${it.desc || ""}</small></div><div class="cost">${costH}</div>
       <button class="btn" style="font-size:15px;padding:8px 14px" data-r="${idx}" ${can ? "" : "disabled"}>${owned ? "✔ Have it" : batch ? `Make ${batch}` : "Make"}</button>`; }).join("");
 }
 $("forgeList").addEventListener("click", e => {
+  const f = e.target.closest("button[data-fix]");
+  if (f && !f.disabled) { const it = ITEMS[f.dataset.fix], cost = fixCost(it); for (const m in cost) mats[m] -= cost[m];
+    used[it.key] = 0; saveDirty = true; SFX.ding(); buildHotbar(); renderForge(); toast(`🔧 Your ${it.name} is as good as new!`); return; }
   const b = e.target.closest("button[data-r]"); if (!b || b.disabled) return;
   const [k, cost, batch] = RECIPES[+b.dataset.r]; for (const m in cost) mats[m] -= cost[m];
   if (batch) { const first = !unlocked.has(k); unlock(k); mats[ITEMS[k].ammo] += batch; saveDirty = true; SFX.ding(); renderForge(); buildHotbar();
@@ -1598,16 +1625,31 @@ document.addEventListener("pointerlockchange", () => {
   else { playing = false; sprinting = false; lmb = false; mining = null; if (menu) show(menu); else if (!player.dead) showPause(); save(); }
 });
 document.addEventListener("pointerlockerror", () => { if (!playing && !player.dead && !menu) showPause(); });
+$("exportWorld").onclick = () => {
+  save(); const data = localStorage.getItem(SAVE_KEY); if (!data) return;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = `sakuraworld-day${dayNum}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+$("importWorld").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  let txt, o; try { txt = await f.text(); o = JSON.parse(txt); } catch (_) { o = null; }
+  if (!o || typeof o.w !== "string" || !o.dayNum) { alert("That file isn't a SakuraWorld world."); return; }
+  if (!confirm(`Load the world from "${f.name}" (day ${o.dayNum})?\nThe world in this browser will be replaced. (Save it to a file first if you want to keep it.)`)) return;
+  noSave = true; localStorage.setItem(SAVE_KEY, txt); location.reload();
+};
 $("play").onclick = resume; $("resume").onclick = resume;
 $("respawn").onclick = () => { respawn(); resume(); };
 $("newworld").onclick = () => { if (!confirm("Start a new world? Your buildings will be lost (you keep your items).")) return; newWorld(); lock(); };
 if (matchMedia("(pointer: coarse)").matches) $("note").textContent = "SakuraWorld needs a keyboard and mouse: play it on a laptop or computer.";
 
 // ---------- Save / load (in this browser) ----------
+let noSave = false; // set while a loaded file takes over, so the old world isn't saved on top of it
 function save() {
+  if (noSave) return;
   try { let s = ""; for (let i = 0; i < world.length; i += 0x8000) s += String.fromCharCode.apply(null, world.subarray(i, i + 0x8000));
     localStorage.setItem(SAVE_KEY, JSON.stringify({ w: btoa(s), tod, dayNum, kills, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
-      mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1 })); saveDirty = false; } catch (_) {}
+      mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used })); saveDirty = false; } catch (_) {}
 }
 function load() {
   try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!o) return false; const s = atob(o.w);
@@ -1619,7 +1661,7 @@ function load() {
     Object.assign(mats, o.mats || {}); for (const k of o.unl || []) if (ITEMS[k]) unlocked.add(k);
     quest = o.quest || null; chests = o.chests || {}; player.spawn = o.spawn || null; regrow = o.regrow || [];
     if (!o.shell && !grown) { addGraniteShell(); saveDirty = true; } // worlds saved before granite existed
-    Object.assign(fossils, o.fossils || {}); fossilBonus = !!o.fossilBonus;
+    Object.assign(fossils, o.fossils || {}); fossilBonus = !!o.fossilBonus; Object.assign(used, o.used || {});
     if (!o.fossilsAdded && !grown) { addFossils(); saveDirty = true; }
     if (!o.fossilsV2) { thinFossils(); saveDirty = true; }
     if (o.tomb) tomb = o.tomb; else if (!tomb) { addTomb(); saveDirty = true; setTimeout(() => toast("👑 Rumours say a mummy's tomb is hidden deep inside the mountain…", true), 12000); }
@@ -1814,7 +1856,7 @@ if (grown) setTimeout(() => toast("🏔️ Your world grew! Look east: a big mou
 requestAnimationFrame(frame);
 window.__sw = { step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
-  completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
+  completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
 </script>
 </body>
 </html>
