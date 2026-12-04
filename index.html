@@ -1,0 +1,1820 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SakuraWorld</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, sans-serif; color: #fff; user-select: none; }
+  canvas { display: block; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); }
+  #cross::before, #cross::after { content: ""; position: absolute; background: rgba(255,255,255,.85); mix-blend-mode: difference; }
+  #cross::before { left: 10px; top: 0; width: 2px; height: 22px; }
+  #cross::after { top: 10px; left: 0; height: 2px; width: 22px; }
+  #hotbar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; background: rgba(0,0,0,.45); border-radius: 6px; }
+  .slot { width: 46px; height: 46px; border: 2px solid rgba(255,255,255,.25); border-radius: 4px; display: grid; place-items: center; position: relative; font-size: 26px; background: rgba(0,0,0,.25); box-sizing: border-box; }
+  .slot.sel { border-color: #fff; box-shadow: 0 0 8px #fff8; }
+  .slot img { width: 32px; height: 32px; image-rendering: pixelated; pointer-events: none; }
+  .slot i.cnt { position: absolute; right: 3px; bottom: 1px; font-size: 11px; font-style: normal; font-weight: bold; text-shadow: 0 0 3px #000; }
+  .slot span { position: absolute; left: 3px; top: 1px; font-size: 10px; opacity: .7; }
+  .slot.locked { opacity: .35; }
+  .slot.locked::after { content: "🔒"; position: absolute; right: 0; bottom: -2px; font-size: 13px; }
+  .slot.owned::after { content: "✔"; position: absolute; right: 2px; bottom: 0; font-size: 13px; color: #8f8; }
+  .glow { filter: drop-shadow(0 0 4px #ffd54a); font-weight: normal; }
+  #hearts { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); font-size: 20px; letter-spacing: 1px; text-shadow: 0 1px 2px #000; }
+  #clock { position: absolute; left: 14px; top: 12px; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px #000; }
+  #mats { position: absolute; left: 14px; top: 38px; font-size: 15px; font-weight: 700; text-shadow: 0 1px 3px #000; }
+  #kills { position: absolute; right: 14px; top: 12px; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px #000; }
+  #quest { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: 380px; padding: 8px 12px; background: rgba(20,10,30,.55); border: 2px solid rgba(255,183,213,.5); border-radius: 10px; font-size: 13px; text-align: center; text-shadow: 0 1px 2px #000; }
+  #quest b { color: #ffb7d5; font-size: 15px; }
+  #quest .prog { color: #ffe08a; font-weight: 700; margin-top: 2px; }
+  #quest .prize { color: #bdf; margin-top: 2px; }
+  #minebar { position: absolute; left: 50%; top: calc(50% + 22px); width: 64px; height: 7px; transform: translateX(-50%); background: rgba(0,0,0,.5); border: 1px solid #fff8; border-radius: 4px; overflow: hidden; }
+  #minebar div { height: 100%; width: 0; background: #ffd54a; }
+  #toast { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); padding: 8px 18px; background: rgba(0,0,0,.6); border-radius: 10px; font-size: 18px; font-weight: 700; opacity: 0; transition: opacity .3s; text-align: center; max-width: 70vw; }
+  #toast.big { font-size: 26px; color: #ffe08a; border: 2px solid #ffd54a; }
+  #hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(200,0,0,.6)); opacity: 0; transition: opacity .15s; }
+  #wateroverlay { position: absolute; inset: 0; background: rgba(30,80,170,.35); opacity: 0; }
+  #sleep { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1s; }
+  #mapWrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #map { width: min(460px, 80vh); height: min(460px, 80vh); image-rendering: pixelated; filter: drop-shadow(0 6px 12px #000a); }
+  #padCursor { position: fixed; z-index: 100; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid #fff; border-radius: 50%; background: rgba(255,120,180,.55); box-shadow: 0 0 0 2px #000; pointer-events: none; display: none; }
+  .padHover { outline: 3px solid #ff8cc6 !important; outline-offset: 1px; }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(5,10,25,.78); text-align: center; padding: 16px; box-sizing: border-box; }
+  .screen h1 { font-size: clamp(40px, 8vw, 72px); margin: 0 0 4px; letter-spacing: 3px; color: #ffb7d5; text-shadow: 0 4px 0 #8a2f5a; }
+  .screen h2 { font-size: 18px; margin: 0 0 16px; font-weight: 500; color: #cde; }
+  .screen h3 { font-size: 14px; margin: 6px 0 6px; color: #ffb7d5; letter-spacing: 1px; }
+  .screen .keys { display: grid; grid-template-columns: auto auto; gap: 5px 18px; text-align: left; font-size: 15px; margin-bottom: 18px; color: #dde; }
+  .screen .keys b { color: #ffb7d5; }
+  .btn { pointer-events: auto; cursor: pointer; font: 700 18px system-ui; padding: 12px 28px; border-radius: 8px; border: 0; background: #ffb7d5; color: #4a1030; margin: 4px; }
+  .btn.alt { background: #33415c; color: #dde; font-size: 14px; padding: 8px 16px; }
+  .btn:disabled { background: #555; color: #999; cursor: default; }
+  .hidden { display: none !important; }
+  #note { font-size: 13px; color: #fa8; margin-top: 10px; }
+  .menu { justify-content: flex-start; overflow-y: auto; padding-top: 18px; }
+  .menu h1 { font-size: 38px; }
+  .grid { display: grid; grid-template-columns: repeat(11, 48px); gap: 5px; margin-bottom: 8px; justify-content: center; }
+  #invBar, #chestBox { padding: 6px; background: rgba(0,0,0,.35); border-radius: 6px; }
+  #invBar { grid-template-columns: repeat(9, 48px); }
+  #chestBox { grid-template-columns: repeat(9, 48px); background: rgba(110,70,30,.5); }
+  .pick { cursor: pointer; }
+  .pick:hover { border-color: #ffb7d5; }
+  #invName { height: 22px; font-size: 16px; color: #ffb7d5; }
+  .matrow { font-size: 18px; font-weight: 700; margin: 4px 0 10px; }
+  .matrow span { margin: 0 8px; }
+  #forgeList { display: grid; grid-template-columns: 52px 220px 200px 110px; gap: 6px 10px; align-items: center; text-align: left; margin-bottom: 12px; }
+  #forgeList .cost .no { color: #f88; }
+  #forgeList small { color: #abc; }
+</style>
+</head>
+<body>
+<div id="hud" class="hidden">
+  <div id="wateroverlay"></div>
+  <div id="cross"></div>
+  <div id="minebar" class="hidden"><div></div></div>
+  <div id="clock"></div>
+  <div id="mats"></div>
+  <div id="kills"></div>
+  <div id="quest"></div>
+  <div id="hearts"></div>
+  <div id="hotbar"></div>
+  <div id="toast"></div>
+  <div id="mapWrap" class="hidden"><canvas id="map" width="480" height="480"></canvas></div>
+  <div id="hurt"></div>
+  <div id="sleep"></div>
+</div>
+<div id="padCursor"></div>
+<div id="title" class="screen">
+  <h1>SAKURAWORLD</h1>
+  <h2>Build by day. Survive the night. A new quest every morning.</h2>
+  <div class="keys" id="controls">
+    <b>W A S D</b><span>walk · double-tap <b>W</b> run · <b>Space</b> jump / swim up</span>
+    <b>Shift</b><span>crouch (you can't fall off edges)</span>
+    <b>Mouse / arrow keys</b><span>look around (arrows work while you walk)</span>
+    <b>Left click</b><span>katana: hit · yumi: shoot · shuriken: throw · <b>hold</b> to break blocks (pickaxes are faster)</span>
+    <b>Right click</b><span>place block · use doors, chests, beds and the forge</span>
+    <b>1 – 9 / wheel</b><span>choose tool or block</span>
+    <b>E</b><span>inventory (drag items into your hotbar)</span>
+    <b>M</b><span>treasure map (on treasure-hunt days)</span>
+    <b>F</b><span>eat a fish (heals you)</span>
+    <b>H</b><span>pause and show these controls</span>
+    <b>N</b><span>sound on / off · <b>Esc</b> pause</span>
+    <b>🎮 Controller</b><span>left stick walk (press it: run) · right stick look (press it: crouch) · <b>B</b> jump · <b>ZR</b> hit / hold to break · <b>ZL</b> or <b>A</b> place / use · <b>L R</b> choose · <b>X</b> inventory · <b>Y</b> map · ↓ eat fish · <b>−</b> controls · <b>+</b> pause / play. In menus: stick moves the pointer, <b>A</b> clicks, <b>B</b> goes back.</span>
+  </div>
+  <button class="btn" id="play">Click to play (🎮 or press +)</button>
+  <div id="note"></div>
+</div>
+<div id="pause" class="screen hidden">
+  <h1>PAUSED</h1>
+  <h2 id="pauseInfo"></h2>
+  <div class="keys">
+    <b>Tip</b><span>Zombies can't break blocks, open doors or climb walls 2 blocks high.</span>
+    <b>Tip</b><span>Dig down for ores: coal and iron near the top, gold and diamonds deep down.</span>
+    <b>Tip</b><span>Build a forge and turn your ores into katanas, shuriken and samurai armour.</span>
+    <b>Tip</b><span>Sleep in a bed to skip the night (not with zombies close by).</span>
+    <b>Tip</b><span>Lakes can't be filled in, but you can build bridges and docks on the water.</span>
+    <b>Tip</b><span>Fossils are rare and deep. Some only turn up on fossil map days. Collect all six animals!</span>
+    <b>Tip</b><span>A labyrinth with a mummy's tomb is hidden deep in the mountain. The Pharaoh guards a crown!</span>
+    <b>Tip</b><span>The mountain's outside is granite: you need an iron pickaxe, and it grows back every morning.</span>
+    <b>Tip</b><span>The mountain in the east has caves with glowing crystals. Shoot birds for feathers.</span>
+  </div>
+  <button class="btn" id="resume">Resume</button>
+  <button class="btn alt" id="showHelp">Controls (H)</button>
+  <button class="btn alt" id="newworld">New world</button>
+</div>
+<div id="inv" class="screen menu hidden">
+  <h1>INVENTORY</h1>
+  <h2>Drag an item into your hotbar, or click a hotbar slot and then an item.</h2>
+  <div id="invMats" class="matrow"></div>
+  <div id="invGrid" class="grid"></div>
+  <h3>GEAR (works by itself once you have it)</h3>
+  <div id="invGear" class="grid"></div>
+  <h3>FOSSIL COLLECTION</h3>
+  <div id="invFossils" class="grid"></div>
+  <div id="chestPart" class="hidden">
+    <h3>CHEST: drag things in · click to swap with your hotbar · right-click to empty a slot</h3>
+    <div id="chestBox" class="grid"></div>
+  </div>
+  <h3>HOTBAR</h3>
+  <div id="invBar" class="grid"></div>
+  <div id="invName"></div>
+  <button class="btn" id="invDone">Done (E)</button>
+</div>
+<div id="help" class="screen hidden">
+  <h1>CONTROLS</h1>
+  <h2>The game is paused.</h2>
+  <div class="keys" id="helpKeys"></div>
+  <button class="btn" id="helpDone">Back to the game (H)</button>
+</div>
+<div id="forge" class="screen menu hidden">
+  <h1>FORGE</h1>
+  <h2>Turn what you mine into special things. Coal keeps the fire burning.</h2>
+  <div id="forgeMats" class="matrow"></div>
+  <div id="forgeList"></div>
+  <button class="btn" id="forgeDone">Done (E)</button>
+</div>
+<div id="dead" class="screen hidden">
+  <h1 style="color:#f66;text-shadow:0 4px 0 #511">YOU DIED</h1>
+  <h2 id="deadInfo"></h2>
+  <button class="btn" id="respawn">Respawn</button>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// ---------- World ----------
+const W = 128, D = 96, H = 48, CH = 16, SEA = 7, SPAWN_X = 48, SPAWN_Z = 48;
+const OLD = { W: 96, H: 32, D: 96 }; // size of the world before the mountain was added (old saves grow into the new size)
+const AIR = 0, GRASS = 1, DIRT = 2, STONE = 3, LOG = 4, LEAVES = 5, PLANKS = 6, GLASS = 7, SAND = 8, BEDROCK = 9, BRICK = 10, COBBLE = 11, BLOSSOM = 12, CHERRY = 13, PETALGRASS = 14;
+const WATER = 15, COAL_ORE = 16, IRON_ORE = 17, GOLD_ORE = 18, DIAMOND_ORE = 19;
+// Doors: closed A spans x (thin in z), closed B spans z; the open versions swing to the cell edge.
+const DOOR_A = 20, DOOR_B = 21, DOOR_AO = 22, DOOR_BO = 23, STAIR_W = 24, STAIR_C = 28;
+const FORGE = 32, CHEST = 33, TREASURE = 34, BED = 35, BIRCH = 36, BIRCH_LEAVES = 37, PINE = 38, PINE_LEAVES = 39, MAPLE_LEAVES = 40;
+const IRON_BLOCK = 41, GOLD_BLOCK = 42, DIAMOND_BLOCK = 43, RAINBOW = 44, CRYSTAL = 45, SNOW = 46, GRANITE = 47, TOMB_BRICK = 48, TOMB_GLYPH = 49, LAMP = 50;
+const FOSSIL0 = 51; // six fossil blocks: 51..56
+const isFossil = b => b >= FOSSIL0 && b < FOSSIL0 + 6;
+let tomb = null; // the mummy's tomb: a labyrinth deep in the mountain
+const TRANSP = { [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1 };
+const LEAFY = { [LEAVES]: 1, [BLOSSOM]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1 };
+const isLog = b => b === LOG || b === CHERRY || b === BIRCH || b === PINE;
+const isDoor = b => b >= DOOR_A && b <= DOOR_BO;
+const isStair = b => b >= STAIR_W && b < STAIR_C + 4;
+const stairBase = b => b < STAIR_C ? PLANKS : COBBLE;
+const ORE_MAT = { [COAL_ORE]: "coal", [IRON_ORE]: "iron", [GOLD_ORE]: "gold", [DIAMOND_ORE]: "diamond", [CRYSTAL]: "crystal" };
+// blocks that are not full cubes: list of boxes [x0, y0, z0, x1, y1, z1] inside the cell
+const DP = 0.40625, DQ = 0.59375, DT = 0.1875, BED_H = 0.5625;
+const SHAPE = { [DOOR_A]: [[0, 0, DP, 1, 1, DQ]], [DOOR_B]: [[DP, 0, 0, DQ, 1, 1]], [DOOR_AO]: [[0, 0, 0, DT, 1, 1]], [DOOR_BO]: [[0, 0, 0, 1, 1, DT]], [BED]: [[0, 0, 0, 1, BED_H, 1]] };
+// stairs: k = 0 high side at +x, 1 at -x, 2 at +z, 3 at -z
+const STAIR_HIGH = [[0.5, 0.5, 0, 1, 1, 1], [0, 0.5, 0, 0.5, 1, 1], [0, 0.5, 0.5, 1, 1, 1], [0, 0.5, 0, 1, 1, 0.5]];
+for (let k = 0; k < 4; k++) SHAPE[STAIR_W + k] = SHAPE[STAIR_C + k] = [[0, 0, 0, 1, 0.5, 1], STAIR_HIGH[k]];
+const FULL = [[0, 0, 0, 1, 1, 1]];
+const SAVE_KEY = "sakuraworld_v2";
+let world = new Uint8Array(W * H * D);
+const I = (x, y, z) => x + z * W + y * W * D;
+const inB = (x, y, z) => x >= 0 && x < W && z >= 0 && z < D && y >= 0 && y < H;
+function get(x, y, z) { if (y < 0) return BEDROCK; if (!inB(x, y, z)) return AIR; return world[I(x, y, z)]; }
+function setB(x, y, z, b) { if (!inB(x, y, z)) return; world[I(x, y, z)] = b; dirtyChunk(x, z); saveDirty = true; }
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function genWorld(seed, edge) { // edge: heights along the east border of an old, smaller world, to grow smoothly out of it
+  world = new Uint8Array(W * H * D);
+  const R = rng(seed), G = 10, gw = Math.floor(W / G) + 2, grid = [];
+  for (let i = 0; i < gw * gw; i++) grid.push(R());
+  const sm = t => t * t * (3 - 2 * t);
+  const noise = (x, z, s) => { const gx = x / s, gz = z / s, x0 = Math.floor(gx), z0 = Math.floor(gz), fx = sm(gx - x0), fz = sm(gz - z0);
+    const g = (a, b) => grid[(a % gw) + (b % gw) * gw];
+    return (g(x0, z0) * (1 - fx) + g(x0 + 1, z0) * fx) * (1 - fz) + (g(x0, z0 + 1) * (1 - fx) + g(x0 + 1, z0 + 1) * fx) * fz; };
+  // one lake is always close to the spawn, more appear wherever the lake noise is high
+  const la = R() * Math.PI * 2, lakeX = SPAWN_X + Math.cos(la) * 18, lakeZ = SPAWN_Z + Math.sin(la) * 18, lakeR = 7.5;
+  // the mountain range along the east edge
+  const mountain = (x, z) => { const t = Math.max(0, Math.min(1, (x - 94) / 24)), m = t * t * (3 - 2 * t);
+    return m * (14 + noise(x + 900, z + 40, 14) * 16) * (0.75 + 0.25 * noise(x + 37, z + 91, 5)); };
+  const hmap = [];
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    let h = 5 + noise(x, z, G) * 9 + noise(x + 31, z + 17, G / 2.2) * 3 + noise(x + 70, z + 11, 26) * 5;
+    const L = noise(x + 200, z + 300, 16); if (L > 0.62) h -= (L - 0.62) * 45;
+    const ld = Math.hypot(x - lakeX, z - lakeZ); if (ld < lakeR + 3) h = Math.min(h, SEA - 3 + Math.pow(ld / lakeR, 2) * 4.5);
+    const dc = Math.hypot(x - SPAWN_X, z - SPAWN_Z); // flatter meadow around the spawn
+    if (dc < 9) h = h * (dc / 9) + 11 * (1 - dc / 9);
+    if (edge && x >= OLD.W && x < OLD.W + 8) { const t = (x - OLD.W + 1) / 9; h = edge[z] * (1 - t) + h * t; }
+    h += mountain(x, z);
+    hmap[x + z * W] = Math.max(2, Math.min(H - 4, Math.round(h)));
+  }
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    const h = hmap[x + z * W], rocky = h >= 27, top = h <= SEA + 1 ? SAND : h >= 34 ? SNOW : rocky && R() < 0.65 ? STONE : GRASS;
+    for (let y = 0; y <= h; y++) {
+      let b = y === 0 ? BEDROCK : y < h - 3 ? STONE : y < h ? (rocky ? STONE : DIRT) : top;
+      if (y < h - 3 && R() < 0.015) b = COBBLE;
+      world[I(x, y, z)] = b;
+    }
+    for (let y = h + 1; y <= SEA; y++) world[I(x, y, z)] = WATER;
+  }
+  // ore veins inside the stone
+  const vein = (b, n, maxY, size, x0 = 0) => { for (let i = 0; i < n; i++) {
+    let x = x0 + Math.floor(R() * (W - x0)), z = Math.floor(R() * D), y = 1 + Math.floor(R() * (maxY - 1));
+    for (let k = 0; k < size; k++) { if (inB(x, y, z) && world[I(x, y, z)] === STONE) world[I(x, y, z)] = b;
+      const r = Math.floor(R() * 6); if (r === 0) x++; else if (r === 1) x--; else if (r === 2) y++; else if (r === 3) y--; else if (r === 4) z++; else z--; } } };
+  vein(COAL_ORE, 150, 20, 6); vein(IRON_ORE, 110, 15, 4); vein(GOLD_ORE, 55, 10, 4); vein(DIAMOND_ORE, 32, 6, 3);
+  vein(COAL_ORE, 60, 34, 6, OLD.W); vein(IRON_ORE, 60, 28, 5, OLD.W); vein(GOLD_ORE, 30, 20, 4, OLD.W); vein(DIAMOND_ORE, 16, 12, 3, OLD.W); // the mountain is rich
+  // caves inside the mountain: wiggly tunnels with a few bigger rooms, some open on the mountainside
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const carve = (cx, cy, cz, r) => { for (let x = Math.floor(cx - r); x <= cx + r; x++) for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let z = Math.floor(cz - r); z <= cz + r; z++) {
+    if (!inB(x, y, z) || y < 1 || x < OLD.W + 1 || (x - cx) ** 2 + ((y - cy) * 1.3) ** 2 + (z - cz) ** 2 > r * r) continue;
+    if ([[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => get(x + a, y + b, z + c) === WATER)) continue; // never drain a lake
+    world[I(x, y, z)] = AIR; } };
+  const caveCells = [];
+  for (let c = 0; c < 18; c++) {
+    let x, y, z, yc, pc;
+    if (c < 7) { z = 6 + R() * (D - 12); x = OLD.W + 7 + R() * 8; y = hmap[Math.floor(x) + Math.floor(z) * W] - 1; yc = (R() - 0.5) * 0.8; pc = -0.35; } // entrance on the west slope
+    else { x = OLD.W + 6 + R() * (W - OLD.W - 10); z = 4 + R() * (D - 8); y = 6 + R() * 16; yc = R() * Math.PI * 2; pc = 0; }
+    const len = 50 + R() * 50;
+    for (let st = 0; st < len; st++) {
+      carve(x, y, z, 1.4 + R() * 1.1 + (st % 25 === 12 ? 1.4 : 0));
+      if (st % 3 === 0) caveCells.push([x, y, z]);
+      x += Math.cos(yc); z += Math.sin(yc); y += Math.sin(pc) * 1.2;
+      yc += (R() - 0.5) * 0.6; pc = clamp(pc * 0.9 + (R() - 0.5) * 0.25, -0.5, 0.4);
+      x = clamp(x, OLD.W + 3, W - 3); z = clamp(z, 3, D - 4);
+      if (st > 6 && y > hmap[Math.floor(x) + Math.floor(z) * W] - 4) pc = -0.3; // stay underground after the entrance
+      y = clamp(y, 3, H - 6);
+    }
+  }
+  // glowing crystals grow on the cave walls
+  for (let n = 0; n < 140 && caveCells.length; n++) {
+    const [cx, cy, cz] = caveCells[Math.floor(R() * caveCells.length)], d = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][Math.floor(R() * 6)];
+    let x = Math.floor(cx), y = Math.floor(cy), z = Math.floor(cz);
+    for (let k = 0; k < 5; k++) { x += d[0]; y += d[1]; z += d[2]; const b = get(x, y, z); if (b) { if (b === STONE || b === DIRT) world[I(x, y, z)] = CRYSTAL; break; } }
+  }
+  // trees, kept away from the spawn meadow. Sakura everywhere in the middle; birch, maple and pine forests further out.
+  const leafAt = (X, Y, Z, b) => { if (inB(X, Y, Z) && !world[I(X, Y, Z)]) world[I(X, Y, Z)] = b; };
+  const trunk = (x, z, h, th, b) => { for (let y = h + 1; y <= h + th; y++) if (inB(x, y, z)) world[I(x, y, z)] = b; };
+  const roundCrown = (x, cy, z, r, b) => { for (let dy = -1; dy <= 2; dy++) { const rr = dy === 2 ? r - 1.2 : dy === -1 ? r - 0.6 : r + 0.4;
+    for (let dx = -r - 1; dx <= r + 1; dx++) for (let dz = -r - 1; dz <= r + 1; dz++) { if (Math.hypot(dx, dz) + (R() - 0.5) * 0.8 > rr) continue; leafAt(x + dx, cy + dy, z + dz, b); } } };
+  const boxCrown = (x, top, z, b) => { for (let dy = -2; dy <= 1; dy++) { const r = dy >= 0 ? 1 : 2;
+    for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { if (Math.abs(dx) === r && Math.abs(dz) === r && R() < 0.5) continue; leafAt(x + dx, top + dy, z + dz, b); } } };
+  for (let n = 0; n < 560; n++) {
+    const x = 3 + Math.floor(R() * (W - 6)), z = 3 + Math.floor(R() * (D - 6));
+    const dSpawn = Math.hypot(x - SPAWN_X, z - SPAWN_Z); if (dSpawn < 7 || (edge && x < OLD.W + 4)) continue;
+    const h = hmap[x + z * W]; if (world[I(x, h, z)] !== GRASS) continue;
+    let near = false; for (let dx = -2; dx <= 2 && !near; dx++) for (let dz = -2; dz <= 2; dz++) if (isLog(world[I(x + dx, h + 1, z + dz)])) { near = true; break; }
+    if (near) continue;
+    const bio = noise(x + 500, z + 700, 22);
+    const kind = dSpawn < 26 ? (R() < 0.92 ? "sakura" : "oak") : h >= 17 ? (R() < 0.8 ? "pine" : "sakura") : bio < 0.3 ? (R() < 0.65 ? "birch" : "oak") : bio > 0.7 ? (R() < 0.6 ? "maple" : "oak") : (R() < 0.88 ? "sakura" : "oak");
+    if (kind === "sakura") { // short dark trunk, a branch or two, a wide round pink crown
+      const th = 3 + Math.floor(R() * 2), top = h + th; trunk(x, z, h, th, CHERRY);
+      const bx = R() < 0.5 ? 1 : -1, bz = R() < 0.5 ? 1 : -1;
+      if (inB(x + bx, top, z)) world[I(x + bx, top, z)] = CHERRY;
+      if (R() < 0.6 && inB(x, top, z + bz)) world[I(x, top, z + bz)] = CHERRY;
+      roundCrown(x, top + 1, z, 2 + (R() < 0.45 ? 1 : 0), BLOSSOM);
+      for (let k = 0; k < 5; k++) { const px = x + Math.round((R() - 0.5) * 5), pz = z + Math.round((R() - 0.5) * 5); // fallen petals
+        if (inB(px, 0, pz)) { const gy = hmap[px + pz * W]; if (world[I(px, gy, pz)] === GRASS && !world[I(px, gy + 1, pz)] && R() < 0.5) world[I(px, gy, pz)] = PETALGRASS; } }
+    } else if (kind === "pine") { // tall trunk, layered cone of needles
+      const th = 6 + Math.floor(R() * 3); trunk(x, z, h, th, PINE);
+      const radii = [0, 1, 1, 2, 1, 2, 2, 3];
+      for (let i = 0; i < Math.min(radii.length, th - 1); i++) { const y = h + th + 1 - i, r = radii[i];
+        for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (Math.hypot(dx, dz) <= r + 0.3) leafAt(x + dx, y, z + dz, PINE_LEAVES); }
+    } else if (kind === "birch") { const th = 5 + Math.floor(R() * 2); trunk(x, z, h, th, BIRCH); boxCrown(x, h + th, z, BIRCH_LEAVES);
+    } else if (kind === "maple") { const th = 4 + Math.floor(R() * 2); trunk(x, z, h, th, LOG); roundCrown(x, h + th, z, 2, MAPLE_LEAVES);
+    } else { const th = 4 + Math.floor(R() * 2); trunk(x, z, h, th, LOG); boxCrown(x, h + th, z, LEAVES); }
+  }
+  addGraniteShell();
+  addTomb();
+  addFossils();
+}
+function addGraniteShell() {
+  const top = []; // top ground height per column (trees and water don't count)
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) { let y = H - 1; for (; y > 0; y--) { const b = get(x, y, z); if (b && b !== WATER && !LEAFY[b] && !isLog(b)) break; } top[x + z * W] = y; }
+  const outside = (x, y, z) => x >= 0 && z >= 0 && x < W && z < D && y > top[x + z * W];
+  for (let x = OLD.W + 2; x < W; x++) for (let z = 0; z < D; z++) {
+    if (top[x + z * W] < 17) continue; // only the mountain, not the low land next to it
+    for (let y = 12; y <= top[x + z * W]; y++) {
+      const b = world[I(x, y, z)]; if (b !== STONE && b !== DIRT && b !== GRASS) continue;
+      let near = false;
+      for (let d = 1; d <= 2 && !near; d++) near = outside(x + d, y, z) || outside(x - d, y, z) || outside(x, y, z + d) || outside(x, y, z - d) || outside(x, y + d, z);
+      if (near) world[I(x, y, z)] = GRANITE;
+    }
+  }
+}
+const LOOSE_FOSSILS = [0, 1, 2, 5]; // fish, ammonite, trilobite, turtle. The dinosaur skull and the bird only come from map quests.
+const LOOSE_FOSSIL_COUNT = 15;
+const looseFossil = () => FOSSIL0 + LOOSE_FOSSILS[Math.floor(Math.random() * LOOSE_FOSSILS.length)];
+function addFossils() { // a rare few, deep down: half anywhere, half inside the mountain
+  for (let n = 0, tries = 0; n < LOOSE_FOSSIL_COUNT && tries < 2000; tries++) {
+    const x = n % 2 ? OLD.W + Math.floor(Math.random() * (W - OLD.W)) : Math.floor(Math.random() * W), z = Math.floor(Math.random() * D);
+    let top = H - 1; for (; top > 0; top--) { const b = get(x, top, z); if (b && b !== WATER && !LEAFY[b] && !isLog(b)) break; }
+    const y = top - 4 - Math.floor(Math.random() * 7); if (y < 2) continue;
+    const b = world[I(x, y, z)]; if (b === STONE || b === DIRT || b === GRANITE) { world[I(x, y, z)] = looseFossil(); n++; }
+  }
+}
+function thinFossils() { // older worlds had lots of fossils: keep a rare few, put rock back in place of the rest
+  const spot = quest && quest.type === "fossil" && !quest.done && quest.spot ? quest.spot.join() : "", found = [];
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) for (let z = 0; z < D; z++) if (isFossil(world[I(x, y, z)]) && [x, y, z].join() !== spot) found.push([x, y, z]);
+  found.sort(() => Math.random() - 0.5);
+  found.forEach(([x, y, z], i) => {
+    if (i < LOOSE_FOSSIL_COUNT) { if (!LOOSE_FOSSILS.includes(world[I(x, y, z)] - FOSSIL0)) world[I(x, y, z)] = looseFossil(); return; }
+    const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, c]) => get(x + a, y, z + c)).filter(b => b === STONE || b === DIRT || b === GRANITE);
+    world[I(x, y, z)] = near.length ? near[0] : STONE;
+  });
+}
+function addTomb() {
+  const N = 8, S = 3 * N + 1, y0 = 9; // 8x8 maze cells, 2-wide corridors; floor at y0, corridors y0+1..y0+3, ceiling y0+4
+  const groundTop = (x, z) => { let y = H - 1; for (; y > 0; y--) { const b = get(x, y, z); if (b && b !== WATER && !LEAFY[b] && !isLog(b)) break; } return y; };
+  const x0 = W - S - 1; let best = null;
+  for (let z0 = 2; z0 <= D - S - 2; z0 += 2) { let mn = 99; for (let x = x0; x < x0 + S; x += 2) for (let z = z0; z < z0 + S; z += 2) mn = Math.min(mn, groundTop(x, z)); if (!best || mn > best[1]) best = [z0, mn]; }
+  const z0 = best[0], BR = () => Math.random() < 0.12 ? TOMB_GLYPH : TOMB_BRICK;
+  for (let x = x0; x < x0 + S; x++) for (let z = z0; z < z0 + S; z++) { world[I(x, y0, z)] = TOMB_BRICK; world[I(x, y0 + 4, z)] = TOMB_BRICK; for (let y = y0 + 1; y <= y0 + 3; y++) world[I(x, y, z)] = BR(); }
+  const open = (x, z) => { for (let y = y0 + 1; y <= y0 + 3; y++) world[I(x, y, z)] = AIR; };
+  const cell = (i, j) => { for (let a = 1; a <= 2; a++) for (let b = 1; b <= 2; b++) open(x0 + 3 * i + a, z0 + 3 * j + b); };
+  const link = (i, j, i2, j2) => { if (i2 !== i) { const wx = x0 + 3 * Math.max(i, i2); open(wx, z0 + 3 * j + 1); open(wx, z0 + 3 * j + 2); } else { const wz = z0 + 3 * Math.max(j, j2); open(x0 + 3 * i + 1, wz); open(x0 + 3 * i + 2, wz); } };
+  const seen = new Set(["0,4"]), stack = [[0, 4]]; cell(0, 4); // depth-first maze from the entrance cell
+  while (stack.length) {
+    const [i, j] = stack[stack.length - 1];
+    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [i + a, j + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N && !seen.has(a + "," + b));
+    if (!nb.length) { stack.pop(); continue; }
+    const [a, b] = nb[Math.floor(Math.random() * nb.length)]; seen.add(a + "," + b); cell(a, b); link(i, j, a, b); stack.push([a, b]);
+  }
+  for (let k = 0; k < 6; k++) { const i = Math.floor(Math.random() * (N - 1)), j = Math.floor(Math.random() * N); link(i, j, i + 1, j); } // a few loops, so it's not too mean
+  for (let x = x0 + 10; x <= x0 + 14; x++) for (let z = z0 + 10; z <= z0 + 14; z++) open(x, z); // the burial chamber in the middle
+  const chest = [x0 + 12, y0 + 1, z0 + 12]; world[I(...chest)] = TREASURE; world[I(x0 + 11, y0 + 1, z0 + 12)] = GOLD_BLOCK; world[I(x0 + 13, y0 + 1, z0 + 12)] = GOLD_BLOCK;
+  for (let n = 0; n < 90; n++) { // lamps on the walls
+    const x = x0 + Math.floor(Math.random() * S), z = z0 + Math.floor(Math.random() * S), b = world[I(x, y0 + 2, z)];
+    if ((b === TOMB_BRICK || b === TOMB_GLYPH) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => get(x + a, y0 + 2, z + c) === AIR)) world[I(x, y0 + 2, z)] = LAMP;
+  }
+  // entrance: through the west wall, then a 2-wide stone staircase up to the mountainside.
+  // It climbs west; if it reaches the edge of the new land it turns and climbs along the mountain instead.
+  const ez = z0 + 13; open(x0, ez); open(x0, ez + 1);
+  const solidAt = (x, y, z) => { const b = world[I(x, y, z)]; return b && b !== WATER && !LEAFY[b] && !isLog(b); };
+  let px = x0 - 1, pz = ez, dx = -1, dz = 0, fy = y0 + 1, turned = false, lane = [[0, 0], [0, 1]];
+  for (let step = 0; step < 60; step++) {
+    const cells = lane.map(([a, b]) => [px + a, pz + b]);
+    for (const [x, z] of cells) {
+      for (let y = 1; y < fy; y++) if (!world[I(x, y, z)]) world[I(x, y, z)] = STONE;
+      world[I(x, fy, z)] = STAIR_C + (dx < 0 ? 1 : dz > 0 ? 2 : 3);
+      for (let y = fy + 1; y <= fy + 3; y++) world[I(x, y, z)] = AIR;
+    }
+    let roof = false; for (const [x, z] of cells) for (let y = fy + 4; y < H && !roof; y++) if (solidAt(x, y, z)) roof = true;
+    if (!roof) break; // out in the open air
+    if (!turned && px - 1 <= OLD.W + 1) { // the edge: turn along the mountain, towards the side with more room
+      turned = true; dz = pz < D / 2 ? 1 : -1; dx = 0; lane = [[0, 0], [1, 0]];
+      pz = dz > 0 ? ez + 2 : ez - 1; fy++; continue;
+    }
+    px += dx; pz += dz; fy++;
+    if (pz < 2 || pz > D - 3 || fy > H - 6) break;
+  }
+  const deco = dx ? [[0, -1], [0, 2]] : [[-1, 0], [2, 0]]; // doorway pillars on both sides of the last step
+  for (let y = fy; y <= fy + 3; y++) for (const [a, b] of deco) if (inB(px + a, y, pz + b)) world[I(px + a, y, pz + b)] = TOMB_GLYPH;
+  tomb = { x0, z0, y: y0, S, chest, entrance: [px + 0.5 + (dx ? 0 : 0.5), pz + 0.5 + (dx ? 0.5 : 0)], pharaohDown: false };
+}
+// first air cell above the ground (water doesn't count as ground)
+function surfaceY(x, z) { for (let y = H - 1; y >= 0; y--) { const b = get(x, y, z); if (b && b !== WATER) return y + 1; } return 1; }
+
+// ---------- Textures (drawn in code, 16x16 pixel tiles) ----------
+const TS = 16, AT = 8; // tile size, atlas is 8x8 tiles
+const atlas = document.createElement("canvas"); atlas.width = atlas.height = TS * AT;
+const actx = atlas.getContext("2d");
+const tileCanvas = [];
+function paint(tile, fn, seed) {
+  const R = rng(seed), c = document.createElement("canvas"); c.width = c.height = TS;
+  const x = c.getContext("2d"), im = x.createImageData(TS, TS);
+  for (let py = 0; py < TS; py++) for (let px = 0; px < TS; px++) {
+    const [r, g, b, a = 255] = fn(px, py, R); const o = (py * TS + px) * 4;
+    im.data[o] = r; im.data[o + 1] = g; im.data[o + 2] = b; im.data[o + 3] = a;
+  }
+  x.putImageData(im, 0, 0); tileCanvas[tile] = c;
+  actx.drawImage(c, (tile % AT) * TS, Math.floor(tile / AT) * TS);
+}
+const jit = (R, c, v) => c.map(k => Math.max(0, Math.min(255, k + (R() - 0.5) * v)));
+const T = { GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, LOG_SIDE: 4, LOG_TOP: 5, LEAVES: 6, PLANKS: 7, GLASS: 8, SAND: 9, BEDROCK: 10, BRICK: 11, COBBLE: 12, BLOSSOM: 13, CHERRY_SIDE: 14, CHERRY_TOP: 15, PETAL_TOP: 16, PETAL_SIDE: 17, DOOR_LOW: 18, DOOR_UP: 19,
+  WATER: 20, COAL_ORE: 21, IRON_ORE: 22, GOLD_ORE: 23, DIAMOND_ORE: 24, FORGE_FRONT: 25, FORGE_SIDE: 26, FORGE_TOP: 27, CHEST_FRONT: 28, CHEST_SIDE: 29, CHEST_TOP: 30, TREASURE_FRONT: 31, TREASURE_SIDE: 32,
+  BED_TOP: 33, BED_SIDE: 34, BIRCH_SIDE: 35, BIRCH_TOP: 36, BIRCH_LEAVES: 37, PINE_SIDE: 38, PINE_TOP: 39, PINE_LEAVES: 40, MAPLE: 41, IRON_BLOCK: 42, GOLD_BLOCK: 43, DIAMOND_BLOCK: 44, RAINBOW: 45, CRYSTAL: 46, SNOW_TOP: 47, SNOW_SIDE: 48, GRANITE: 49, TOMB_BRICK: 50, TOMB_GLYPH: 51, LAMP: 52, FOSSIL0: 53 };
+const doorWood = (x, y, R) => jit(R, x % 5 === 0 ? [120, 84, 46] : [158, 116, 66], 14);
+const stoneCol = (R) => R() < 0.12 ? jit(R, [100, 100, 104], 14) : jit(R, [128, 128, 130], 18);
+const ringTop = (bark, a, b) => (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7 ? bark : jit(R, Math.floor(d) % 3 === 0 ? a : b, 12); };
+const leafy = (cols, hole) => (x, y, R) => R() < hole ? [0, 0, 0, 0] : jit(R, cols[Math.floor(R() * cols.length)], 30);
+const metal = (c, edge) => (x, y, R) => (x === 0 || y === 0 || x === 15 || y === 15) ? edge : (x + y) % 9 === 0 ? c.map(k => Math.min(255, k + 40)) : jit(R, c, 10);
+paint(T.GRASS_TOP, (x, y, R) => jit(R, [96, 160, 56], 34), 1);
+paint(T.DIRT, (x, y, R) => jit(R, [134, 96, 67], 30), 2);
+paint(T.GRASS_SIDE, (x, y, R) => { const edge = 3 + ((x * 7) % 3 === 0 ? 1 : 0); return y < edge ? jit(R, [96, 160, 56], 30) : jit(R, [134, 96, 67], 30); }, 3);
+paint(T.STONE, (x, y, R) => stoneCol(R), 4);
+paint(T.LOG_SIDE, (x, y, R) => jit(R, x % 4 === 0 ? [82, 62, 38] : [108, 84, 52], 16), 5);
+paint(T.LOG_TOP, ringTop([96, 74, 44], [140, 108, 66], [176, 142, 90]), 6);
+paint(T.LEAVES, leafy([[58, 122, 40]], 0.16), 7);
+paint(T.PLANKS, (x, y, R) => (y % 4 === 3 || (x === ((Math.floor(y / 4) * 5) % 16))) ? [110, 84, 48] : jit(R, [168, 134, 82], 18), 8);
+paint(T.GLASS, (x, y, R) => (x === 0 || y === 0 || x === 15 || y === 15) ? [220, 240, 255, 255] : (x === y + 3 || x === y + 4 || x === y - 6) && x > 2 && x < 13 ? [255, 255, 255, 150] : [190, 225, 255, 40], 9);
+paint(T.SAND, (x, y, R) => jit(R, [219, 205, 160], 20), 10);
+paint(T.BEDROCK, (x, y, R) => jit(R, R() < 0.5 ? [50, 50, 52] : [90, 90, 92], 20), 11);
+paint(T.BRICK, (x, y, R) => { const row = Math.floor(y / 4), off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? jit(R, [190, 180, 170], 14) : jit(R, [154, 64, 46], 22); }, 12);
+paint(T.COBBLE, (x, y, R) => { const v = Math.sin(x * 1.7 + Math.sin(y * 1.3) * 2) + Math.sin(y * 1.9 + x * 0.4); return Math.abs(v) < 0.25 ? jit(R, [70, 70, 72], 10) : jit(R, [138, 138, 140], 26); }, 13);
+const PINKS = [[255, 183, 213], [255, 205, 225], [246, 150, 190], [255, 225, 236]];
+paint(T.BLOSSOM, (x, y, R) => { const r = R(); return r < 0.08 ? [0, 0, 0, 0] : r < 0.11 ? jit(R, [150, 80, 95], 20) : jit(R, PINKS[Math.floor(R() * 4)], 14); }, 14);
+paint(T.CHERRY_SIDE, (x, y, R) => jit(R, (x % 5 === 0 || (y % 6 === 2 && x % 3 === 1)) ? [58, 32, 34] : [86, 48, 46], 12), 15);
+paint(T.CHERRY_TOP, ringTop([70, 40, 38], [140, 90, 80], [176, 122, 104]), 16);
+paint(T.PETAL_TOP, (x, y, R) => R() < 0.3 ? jit(R, PINKS[Math.floor(R() * 4)], 14) : jit(R, [96, 160, 56], 34), 17);
+paint(T.PETAL_SIDE, (x, y, R) => { const edge = 3 + ((x * 7) % 3 === 0 ? 1 : 0); return y < edge ? (R() < 0.3 ? jit(R, PINKS[1], 14) : jit(R, [96, 160, 56], 30)) : jit(R, [134, 96, 67], 30); }, 18);
+paint(T.DOOR_LOW, (x, y, R) => (x === 0 || x === 15 || y === 15) ? [92, 62, 32] : (x === 12 && (y === 2 || y === 3)) ? [60, 60, 66] : doorWood(x, y, R), 19);
+paint(T.DOOR_UP, (x, y, R) => (x === 0 || x === 15 || y === 0) ? [92, 62, 32] : ((x >= 2 && x <= 6 || x >= 9 && x <= 13) && (y >= 2 && y <= 6 || y >= 9 && y <= 13)) ? [0, 0, 0, 0] : doorWood(x, y, R), 20);
+paint(T.WATER, (x, y, R) => { const w = Math.sin(x * 0.8 + y * 0.3) + Math.sin(y * 0.9 - x * 0.2); return w > 1.2 ? [120, 180, 240, 170] : jit(R, [40, 105, 205], 16).concat(150); }, 21);
+const ore = col => (x, y, R) => { const s = ((x * 7 + y * 3) % 11 < 2 || (x * 3 + y * 5) % 13 === 0) && x > 1 && x < 14 && y > 1 && y < 14; return s ? jit(R, col, 30) : stoneCol(R); };
+paint(T.COAL_ORE, ore([30, 30, 34]), 22);
+paint(T.IRON_ORE, ore([216, 170, 130]), 23);
+paint(T.GOLD_ORE, ore([250, 210, 50]), 24);
+paint(T.DIAMOND_ORE, ore([90, 235, 230]), 25);
+const cob = (x, y, R) => { const v = Math.sin(x * 1.7 + Math.sin(y * 1.3) * 2) + Math.sin(y * 1.9 + x * 0.4); return Math.abs(v) < 0.25 ? jit(R, [60, 60, 62], 10) : jit(R, [120, 120, 124], 22); };
+paint(T.FORGE_FRONT, (x, y, R) => (x >= 3 && x <= 12 && y >= 7 && y <= 13) ? (y >= 10 ? jit(R, R() < 0.5 ? [255, 140, 30] : [255, 210, 60], 30) : jit(R, [40, 20, 10], 10)) : cob(x, y, R), 26);
+paint(T.FORGE_SIDE, cob, 27);
+paint(T.FORGE_TOP, (x, y, R) => (x >= 5 && x <= 10 && y >= 5 && y <= 10) ? [30, 20, 18] : cob(x, y, R), 28);
+const chestBody = (base, trim) => (x, y, R) => (x === 0 || x === 15 || y === 0 || y === 15 || y === 6) ? trim : (x >= 7 && x <= 8 && y >= 5 && y <= 8) ? [220, 220, 230] : jit(R, base, 14);
+paint(T.CHEST_FRONT, chestBody([160, 110, 55], [90, 58, 28]), 29);
+paint(T.CHEST_SIDE, (x, y, R) => (x === 0 || x === 15 || y === 0 || y === 15 || y === 6) ? [90, 58, 28] : jit(R, [160, 110, 55], 14), 30);
+paint(T.CHEST_TOP, (x, y, R) => (x === 0 || x === 15 || y === 0 || y === 15) ? [90, 58, 28] : jit(R, [170, 120, 62], 14), 31);
+paint(T.TREASURE_FRONT, chestBody([150, 50, 40], [235, 185, 40]), 32);
+paint(T.TREASURE_SIDE, (x, y, R) => (x === 0 || x === 15 || y === 0 || y === 15 || y === 6) ? [235, 185, 40] : jit(R, [150, 50, 40], 14), 33);
+paint(T.BED_TOP, (x, y, R) => (x === 0 || x === 15) ? [110, 80, 46] : y < 5 ? jit(R, [240, 240, 245], 8) : jit(R, (y % 4 === 1) ? [200, 40, 60] : [220, 60, 80], 10), 34);
+paint(T.BED_SIDE, (x, y, R) => y >= 7 && y <= 10 ? jit(R, [220, 60, 80], 10) : jit(R, [140, 100, 56], 12), 35);
+paint(T.BIRCH_SIDE, (x, y, R) => (y % 5 === 0 && (x + y) % 6 < 3) ? [40, 40, 40] : jit(R, [222, 222, 212], 12), 36);
+paint(T.BIRCH_TOP, ringTop([220, 220, 210], [190, 160, 110], [210, 185, 135]), 37);
+paint(T.BIRCH_LEAVES, leafy([[120, 175, 70], [140, 190, 80]], 0.16), 38);
+paint(T.PINE_SIDE, (x, y, R) => jit(R, x % 3 === 0 ? [52, 36, 22] : [74, 52, 32], 12), 39);
+paint(T.PINE_TOP, ringTop([60, 42, 26], [110, 80, 50], [140, 104, 66]), 40);
+paint(T.PINE_LEAVES, leafy([[34, 84, 50], [44, 100, 58]], 0.08), 41);
+paint(T.MAPLE, leafy([[232, 110, 30], [210, 60, 30], [244, 166, 44], [190, 40, 30]], 0.14), 42);
+paint(T.IRON_BLOCK, metal([215, 215, 222], [160, 160, 168]), 43);
+paint(T.GOLD_BLOCK, metal([250, 205, 60], [200, 150, 30]), 44);
+paint(T.DIAMOND_BLOCK, metal([110, 230, 228], [50, 165, 175]), 45);
+const hsl = (h, s, l) => { const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return [f(0) * 255, f(8) * 255, f(4) * 255]; };
+paint(T.CRYSTAL, (x, y, R) => ((x + y * 2) % 7 < 2 || (x * 2 - y + 20) % 9 < 2) ? jit(R, R() < 0.5 ? [200, 120, 255] : [140, 230, 255], 30) : jit(R, [62, 54, 82], 14), 47);
+paint(T.SNOW_TOP, (x, y, R) => jit(R, [242, 246, 252], 12), 48);
+paint(T.SNOW_SIDE, (x, y, R) => y < 4 + ((x * 5) % 3 === 0 ? 1 : 0) ? jit(R, [242, 246, 252], 12) : stoneCol(R), 49);
+const sandBrick = (x, y, R) => { const row = Math.floor(y / 4), off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? jit(R, [168, 142, 92], 10) : jit(R, [216, 192, 134], 14); };
+paint(T.TOMB_BRICK, sandBrick, 51);
+const GLYPH = ["....##..", "...#..#.", "...#..#.", "....##..", ".....#..", "...#####", ".....#..", ".....#.."]; // a little ankh
+paint(T.TOMB_GLYPH, (x, y, R) => (x >= 4 && x < 12 && y >= 4 && y < 12 && GLYPH[y - 4][x - 4] === "#") ? [120, 70, 30] : (x === 2 || x === 13) && y > 1 && y < 14 ? [150, 110, 60] : jit(R, [214, 190, 132], 12), 52);
+paint(T.LAMP, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 8); return x < 2 || x > 13 || y < 2 || y > 13 ? [110, 80, 40] : d < 3 ? [255, 250, 200] : d < 5.5 ? jit(R, [255, 170, 40], 30) : [70, 46, 22]; }, 53);
+// fossils: bone-coloured animals pressed into stone (12x12 pictures)
+const FOSSILS = [
+  { key: "fish", name: "Fish fossil", icon: "🐟", art: ["............", "............", "...#.#.#.#..", "#.#########.", "############", "#.#########.", "...#.#.#.#..", "............", "............", "............", "............", "............"] },
+  { key: "ammonite", name: "Ammonite fossil", icon: "🐚", art: ["....####....", "..##....##..", ".#..####..#.", "#..#....#..#", "#.#..##..#.#", "#.#.#..#.#.#", "#.#.#.##.#.#", "#.#..#...#.#", "#..#....#..#", ".#..####..#.", "..##....##..", "....####...."] },
+  { key: "trilobite", name: "Trilobite fossil", icon: "🪲", art: ["....####....", "...#....#...", "..#.####.#..", "..########..", "..#.#..#.#..", "..########..", "..#.#..#.#..", "..########..", "..#.#..#.#..", "...######...", "....#..#....", ".....##....."] },
+  { key: "dino", name: "Dinosaur skull", icon: "🦖", art: ["............", "...#####....", "..#.....##..", ".#..##....#.", ".#..##.....#", "#..........#", "#.#.#.#.#.##", "#.#.#.#.#.#.", ".#........#.", "..########..", "............", "............"] },
+  { key: "bird", name: "Ancient bird fossil", icon: "🦅", art: ["#..........#", "##........##", "###..##..###", ".###.##.###.", "..########..", "...######...", "....####....", "....#..#....", "...##..##...", "....#..#....", "....#..#....", "............"] },
+  { key: "turtle", name: "Turtle fossil", icon: "🐢", art: ["............", "...######...", "..#.#..#.#..", ".##########.", "#.#.#..#.#.#", ".##########.", "..#.#..#.#..", "...######...", ".##......##.", ".#........#.", "............", "............"] },
+];
+FOSSILS.forEach((f, i) => paint(T.FOSSIL0 + i, (x, y, R) => (x >= 2 && x < 14 && y >= 2 && y < 14 && f.art[y - 2][x - 2] === "#") ? jit(R, [236, 226, 198], 12) : jit(R, [138, 128, 116], 14), 60 + i));
+paint(T.GRANITE, (x, y, R) => { const v = Math.sin(x * 1.3 + y * 0.7) + Math.sin(y * 1.7 - x * 0.5); return v > 1.3 ? jit(R, [150, 128, 132], 14) : R() < 0.2 ? jit(R, [60, 50, 56], 10) : jit(R, [96, 82, 88], 16); }, 50);
+paint(T.RAINBOW, (x, y, R) => jit(R, hsl((Math.floor((x + y) / 2) * 45) % 360, 0.85, 0.6), 10), 46);
+function tileFor(b, f) { // faces: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z
+  const tb = f === 2 || f === 3;
+  switch (b) {
+    case GRASS: return f === 3 ? T.GRASS_TOP : f === 2 ? T.DIRT : T.GRASS_SIDE;
+    case PETALGRASS: return f === 3 ? T.PETAL_TOP : f === 2 ? T.DIRT : T.PETAL_SIDE;
+    case BLOSSOM: return T.BLOSSOM;
+    case CHERRY: return tb ? T.CHERRY_TOP : T.CHERRY_SIDE;
+    case LOG: return tb ? T.LOG_TOP : T.LOG_SIDE;
+    case BIRCH: return tb ? T.BIRCH_TOP : T.BIRCH_SIDE;
+    case PINE: return tb ? T.PINE_TOP : T.PINE_SIDE;
+    case DIRT: return T.DIRT; case STONE: return T.STONE; case LEAVES: return T.LEAVES; case PLANKS: return T.PLANKS;
+    case GLASS: return T.GLASS; case SAND: return T.SAND; case BEDROCK: return T.BEDROCK; case BRICK: return T.BRICK; case COBBLE: return T.COBBLE;
+    case WATER: return T.WATER; case COAL_ORE: return T.COAL_ORE; case IRON_ORE: return T.IRON_ORE; case GOLD_ORE: return T.GOLD_ORE; case DIAMOND_ORE: return T.DIAMOND_ORE;
+    case FORGE: return tb ? T.FORGE_TOP : T.FORGE_FRONT;
+    case CHEST: return tb ? T.CHEST_TOP : f === 4 || f === 5 ? T.CHEST_FRONT : T.CHEST_SIDE;
+    case TREASURE: return tb ? T.TREASURE_SIDE : f === 4 || f === 5 ? T.TREASURE_FRONT : T.TREASURE_SIDE;
+    case BED: return f === 3 ? T.BED_TOP : f === 2 ? T.PLANKS : T.BED_SIDE;
+    case BIRCH_LEAVES: return T.BIRCH_LEAVES; case PINE_LEAVES: return T.PINE_LEAVES; case MAPLE_LEAVES: return T.MAPLE;
+    case IRON_BLOCK: return T.IRON_BLOCK; case GOLD_BLOCK: return T.GOLD_BLOCK; case DIAMOND_BLOCK: return T.DIAMOND_BLOCK; case RAINBOW: return T.RAINBOW;
+    case CRYSTAL: return T.CRYSTAL; case GRANITE: return T.GRANITE; case TOMB_BRICK: return T.TOMB_BRICK; case TOMB_GLYPH: return T.TOMB_GLYPH; case LAMP: return T.LAMP; case SNOW: return f === 3 ? T.SNOW_TOP : f === 2 ? T.STONE : T.SNOW_SIDE;
+  }
+  if (isStair(b)) return tileFor(stairBase(b), f);
+  if (isFossil(b)) return T.FOSSIL0 + (b - FOSSIL0);
+  return T.STONE;
+}
+
+// ---------- Three.js setup ----------
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x87c5ff, 30, 85);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 300);
+camera.rotation.order = "YXZ"; scene.add(camera);
+addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+const atlasTex = new THREE.CanvasTexture(atlas);
+atlasTex.magFilter = atlasTex.minFilter = THREE.NearestFilter; atlasTex.generateMipmaps = false; atlasTex.colorSpace = THREE.SRGBColorSpace;
+const matSolid = new THREE.MeshLambertMaterial({ map: atlasTex, vertexColors: true, alphaTest: 0.5 });
+const matGlass = new THREE.MeshLambertMaterial({ map: atlasTex, vertexColors: true, transparent: true, depthWrite: false });
+const matWater = new THREE.MeshLambertMaterial({ map: atlasTex, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+const matGlow = new THREE.MeshBasicMaterial({ map: atlasTex, vertexColors: true }); // crystals shine even in a dark cave
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x5a4a3a, 1.2); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.0); scene.add(sun); scene.add(sun.target);
+
+const FACES = [
+  { dir: [-1, 0, 0], c: [[0, 1, 0, 0, 1], [0, 0, 0, 0, 0], [0, 1, 1, 1, 1], [0, 0, 1, 1, 0]] },
+  { dir: [1, 0, 0], c: [[1, 1, 1, 0, 1], [1, 0, 1, 0, 0], [1, 1, 0, 1, 1], [1, 0, 0, 1, 0]] },
+  { dir: [0, -1, 0], c: [[1, 0, 1, 1, 0], [0, 0, 1, 0, 0], [1, 0, 0, 1, 1], [0, 0, 0, 0, 1]] },
+  { dir: [0, 1, 0], c: [[0, 1, 1, 1, 1], [1, 1, 1, 0, 1], [0, 1, 0, 1, 0], [1, 1, 0, 0, 0]] },
+  { dir: [0, 0, -1], c: [[1, 0, 0, 0, 0], [0, 0, 0, 1, 0], [1, 1, 0, 0, 1], [0, 1, 0, 1, 1]] },
+  { dir: [0, 0, 1], c: [[0, 0, 1, 0, 0], [1, 0, 1, 1, 0], [0, 1, 1, 0, 1], [1, 1, 1, 1, 1]] },
+];
+const SHADE = [0.8, 0.8, 0.55, 1.0, 0.68, 0.9];
+// per face: [u axis, flip u, v axis, flip v] — matches the corner UVs in FACES for a full cube
+const UVMAP = [[2, 0, 1, 0], [2, 1, 1, 0], [0, 0, 2, 1], [0, 1, 2, 0], [0, 1, 1, 0], [0, 0, 1, 0]];
+const chunks = new Map(), dirtyChunks = new Set();
+const ckey = (cx, cz) => cx + "," + cz;
+function dirtyChunk(x, z) {
+  const cx = Math.floor(x / CH), cz = Math.floor(z / CH); dirtyChunks.add(ckey(cx, cz));
+  if (x % CH === 0 && cx > 0) dirtyChunks.add(ckey(cx - 1, cz)); if (x % CH === CH - 1) dirtyChunks.add(ckey(cx + 1, cz));
+  if (z % CH === 0 && cz > 0) dirtyChunks.add(ckey(cx, cz - 1)); if (z % CH === CH - 1) dirtyChunks.add(ckey(cx, cz + 1));
+}
+function buildChunk(cx, cz) {
+  const mk = () => ({ p: [], n: [], u: [], c: [], i: [] }), A = { s: mk(), g: mk(), w: mk(), e: mk() };
+  const pushUV = (o, t, u, v) => { const tu = (t % AT) / AT, tv = Math.floor(t / AT) / AT, e = 0.0005; o.u.push(tu + e + u * (1 / AT - 2 * e), 1 - (tv + e + (1 - v) * (1 / AT - 2 * e))); };
+  for (let y = 0; y < H; y++) for (let z = cz * CH; z < cz * CH + CH; z++) for (let x = cx * CH; x < cx * CH + CH; x++) {
+    const b = get(x, y, z); if (!b) continue;
+    const o = b === WATER ? A.w : b === GLASS ? A.g : (b === CRYSTAL || b === LAMP) ? A.e : A.s;
+    if (SHAPE[b]) { // doors, stairs, beds: draw each box, texture cut to the box size
+      const dt = isDoor(b) ? (isDoor(get(x, y - 1, z)) ? T.DOOR_UP : T.DOOR_LOW) : -1;
+      for (const q of SHAPE[b]) for (let f = 0; f < 6; f++) {
+        const d = FACES[f].dir, t = dt >= 0 ? dt : tileFor(b, f), sh = SHADE[f];
+        const [ua, fu, va, fv] = UVMAP[f], base = o.p.length / 3;
+        for (const [px, py, pz] of FACES[f].c) {
+          const lp = [px ? q[3] : q[0], py ? q[4] : q[1], pz ? q[5] : q[2]];
+          o.p.push(x + lp[0], y + lp[1], z + lp[2]); o.n.push(d[0], d[1], d[2]);
+          pushUV(o, t, fu ? 1 - lp[ua] : lp[ua], fv ? 1 - lp[va] : lp[va]); o.c.push(sh, sh, sh);
+        }
+        o.i.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
+      }
+      continue;
+    }
+    const top = b === WATER && get(x, y + 1, z) !== WATER ? 0.875 : 1; // water surface sits a little lower
+    for (let f = 0; f < 6; f++) {
+      const d = FACES[f].dir, nb = get(x + d[0], y + d[1], z + d[2]);
+      if (nb && !SHAPE[nb] && (!TRANSP[nb] || nb === b)) continue;
+      const t = tileFor(b, f), sh = SHADE[f], base = o.p.length / 3;
+      for (const [px, py, pz, u, v] of FACES[f].c) {
+        o.p.push(x + px, y + (py ? top : 0), z + pz); o.n.push(d[0], d[1], d[2]);
+        pushUV(o, t, u, v); o.c.push(sh, sh, sh);
+      }
+      o.i.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
+    }
+  }
+  const k = ckey(cx, cz); let ch = chunks.get(k);
+  if (!ch) { ch = { s: new THREE.Mesh(new THREE.BufferGeometry(), matSolid), g: new THREE.Mesh(new THREE.BufferGeometry(), matGlass), w: new THREE.Mesh(new THREE.BufferGeometry(), matWater), e: new THREE.Mesh(new THREE.BufferGeometry(), matGlow) };
+    ch.g.renderOrder = 1; ch.w.renderOrder = 2; scene.add(ch.s, ch.g, ch.w, ch.e); chunks.set(k, ch); }
+  for (const key of ["s", "g", "w", "e"]) {
+    const a = A[key], geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(a.p, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(a.n, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(a.u, 2));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(a.c, 3));
+    geo.setIndex(a.i); geo.computeBoundingSphere();
+    ch[key].geometry.dispose(); ch[key].geometry = geo;
+  }
+}
+function buildAll() { for (let cz = 0; cz < D / CH; cz++) for (let cx = 0; cx < W / CH; cx++) buildChunk(cx, cz); }
+function flushChunks() { for (const k of dirtyChunks) { const [cx, cz] = k.split(",").map(Number); if (cx >= 0 && cz >= 0 && cx < W / CH && cz < D / CH) buildChunk(cx, cz); } dirtyChunks.clear(); }
+
+// ---------- Sky: sun, moon, stars ----------
+const skyDay = new THREE.Color(0x87c5ff), skyNight = new THREE.Color(0x070b1e), skyDusk = new THREE.Color(0xf08a4b), skyCol = new THREE.Color(), waterCol = new THREE.Color(0x1b4a8a);
+const sunMesh = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial({ color: 0xfff2a8, fog: false }));
+const moonMesh = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.MeshBasicMaterial({ color: 0xe8eeff, fog: false }));
+scene.add(sunMesh, moonMesh);
+const starGeo = new THREE.BufferGeometry(), sp = [];
+{ const R = rng(99); for (let i = 0; i < 600; i++) { const u = R() * 2 - 1, th = R() * Math.PI * 2, r = Math.sqrt(1 - u * u); sp.push(r * Math.cos(th) * 150, Math.abs(u) * 150, r * Math.sin(th) * 150); } }
+starGeo.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0 }));
+scene.add(stars);
+
+// ---------- Drifting sakura petals ----------
+const PETALS = 420, petalPos = new Float32Array(PETALS * 3), petalVel = [];
+for (let i = 0; i < PETALS; i++) { petalPos.set([Math.random() * W, 4 + Math.random() * 22, Math.random() * D], i * 3); petalVel.push([0.4 + Math.random() * 0.6, 0.5 + Math.random() * 0.6, Math.random() * 6]); }
+const petalGeo = new THREE.BufferGeometry(); petalGeo.setAttribute("position", new THREE.BufferAttribute(petalPos, 3));
+const petals = new THREE.Points(petalGeo, new THREE.PointsMaterial({ color: 0xffc4dc, size: 0.14, transparent: true, opacity: 0.95 }));
+scene.add(petals);
+function updatePetals(dt, t) {
+  for (let i = 0; i < PETALS; i++) { const o = i * 3, v = petalVel[i];
+    petalPos[o] += (v[0] + Math.sin(t * 1.3 + v[2]) * 0.6) * dt; petalPos[o + 1] -= v[1] * dt; petalPos[o + 2] += Math.cos(t * 0.9 + v[2]) * 0.5 * dt;
+    if (petalPos[o + 1] < 2 || petalPos[o] > W) { petalPos[o] = Math.random() * W; petalPos[o + 1] = 12 + Math.random() * 16; petalPos[o + 2] = Math.random() * D; } }
+  petalGeo.attributes.position.needsUpdate = true;
+}
+
+// ---------- Game state ----------
+const DAY_LEN = 1800;         // seconds for a whole day + night: 20 min of day, 10 min of night
+const NIGHT_START = 0.64, NIGHT_END = 0.97;
+let tod = 0.08, dayNum = 1, kills = 0;
+const player = { pos: new THREE.Vector3(W / 2 + 0.5, 20, D / 2 + 0.5), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, onGround: false, sneak: false, eyeH: 1.6, hp: 20, hurtT: 0, regenT: 0, dead: false, spawn: null };
+let yaw = Math.PI, pitch = -0.15;
+const zombies = [], arrows = [], parts = [], fishes = [], birds = [];
+let saveDirty = false, playing = false;
+// things you own: materials (counted) and unlocked special items (swords, armour, metal blocks...)
+const MAT = { coal: { icon: "⚫", name: "Coal" }, iron: { icon: "🔩", name: "Iron" }, gold: { icon: "🪙", name: "Gold" }, diamond: { icon: "💎", name: "Diamond" }, fish: { icon: "🐟", name: "Fish" },
+  feather: { icon: "🪶", name: "Feather" }, crystal: { icon: "🔮", name: "Crystal" } };
+const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0 }; // shuriken: how many throwing stars you carry
+const unlocked = new Set();
+let chests = {}; // "x,y,z" -> array of 9 item keys (or null)
+
+// ---------- Physics ----------
+// all solid boxes (world coords) that overlap the given box
+function hits(x0, y0, z0, x1, y1, z1) {
+  const out = [];
+  for (let y = Math.floor(y0); y <= Math.floor(y1 - 1e-9); y++)
+    for (let z = Math.floor(z0); z <= Math.floor(z1 - 1e-9); z++)
+      for (let x = Math.floor(x0); x <= Math.floor(x1 - 1e-9); x++) {
+        const b = (x < 0 || z < 0 || x >= W || z >= D) ? STONE : get(x, y, z); // invisible walls at the edge of the world
+        if (!b || b === WATER) continue;
+        for (const q of SHAPE[b] || FULL) {
+          const a0 = x + q[0], b0 = y + q[1], c0 = z + q[2], a1 = x + q[3], b1 = y + q[4], c1 = z + q[5];
+          if (a0 < x1 && a1 > x0 && b0 < y1 && b1 > y0 && c0 < z1 && c1 > z0) out.push([a0, b0, c0, a1, b1, c1]);
+        }
+      }
+  return out;
+}
+const hitsAt = (e, x, y, z) => hits(x - e.hw, y, z - e.hw, x + e.hw, y + e.h, z + e.hw);
+function boxHits(px, py, pz, hw, h) { return hits(px - hw, py, pz - hw, px + hw, py + h, pz + hw).length > 0; }
+const inWater = e => get(Math.floor(e.pos.x), Math.floor(e.pos.y + 0.4), Math.floor(e.pos.z)) === WATER || get(Math.floor(e.pos.x), Math.floor(e.pos.y + 1), Math.floor(e.pos.z)) === WATER;
+const STEP = 0.6; // highest ledge you walk onto without jumping (stairs 0.5, beds 0.56)
+function moveAxis(e, ax, d) { // ax 0 = x, 2 = z
+  if (!d) return;
+  const p = e.pos, n = (ax ? p.z : p.x) + d;
+  const at = y => ax ? hitsAt(e, p.x, y, n) : hitsAt(e, n, y, p.z);
+  // crouching: refuse to step off an edge higher than a stair step
+  if (e.sneak && e.onGround) {
+    const cx = ax ? p.x : n, cz = ax ? n : p.z;
+    if (!hits(cx - e.hw, p.y - STEP, cz - e.hw, cx + e.hw, p.y, cz + e.hw).length) { if (ax) e.vel.z = 0; else e.vel.x = 0; return; }
+  }
+  const bs = at(p.y);
+  if (!bs.length) { if (ax) p.z = n; else p.x = n; return; }
+  if (e.onGround) { // a low ledge such as a stair: step up onto it
+    const top = Math.max(...bs.map(b => b[4]));
+    if (top - p.y <= STEP && !at(top).length) { if (ax) p.z = n; else p.x = n; p.y = top; return; }
+  }
+  const lo = ax ? 2 : 0, hi = ax ? 5 : 3;
+  const c = d > 0 ? Math.min(...bs.map(b => b[lo])) - e.hw - 1e-4 : Math.max(...bs.map(b => b[hi])) + e.hw + 1e-4;
+  if (ax) p.z = c; else p.x = c;
+  e.hitWall = true;
+}
+function moveEntity(e, dt) {
+  e.onGround = false; e.hitWall = false;
+  const p = e.pos, v = e.vel;
+  const ny = p.y + v.y * dt, bs = hitsAt(e, p.x, ny, p.z);
+  if (bs.length) { if (v.y < 0) { p.y = Math.max(...bs.map(b => b[4])); e.onGround = true; } else p.y = Math.min(...bs.map(b => b[1])) - e.h - 1e-4; v.y = 0; } else p.y = ny;
+  moveAxis(e, 0, v.x * dt);
+  moveAxis(e, 2, v.z * dt);
+}
+function rayBoxN(o, d, mn, mx) { // ray vs box: [distance, axis entered] (axis -1 if starting inside)
+  let t0 = 0, t1 = 1e9, axis = -1; const O = [o.x, o.y, o.z], Dd = [d.x, d.y, d.z];
+  for (let a = 0; a < 3; a++) {
+    if (Math.abs(Dd[a]) < 1e-9) { if (O[a] < mn[a] || O[a] > mx[a]) return null; continue; }
+    let ta = (mn[a] - O[a]) / Dd[a], tb = (mx[a] - O[a]) / Dd[a]; if (ta > tb) [ta, tb] = [tb, ta];
+    if (ta > t0) { t0 = ta; axis = a; } t1 = Math.min(t1, tb); if (t0 > t1) return null;
+  }
+  return [t0, axis];
+}
+const rayBox = (o, d, mn, mx) => { const r = rayBoxN(o, d, mn, mx); return r ? r[0] : null; };
+function raycastBlock(o, d, max) { // water is see-through for the ray
+  let x = Math.floor(o.x), y = Math.floor(o.y), z = Math.floor(o.z);
+  const sx = Math.sign(d.x), sy = Math.sign(d.y), sz = Math.sign(d.z);
+  const tdx = sx ? Math.abs(1 / d.x) : Infinity, tdy = sy ? Math.abs(1 / d.y) : Infinity, tdz = sz ? Math.abs(1 / d.z) : Infinity;
+  let tx = sx > 0 ? (x + 1 - o.x) * tdx : sx < 0 ? (o.x - x) * tdx : Infinity;
+  let ty = sy > 0 ? (y + 1 - o.y) * tdy : sy < 0 ? (o.y - y) * tdy : Infinity;
+  let tz = sz > 0 ? (z + 1 - o.z) * tdz : sz < 0 ? (o.z - z) * tdz : Infinity;
+  let n = [0, 0, 0], t = 0;
+  while (t <= max) {
+    const b = inB(x, y, z) ? world[I(x, y, z)] : AIR;
+    if (b && b !== WATER && !SHAPE[b]) return { x, y, z, n, t };
+    if (b && SHAPE[b]) { // door, stairs, bed: only count it if the ray touches the actual shape
+      let bt = Infinity, bn = n; const Dd = [d.x, d.y, d.z];
+      for (const q of SHAPE[b]) { const r = rayBoxN(o, d, [x + q[0], y + q[1], z + q[2]], [x + q[3], y + q[4], z + q[5]]);
+        if (r && r[0] < bt) { bt = r[0]; if (r[1] >= 0) { bn = [0, 0, 0]; bn[r[1]] = -Math.sign(Dd[r[1]]); } else bn = n; } }
+      if (bt <= max) return { x, y, z, n: bn, t: bt };
+    }
+    if (tx < ty && tx < tz) { x += sx; t = tx; tx += tdx; n = [-sx, 0, 0]; }
+    else if (ty < tz) { y += sy; t = ty; ty += tdy; n = [0, -sy, 0]; }
+    else { z += sz; t = tz; tz += tdz; n = [0, 0, -sz]; }
+  }
+  return null;
+}
+const zBox = z => [[z.pos.x - z.hw, z.pos.y, z.pos.z - z.hw], [z.pos.x + z.hw, z.pos.y + z.h, z.pos.z + z.hw]];
+
+// ---------- Sound (tiny synth, no files) ----------
+let ac = null, muted = false;
+function audio() { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} if (ac && ac.state === "suspended") ac.resume(); }
+function tone(type, f0, f1, dur, vol) { if (!ac || muted) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02); }
+function noiseBurst(dur, vol, freq) { if (!ac || muted) return; const t = ac.currentTime, n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; f.type = "lowpass"; f.frequency.value = freq; g.gain.value = vol;
+  s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t); }
+const SFX = {
+  breakB: () => noiseBurst(0.18, 0.5, 1400), place: () => noiseBurst(0.08, 0.4, 900),
+  swing: () => noiseBurst(0.12, 0.25, 3000), hit: () => { tone("square", 180, 60, 0.15, 0.2); noiseBurst(0.1, 0.4, 1200); },
+  bow: () => tone("triangle", 520, 180, 0.18, 0.25), hurt: () => tone("sawtooth", 260, 90, 0.25, 0.25),
+  groan: () => tone("sawtooth", 110 + Math.random() * 30, 70, 0.9, 0.06), die: () => tone("sawtooth", 160, 40, 0.6, 0.2),
+  ding: () => { tone("sine", 880, 880, 0.12, 0.2); setTimeout(() => tone("sine", 1320, 1320, 0.18, 0.2), 90); },
+  splash: () => noiseBurst(0.25, 0.3, 600),
+  fanfare: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone("triangle", f, f, i === 3 ? 0.5 : 0.16, 0.25), i * 130)),
+};
+
+// ---------- Particles, messages ----------
+const partGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+function burst(x, y, z, color, n = 10, spd = 3) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(partGeo, new THREE.MeshLambertMaterial({ color })); m.position.set(x, y, z); scene.add(m);
+    parts.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * spd, Math.random() * spd, (Math.random() - 0.5) * spd), life: 0.5 + Math.random() * 0.4 });
+  }
+}
+const BLOCK_COL = { [GRASS]: 0x6aa83a, [DIRT]: 0x86603f, [STONE]: 0x808082, [LOG]: 0x6c5434, [LEAVES]: 0x3a7a28, [PLANKS]: 0xa88652, [GLASS]: 0xcfe8ff, [SAND]: 0xdbcda0, [BRICK]: 0x9a402e, [COBBLE]: 0x8a8a8c,
+  [BLOSSOM]: 0xffb7d5, [CHERRY]: 0x56302e, [PETALGRASS]: 0x9ab060, [WATER]: 0x3a78d0, [COAL_ORE]: 0x333336, [IRON_ORE]: 0xd8aa82, [GOLD_ORE]: 0xfad232, [DIAMOND_ORE]: 0x5aebe6,
+  [FORGE]: 0x707074, [CHEST]: 0xa06e37, [TREASURE]: 0xebb928, [BED]: 0xdc3c50, [BIRCH]: 0xdedcd4, [BIRCH_LEAVES]: 0x82b446, [PINE]: 0x4a3420, [PINE_LEAVES]: 0x2c5a36, [MAPLE_LEAVES]: 0xe0702a,
+  [IRON_BLOCK]: 0xd7d7de, [GOLD_BLOCK]: 0xfacd3c, [DIAMOND_BLOCK]: 0x6ee6e4, [RAINBOW]: 0xff66cc, [CRYSTAL]: 0xc07cff, [SNOW]: 0xf0f4fa, [GRANITE]: 0x60525a, [TOMB_BRICK]: 0xd8c086, [TOMB_GLYPH]: 0xd8c086, [LAMP]: 0xffb040 };
+for (let b = DOOR_A; b <= DOOR_BO; b++) BLOCK_COL[b] = 0x9e7442;
+for (let i = 0; i < 6; i++) BLOCK_COL[FOSSIL0 + i] = 0xe0d6bc;
+for (let k = 0; k < 4; k++) { BLOCK_COL[STAIR_W + k] = BLOCK_COL[PLANKS]; BLOCK_COL[STAIR_C + k] = BLOCK_COL[COBBLE]; }
+let toastTimer = 0;
+function toast(msg, big) { const t = $("toast"); t.innerHTML = msg; t.className = big ? "big" : ""; t.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.opacity = 0, big ? 4500 : 2400); }
+
+// ---------- Zombies ----------
+function makeZombieMesh(kind) {
+  const C = kind ? [0xd9cfae, 0xcfc4a0, 0xc2b690, 0x7dff5a] : [0x5c9a48, 0x2e6a86, 0x38386a, 0xff3a2a]; // mummies are wrapped in bandages
+  const skin = new THREE.MeshLambertMaterial({ color: C[0] }), shirt = new THREE.MeshLambertMaterial({ color: C[1] }), pants = new THREE.MeshLambertMaterial({ color: C[2] });
+  const eye = new THREE.MeshBasicMaterial({ color: C[3] });
+  const g = new THREE.Group(), box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  const body = box(0.5, 0.72, 0.28, shirt); body.position.y = 1.08; g.add(body);
+  const head = box(0.48, 0.48, 0.48, skin); head.position.y = 1.7; g.add(head);
+  for (const sx of [-0.11, 0.11]) { const e = box(0.08, 0.06, 0.02, eye); e.position.set(sx, 1.74, 0.245); g.add(e); }
+  const limb = (x, y, w, h, m) => { const piv = new THREE.Group(); piv.position.set(x, y, 0); const b = box(w, h, w + 0.02, m); b.position.y = -h / 2; piv.add(b); g.add(piv); return piv; };
+  const legL = limb(-0.12, 0.72, 0.22, 0.72, pants), legR = limb(0.12, 0.72, 0.22, 0.72, pants);
+  const armL = limb(-0.36, 1.4, 0.2, 0.66, skin), armR = limb(0.36, 1.4, 0.2, 0.66, skin);
+  if (kind) for (let k = 0; k < 5; k++) { const band = box(0.52, 0.04, 0.3, pants); band.position.y = 0.8 + k * 0.14; band.rotation.z = (k % 2 ? 0.12 : -0.12); g.add(band); }
+  if (kind === "pharaoh") { // golden headdress
+    const gold = new THREE.MeshLambertMaterial({ color: 0xf2c440, emissive: 0x332200 }), blue = new THREE.MeshLambertMaterial({ color: 0x2a4fb0 });
+    const hat = box(0.56, 0.22, 0.56, gold); hat.position.y = 1.98; g.add(hat);
+    for (const sx of [-0.27, 0.27]) { const flap = box(0.08, 0.5, 0.3, gold); flap.position.set(sx, 1.62, -0.04); g.add(flap); const st = box(0.09, 0.06, 0.31, blue); st.position.set(sx, 1.6, -0.04); g.add(st); }
+    g.scale.setScalar(1.2);
+  }
+  scene.add(g);
+  return { g, legL, legR, armL, armR, mats: [skin, shirt, pants] };
+}
+function spawnZombie() {
+  for (let tries = 0; tries < 20; tries++) {
+    const a = Math.random() * Math.PI * 2, r = 16 + Math.random() * 14;
+    const x = Math.floor(player.pos.x + Math.cos(a) * r), z = Math.floor(player.pos.z + Math.sin(a) * r);
+    if (x < 1 || z < 1 || x >= W - 1 || z >= D - 1) continue;
+    const y = surfaceY(x, z); if (y >= H - 2 || get(x, y, z) === WATER) continue;
+    const zb = { pos: new THREE.Vector3(x + 0.5, y, z + 0.5), vel: new THREE.Vector3(), hw: 0.3, h: 1.9, hp: 6, atkT: 0, phase: Math.random() * 6, hurtT: 0, burn: 0, groanT: 2 + Math.random() * 6, mesh: makeZombieMesh() };
+    zombies.push(zb); return;
+  }
+}
+function removeZombie(zb) { scene.remove(zb.mesh.g); zb.mesh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); zombies.splice(zombies.indexOf(zb), 1); }
+function hurtZombie(zb, dmg, dir) {
+  zb.hp -= dmg; zb.hurtT = 0.25; zb.vel.x += dir.x * 6; zb.vel.z += dir.z * 6; zb.vel.y = 4; SFX.hit();
+  if (zb.hp <= 0) { kills++; burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, zb.mummy ? 0xd9cfae : 0x5c9a48, 16, 4); SFX.die(); removeZombie(zb); questEvent("kill");
+    if (zb.pharaoh && tomb) { tomb.pharaohDown = true; saveDirty = true; SFX.fanfare(); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xf2c440, 30, 5); toast("👑 The Pharaoh is defeated! Now open his treasure chest.", true); } }
+}
+function updateZombies(dt, night) {
+  const p = player.pos;
+  for (const zb of [...zombies]) {
+    if (!night && !zb.burn && !zb.mummy) zb.burn = 2.5 + Math.random() * 1.5; // sunrise: zombies burn (mummies stay safe in their tomb)
+    if (zb.burn) { zb.burn -= dt; if (Math.random() < dt * 20) burst(zb.pos.x, zb.pos.y + 1 + Math.random(), zb.pos.z, Math.random() < 0.5 ? 0xff8a20 : 0x444444, 1, 1.5);
+      if (zb.burn <= 0) { burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, 0x333333, 14, 3); removeZombie(zb); continue; } }
+    const dx = p.x - zb.pos.x, dz = p.z - zb.pos.z, dist = Math.hypot(dx, dz) || 1, wet = inWater(zb);
+    const spd = (zb.mummy ? (zb.pharaoh ? 1.9 : 1.6) : 2.0 + Math.min(1.2, dayNum * 0.15)) * (wet ? 0.5 : 1);
+    const want = player.dead || (zb.mummy && dist > 16) ? 0 : spd, fx = dx / dist, fz = dz / dist;
+    zb.vel.x += (fx * want - zb.vel.x) * Math.min(1, dt * 6); zb.vel.z += (fz * want - zb.vel.z) * Math.min(1, dt * 6);
+    if (wet) zb.vel.y = Math.max(-2, Math.min(2, zb.vel.y + 6 * dt)); // they float up and paddle
+    else zb.vel.y -= 28 * dt;
+    // keep a little distance from each other
+    for (const o of zombies) if (o !== zb) { const ox = zb.pos.x - o.pos.x, oz = zb.pos.z - o.pos.z, od = Math.hypot(ox, oz); if (od < 0.7 && od > 0.001) { zb.vel.x += ox / od * 2 * dt * 10; zb.vel.z += oz / od * 2 * dt * 10; } }
+    moveEntity(zb, dt);
+    if (zb.hitWall && (zb.onGround || wet) && !player.dead) {
+      const ax = Math.floor(zb.pos.x + fx * 0.6), az = Math.floor(zb.pos.z + fz * 0.6), fy = Math.floor(zb.pos.y);
+      const g2 = (x, y, z) => { const b = get(x, y, z); return b === WATER ? AIR : b; };
+      const low = g2(ax, fy, az), high = g2(ax, fy + 1, az), above = g2(ax, fy + 2, az);
+      if (low && !high && !above && !isDoor(low)) zb.vel.y = 8.2; // a single step: hop up (zombies never break blocks)
+    }
+    // attack, but not through a wall or a closed door
+    zb.atkT -= dt;
+    if (!player.dead && dist < 1.15 && Math.abs(p.y - zb.pos.y) < 1.6 && zb.atkT <= 0) {
+      const zo = new THREE.Vector3(zb.pos.x, zb.pos.y + 1.5, zb.pos.z), dv = eye().sub(zo), L = dv.length(); dv.normalize();
+      if (!raycastBlock(zo, dv, L)) { zb.atkT = 1.0; hurtPlayer(zb.pharaoh ? 3 : 2, fx, fz); }
+    }
+    zb.groanT -= dt; if (zb.groanT <= 0) { zb.groanT = 4 + Math.random() * 6; if (dist < 18) SFX.groan(); }
+    const m = zb.mesh, moving = Math.hypot(zb.vel.x, zb.vel.z);
+    zb.phase += dt * moving * 3.2;
+    m.g.position.copy(zb.pos); m.g.rotation.y = Math.atan2(fx, fz);
+    m.legL.rotation.x = Math.sin(zb.phase) * 0.6; m.legR.rotation.x = -Math.sin(zb.phase) * 0.6;
+    m.armL.rotation.x = -Math.PI / 2 + Math.sin(zb.phase * 0.5) * 0.15; m.armR.rotation.x = -Math.PI / 2 - Math.sin(zb.phase * 0.5) * 0.15;
+    zb.hurtT -= dt; const red = zb.hurtT > 0 ? 0.6 : zb.burn ? 0.35 + Math.random() * 0.3 : 0;
+    for (const mt of m.mats) mt.emissive.setRGB(red, zb.burn ? red * 0.4 : 0, 0);
+  }
+}
+
+// ---------- Fish ----------
+const FISH_COLS = [0xff8a2a, 0x3aa0ff, 0xffd23a, 0xff7ab8, 0x8adf5a];
+function spawnFish() {
+  for (let t = 0; t < 80; t++) {
+    const x = Math.floor(Math.random() * W), z = Math.floor(Math.random() * D);
+    if (get(x, SEA, z) !== WATER || get(x, SEA - 1, z) !== WATER) continue;
+    const g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: FISH_COLS[Math.floor(Math.random() * FISH_COLS.length)] });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.34), mat); g.add(body);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.12), mat); tail.position.z = -0.22; g.add(tail);
+    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.04, 0.04), new THREE.MeshBasicMaterial({ color: 0x111111 })); e.position.set(s * 0.065, 0.03, 0.11); g.add(e); }
+    g.position.set(x + 0.5, SEA - 0.6 - Math.random() * 0.8, z + 0.5); scene.add(g);
+    fishes.push({ g, tail, pos: g.position, vel: new THREE.Vector3(), turnT: 0, ph: Math.random() * 6 });
+    return;
+  }
+}
+function removeFish(f) { scene.remove(f.g); f.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); fishes.splice(fishes.indexOf(f), 1); }
+function updateFish(dt) {
+  for (const f of fishes) {
+    f.turnT -= dt;
+    if (f.turnT <= 0) { const a = Math.random() * Math.PI * 2, s = 0.6 + Math.random() * 1.2; f.vel.set(Math.cos(a) * s, (Math.random() - 0.5) * 0.4, Math.sin(a) * s); f.turnT = 1.5 + Math.random() * 3; }
+    const nx = f.pos.x + f.vel.x * dt * 3, ny = f.pos.y + f.vel.y * dt * 3, nz = f.pos.z + f.vel.z * dt * 3;
+    if (get(Math.floor(nx), Math.floor(ny), Math.floor(nz)) !== WATER || ny > SEA + 0.7) { f.vel.multiplyScalar(-1); f.turnT = 1 + Math.random(); }
+    else f.pos.addScaledVector(f.vel, dt);
+    f.g.rotation.y = Math.atan2(f.vel.x, f.vel.z); f.ph += dt * 10; f.tail.rotation.y = Math.sin(f.ph) * 0.5;
+  }
+}
+function catchFish(f) { removeFish(f); mats.fish++; saveDirty = true; SFX.splash(); SFX.ding(); toast("🐟 You caught a fish! (press F to eat one)"); questEvent("fish"); }
+
+// ---------- Mummies in the tomb ----------
+let mummyT = 0;
+const inTomb = p => tomb && p.x >= tomb.x0 && p.x < tomb.x0 + tomb.S && p.z >= tomb.z0 && p.z < tomb.z0 + tomb.S && p.y > tomb.y - 1 && p.y < tomb.y + 5;
+function spawnMummy(pharaoh) {
+  const t = tomb; let x = t.x0 + 10.5, z = t.z0 + 12.5;
+  if (!pharaoh) for (let k = 0; k < 20; k++) { x = t.x0 + 2 + 3 * Math.floor(Math.random() * 8); z = t.z0 + 2 + 3 * Math.floor(Math.random() * 8); if (Math.hypot(x - player.pos.x, z - player.pos.z) > 7 && Math.abs(x - t.x0 - 12) + Math.abs(z - t.z0 - 12) > 4) break; }
+  const zb = { pos: new THREE.Vector3(x, t.y + 1, z), vel: new THREE.Vector3(), hw: pharaoh ? 0.38 : 0.3, h: pharaoh ? 2.3 : 1.9, hp: pharaoh ? 30 : 8, atkT: 0, phase: Math.random() * 6, hurtT: 0, burn: 0,
+    groanT: 2 + Math.random() * 4, mummy: true, pharaoh, mesh: makeZombieMesh(pharaoh ? "pharaoh" : "mummy") };
+  zombies.push(zb);
+}
+function updateTomb(dt) {
+  if (!tomb) return;
+  const mums = zombies.filter(z => z.mummy);
+  if (!inTomb(player.pos)) { if (Math.hypot(player.pos.x - tomb.x0 - 12, player.pos.z - tomb.z0 - 12) > 40) for (const m of mums) removeZombie(m); return; }
+  if (!tomb.pharaohDown && !mums.some(m => m.pharaoh)) spawnMummy(true);
+  mummyT -= dt; if (mummyT <= 0 && mums.filter(m => !m.pharaoh).length < 3) { mummyT = 12; spawnMummy(false); }
+}
+const fossils = { fish: 0, ammonite: 0, trilobite: 0, dino: 0, bird: 0, turtle: 0 };
+let fossilBonus = false;
+function foundFossil(i, x, y, z) {
+  const f = FOSSILS[i], first = !fossils[f.key]; fossils[f.key]++; saveDirty = true; SFX.ding();
+  const q = quest;
+  if (q && q.type === "fossil" && !q.done && q.spot.join() === [x, y, z].join()) { completeQuest(); return; }
+  if (q && q.type === "fossil" && !q.done && q.kind === i) toast(`🦴 A ${f.name}! Nice, but it's not the one from your map.`);
+  else toast(`🦴 ${first ? "NEW for your collection: " : ""}${f.icon} ${f.name}!`, first);
+  if (!fossilBonus && FOSSILS.every(g => fossils[g.key] > 0)) { fossilBonus = true; mats.diamond += 5; setTimeout(() => { SFX.fanfare(); toast("🏛️ You found all six fossils! Museum prize: +5 💎", true); }, 2600); }
+}
+function fossilClue(x, y, z) { // digging right next to the map's fossil shows bone dust
+  const q = quest; if (!q || q.type !== "fossil" || q.done || !q.spot) return;
+  const [fx, fy, fz] = q.spot; if (Math.max(Math.abs(fx - x), Math.abs(fy - y), Math.abs(fz - z)) !== 1) return;
+  burst(x + 0.5, y + 0.5, z + 0.5, 0xf4ecd2, 22, 2.5); SFX.ding();
+  if (!q.clued) { q.clued = true; toast("🦴 Bits of bone in the dirt… the fossil is right next to here!"); } else toast("🦴 More bits of bone… so close!");
+}
+const maxHp = () => unlocked.has("crown") ? 30 : 20;
+
+// ---------- Birds (day only; shoot them for feathers) ----------
+let birdT = 0;
+function spawnBird() {
+  const g = new THREE.Group(), col = [0xffffff, 0x3a6fd8, 0xd83a3a, 0x2a2a2a, 0xf0c030][Math.floor(Math.random() * 5)], mat = new THREE.MeshLambertMaterial({ color: col });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.18, 0.42), mat); g.add(body);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), mat); head.position.set(0, 0.06, 0.26); g.add(head);
+  const beak = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.09), new THREE.MeshLambertMaterial({ color: 0xffa020 })); beak.position.set(0, 0.04, 0.37); g.add(beak);
+  const wing = sx => { const piv = new THREE.Group(); const w = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.22), mat); w.position.x = sx * 0.23; piv.add(w); piv.position.x = sx * 0.09; g.add(piv); return piv; };
+  const r = 6 + Math.random() * 14, cx = r + Math.random() * (W - 2 * r), cz = r + Math.random() * (D - 2 * r);
+  const b = { g, wl: wing(-1), wr: wing(1), cx, cz, r, a: Math.random() * 6.28, w: (0.25 + Math.random() * 0.3) * (Math.random() < 0.5 ? -1 : 1), alt: 30, t: Math.random() * 10, retarget: 10 + Math.random() * 20, leaving: false, pos: g.position };
+  scene.add(g); birds.push(b);
+}
+function removeBird(b) { scene.remove(b.g); b.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); birds.splice(birds.indexOf(b), 1); }
+function updateBirds(dt, night) {
+  birdT -= dt; if (!night && birdT <= 0) { birdT = 3; if (birds.length < 9) spawnBird(); }
+  for (const b of [...birds]) {
+    b.t += dt; b.a += b.w * dt; b.retarget -= dt;
+    if (b.retarget <= 0) { b.retarget = 10 + Math.random() * 20; b.cx = Math.max(b.r, Math.min(W - b.r, b.cx + (Math.random() - 0.5) * 30)); b.cz = Math.max(b.r, Math.min(D - b.r, b.cz + (Math.random() - 0.5) * 30)); }
+    const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r;
+    const ground = surfaceY(Math.max(0, Math.min(W - 1, Math.floor(x))), Math.max(0, Math.min(D - 1, Math.floor(z))));
+    if (night) b.leaving = true; // at dusk they fly away
+    const want = b.leaving ? 80 : Math.max(ground + 7, 22) + Math.sin(b.t * 0.7) * 2;
+    b.alt += (want - b.alt) * Math.min(1, dt * (b.leaving ? 0.3 : 0.8));
+    if (b.leaving && b.alt > 65) { removeBird(b); continue; }
+    b.pos.set(x, b.alt, z); b.g.rotation.y = Math.atan2(-Math.sin(b.a) * Math.sign(b.w), Math.cos(b.a) * Math.sign(b.w));
+    b.wl.rotation.z = Math.sin(b.t * 12) * 0.7; b.wr.rotation.z = -Math.sin(b.t * 12) * 0.7;
+  }
+}
+function targetBird(o, d, max) { let best = null, bt = max; for (const b of birds) { const p = b.pos, t = rayBox(o, d, [p.x - 0.45, p.y - 0.3, p.z - 0.45], [p.x + 0.45, p.y + 0.3, p.z + 0.45]); if (t != null && t < bt) { bt = t; best = b; } } return best ? { b: best, t: bt } : null; }
+function hitBird(b) {
+  burst(b.pos.x, b.pos.y, b.pos.z, 0xffffff, 14, 3); removeBird(b);
+  const n = Math.random() < 0.4 ? 2 : 1; mats.feather += n; saveDirty = true; SFX.ding(); toast(`🐦 Got it! +${n} 🪶 Feather`); questEvent("bird");
+}
+
+// ---------- Items ----------
+// Everything you can put in the hotbar. "need" items must be unlocked first: at the forge or as a quest prize.
+const ITEMS = {}, INV_ORDER = [], GEAR_ORDER = [];
+function addItem(key, o) { ITEMS[key] = Object.assign({ key }, o); (o.gear ? GEAR_ORDER : INV_ORDER).push(key); }
+addItem("sword", { tool: "sword", dmg: 3, color: 0xc49a6c, wood: true, name: "Bokken (wooden katana)" });
+addItem("sword_iron", { tool: "sword", dmg: 4.5, color: 0xc8d0da, name: "Tetsu Katana (iron)", need: "forge", desc: "Tetsu means iron. Hits harder" });
+addItem("sword_gold", { tool: "sword", dmg: 5.5, color: 0xffd34a, name: "Kin Katana (gold)", need: "forge", desc: "Kin means gold. Hits even harder" });
+addItem("sword_diamond", { tool: "sword", dmg: 7, color: 0x5ff0e8, name: "Kongō Katana (diamond)", need: "forge", desc: "Kongō means diamond. Beats a zombie in one hit" });
+addItem("sword_crystal", { tool: "sword", dmg: 8, color: 0xc07cff, name: "Suishō Katana (crystal)", need: "forge", desc: "Suishō means crystal. Made from cave crystals" });
+addItem("sword_sakura", { tool: "sword", dmg: 10, color: 0xff8fc6, name: "Sakura-maru", need: "quest", desc: "The legendary cherry-blossom katana. The strongest of all. Only from quests!" });
+addItem("pick_stone", { tool: "pick", speed: 2, tier: 1, color: 0x9a9a9a, name: "Stone pickaxe" });
+addItem("pick_iron", { tool: "pick", speed: 3, tier: 2, color: 0xc8ced8, name: "Iron pickaxe", need: "forge", desc: "Mines faster. Can break the mountain's granite" });
+addItem("pick_diamond", { tool: "pick", speed: 7, tier: 3, color: 0x5ff0e8, name: "Diamond pickaxe", need: "forge", desc: "Mines super fast" });
+addItem("bow", { tool: "bow", dmg: 4, speed: 32, color: 0xb5853f, name: "Yumi (bow)" });
+addItem("bow_power", { tool: "bow", dmg: 7, speed: 46, color: 0xe0a82a, glow: true, name: "Raijin Yumi (thunder bow)", need: "forge", desc: "Raijin is the thunder god. Arrows fly further and hit harder" });
+addItem("shuriken", { tool: "shuriken", dmg: 5, speed: 38, ammo: "shuriken", name: "Shuriken (throwing stars)", need: "forge", desc: "1 iron makes 8. They fly fast and straight. Pick them up again where they land!" });
+for (const [b, name] of [[GRASS, "Grass"], [PETALGRASS, "Petal grass"], [DIRT, "Dirt"], [SAND, "Sand"], [STONE, "Stone"], [COBBLE, "Cobblestone"], [BRICK, "Bricks"], [PLANKS, "Planks"],
+  [LOG, "Oak log"], [CHERRY, "Cherry log"], [BIRCH, "Birch log"], [PINE, "Pine log"], [LEAVES, "Oak leaves"], [BLOSSOM, "Blossom"], [BIRCH_LEAVES, "Birch leaves"], [PINE_LEAVES, "Pine needles"],
+  [MAPLE_LEAVES, "Maple leaves"], [GLASS, "Glass"], [WATER, "Water"], [SNOW, "Snow"], [GRANITE, "Granite (very hard)"]]) addItem("b" + b, { block: b, name });
+addItem("door", { door: true, name: "Door" });
+addItem("stairsW", { stairs: STAIR_W, name: "Wooden stairs" });
+addItem("stairsC", { stairs: STAIR_C, name: "Stone stairs" });
+addItem("b" + FORGE, { block: FORGE, name: "Forge (right-click it to craft)" });
+addItem("b" + CHEST, { block: CHEST, name: "Chest (right-click it to store things)" });
+addItem("b" + BED, { block: BED, name: "Bed (right-click: sleep / set your home)" });
+addItem("b" + IRON_BLOCK, { block: IRON_BLOCK, name: "Iron block", need: "forge", desc: "Shiny building block" });
+addItem("b" + GOLD_BLOCK, { block: GOLD_BLOCK, name: "Gold block", need: "forge", desc: "Shiny building block" });
+addItem("b" + DIAMOND_BLOCK, { block: DIAMOND_BLOCK, name: "Diamond block", need: "forge", desc: "Very shiny building block" });
+addItem("b" + CRYSTAL, { block: CRYSTAL, name: "Crystal block", need: "forge", desc: "It glows in the dark" });
+addItem("b" + RAINBOW, { block: RAINBOW, name: "Rainbow block", need: "quest", desc: "Only from quests!" });
+addItem("armor_iron", { gear: true, icon: "🛡️", name: "Tetsu Yoroi (samurai armour)", need: "forge", desc: "Yoroi means armour. Zombies hurt you less" });
+addItem("armor_diamond", { gear: true, icon: "💠", name: "Kongō Yoroi (diamond samurai armour)", need: "forge", desc: "Zombies hurt you half as much" });
+addItem("glider", { gear: true, icon: "🪶", name: "Tengu Wings (glider)", need: "forge", desc: "Tengu are flying mountain spirits. Hold Space (or B) while falling to glide" });
+addItem("crown", { gear: true, icon: "👑", name: "Pharaoh's crown", need: "tomb", desc: "5 extra hearts. Only in the mummy's tomb!" });
+addItem("boots_spring", { gear: true, icon: "👢", name: "Spring boots", need: "quest", desc: "Jump over 2-block walls. Only from quests!" });
+const have = k => !ITEMS[k].need || unlocked.has(k);
+const RECIPES = [
+  ["pick_iron", { iron: 3, coal: 1 }], ["pick_diamond", { diamond: 3, iron: 1, coal: 1 }],
+  ["sword_iron", { iron: 3, coal: 1 }], ["sword_gold", { gold: 3, coal: 1 }], ["sword_diamond", { diamond: 3, iron: 1, coal: 1 }], ["sword_crystal", { crystal: 4, diamond: 1, coal: 1 }], ["bow_power", { iron: 2, gold: 1, feather: 3, coal: 1 }], ["glider", { feather: 6, gold: 2 }],
+  ["shuriken", { iron: 1 }, 8],
+  ["armor_iron", { iron: 5, coal: 2 }], ["armor_diamond", { diamond: 5, coal: 2 }],
+  ["b" + IRON_BLOCK, { iron: 2 }], ["b" + GOLD_BLOCK, { gold: 2 }], ["b" + DIAMOND_BLOCK, { diamond: 2 }], ["b" + CRYSTAL, { crystal: 2 }],
+];
+const HOTBAR = ["sword", "pick_stone", "bow", "b" + PLANKS, "b" + COBBLE, "door", "b" + CHEST, "b" + BED, "b" + FORGE];
+const item = () => ITEMS[HOTBAR[sel]];
+let sel = 0, cool = 0, swingT = 0;
+function unlock(k) {
+  if (unlocked.has(k)) return; unlocked.add(k); saveDirty = true;
+  const it = ITEMS[k]; // a better sword or bow goes straight into the hotbar in place of the weaker one
+  const power = i => i.dmg || i.speed || 0;
+  if (it.tool) { const i = HOTBAR.findIndex(h => ITEMS[h].tool === it.tool && power(ITEMS[h]) < power(it)); if (i >= 0) { HOTBAR[i] = k; buildHotbar(); buildHeld(); } }
+}
+
+// ---------- Player actions ----------
+function lookDir() { return new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(pitch, yaw, 0, "YXZ")); }
+function eye() { return new THREE.Vector3(player.pos.x, player.pos.y + player.eyeH, player.pos.z); }
+const cellHasEntity = (x, y, z) => [player, ...zombies].some(e => x + 1 > e.pos.x - e.hw && x < e.pos.x + e.hw && z + 1 > e.pos.z - e.hw && z < e.pos.z + e.hw && y + 1 > e.pos.y && y < e.pos.y + e.h);
+function toggleDoor(x, y, z) {
+  while (isDoor(get(x, y - 1, z))) y--; // find the bottom half
+  const cells = [y]; if (isDoor(get(x, y + 1, z))) cells.push(y + 1);
+  const b = get(x, y, z), opening = b <= DOOR_B, nb = opening ? b + 2 : b - 2;
+  if (!opening && cells.some(cy => cellHasEntity(x, cy, z))) return; // someone is standing in the doorway
+  for (const cy of cells) setB(x, cy, z, nb);
+  tone("triangle", opening ? 300 : 200, opening ? 180 : 120, 0.12, 0.2); noiseBurst(0.06, 0.3, 700); cool = 0.25;
+}
+function targetZombie(o, d, max) { let best = null, bt = max; for (const zb of zombies) { const [mn, mx] = zBox(zb), t = rayBox(o, d, mn, mx); if (t != null && t < bt) { bt = t; best = zb; } } return best ? { zb: best, t: bt } : null; }
+function targetFish(o, d, max) { let best = null, bt = max; for (const f of fishes) { const p = f.pos, t = rayBox(o, d, [p.x - 0.3, p.y - 0.25, p.z - 0.3], [p.x + 0.3, p.y + 0.25, p.z + 0.3]); if (t != null && t < bt) { bt = t; best = f; } } return best ? { f: best, t: bt } : null; }
+function useBed(x, y, z) {
+  player.spawn = [x, y, z]; saveDirty = true;
+  const night = tod > NIGHT_START && tod < NIGHT_END;
+  if (!night) { toast("🛏️ Home set! You'll wake up here. Sleep works at night."); return; }
+  if (zombies.some(zb => !zb.burn && zb.pos.distanceTo(player.pos) < 10)) { toast("😱 You can't sleep, zombies are close by!"); return; }
+  const s = $("sleep"); s.style.opacity = 1; playing = false;
+  setTimeout(() => { tod = 0; newDay(); s.style.opacity = 0; playing = padPlay || document.pointerLockElement === renderer.domElement; toast("☀️ Good morning!"); }, 1100);
+}
+function breakBlock(x, y, z) {
+  const b = world[I(x, y, z)];
+  if (b === TREASURE) { openTreasure(x, y, z); return; }
+  // water next door flows into the hole
+  const wet = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]].some(([a, c, e]) => get(x + a, y + c, z + e) === WATER);
+  setB(x, y, z, wet ? WATER : AIR);
+  if (isDoor(b)) for (const dy of [-1, 1]) if (isDoor(get(x, y + dy, z))) setB(x, y + dy, z, AIR); // the whole door goes
+  if (b === CHEST) delete chests[x + "," + y + "," + z];
+  burst(x + 0.5, y + 0.5, z + 0.5, BLOCK_COL[b] || 0x888888, 10, 3); SFX.breakB();
+  if (isFossil(b)) foundFossil(b - FOSSIL0, x, y, z);
+  else fossilClue(x, y, z);
+  const m = ORE_MAT[b]; if (m) { mats[m]++; saveDirty = true; SFX.ding(); toast(`+1 ${MAT[m].icon} ${MAT[m].name}`); questEvent("mine", m); }
+}
+// seconds to break by hand; missing = breaks at once. Pickaxes divide the time by their speed.
+const HARD = { [LOG]: 0.4, [CHERRY]: 0.4, [BIRCH]: 0.4, [PINE]: 0.4, [STONE]: 0.7, [COBBLE]: 0.7, [BRICK]: 0.7, [FORGE]: 0.7, [COAL_ORE]: 1, [IRON_ORE]: 1.5, [GOLD_ORE]: 2,
+  [DIAMOND_ORE]: 3, [CRYSTAL]: 2, [IRON_BLOCK]: 2, [GOLD_BLOCK]: 2, [DIAMOND_BLOCK]: 3, [GRANITE]: 16 };
+for (let k = 0; k < 4; k++) HARD[STAIR_C + k] = 0.7;
+for (let i = 0; i < 6; i++) HARD[FOSSIL0 + i] = 1.2;
+const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99 }; // granite needs an iron pickaxe; the tomb can't be broken at all
+let mining = null, lmb = false, tooHardT = 0, regrow = [];
+function startMining(hit) {
+  const b = world[I(hit.x, hit.y, hit.z)], it = item(), tier = it.tool === "pick" ? it.tier : 0;
+  if (b === BEDROCK) return;
+  if (NEED_TIER[b] && tier < NEED_TIER[b]) { if (tooHardT <= 0) { tooHardT = 1.5; toast(NEED_TIER[b] > 9 ? "✨ Ancient magic bricks: they can't be broken. Find your way through the labyrinth!" : "🪨 Too hard! Granite needs an iron pickaxe (make one at the forge)."); tone("square", 140, 110, 0.12, 0.15); } return; }
+  if (!HARD[b] || b === TREASURE) { breakBlock(hit.x, hit.y, hit.z); cool = Math.max(cool, 0.18); return; }
+  mining = { x: hit.x, y: hit.y, z: hit.z, p: 0, tickT: 0 };
+}
+function updateMining(dt) {
+  tooHardT -= dt;
+  if (!mining) { // keep mining the next block while the button is held
+    if (lmb && cool <= 0 && playing && !player.dead && item().tool !== "bow" && item().tool !== "shuriken") { const hit = raycastBlock(eye(), lookDir(), 6); if (hit && hit.t <= 5.5 && !targetZombie(eye(), lookDir(), hit.t)) startMining(hit); }
+    return;
+  }
+  const hit = raycastBlock(eye(), lookDir(), 6);
+  if (!lmb || player.dead || !hit || hit.t > 5.5 || hit.x !== mining.x || hit.y !== mining.y || hit.z !== mining.z) { mining = null; return; }
+  const b = world[I(hit.x, hit.y, hit.z)], it = item(), spd = it.tool === "pick" ? it.speed : 1;
+  mining.p += dt * spd / (HARD[b] || 0.01); swingT = Math.max(swingT, 0.12);
+  mining.tickT -= dt; if (mining.tickT <= 0) { mining.tickT = 0.22; noiseBurst(0.05, 0.25, 900 + Math.random() * 400); burst(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5, BLOCK_COL[b] || 0x888888, 1, 1.5); }
+  if (mining.p >= 1) { if (b === GRANITE) regrow.push([hit.x, hit.y, hit.z]); breakBlock(hit.x, hit.y, hit.z); mining = null; cool = 0.12; saveDirty = true; }
+}
+function regrowMountain() { // at sunrise, broken granite grows back (unless something was built there or someone stands in it)
+  let n = 0;
+  for (const [x, y, z] of regrow) { const b = get(x, y, z); if ((b === AIR || b === WATER) && !cellHasEntity(x, y, z)) { setB(x, y, z, GRANITE); n++; } }
+  regrow = []; return n;
+}
+const crackTex = [0, 1, 2, 3].map(stage => { const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d"), R = rng(11);
+  x.fillStyle = "rgba(0,0,0,.75)"; for (let i = 0; i < (stage + 1) * 5; i++) { let px = 8, py = 8; const a = R() * 6.28; for (let k = 0; k < 3 + stage * 2; k++) { px += Math.round(Math.cos(a + (R() - 0.5))); py += Math.round(Math.sin(a + (R() - 0.5))); x.fillRect(px, py, 1, 1); } }
+  const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; return t; });
+const crackMesh = new THREE.Mesh(new THREE.BoxGeometry(1.004, 1.004, 1.004), new THREE.MeshBasicMaterial({ map: crackTex[0], transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
+crackMesh.visible = false; scene.add(crackMesh);
+function primary() {
+  if (player.dead || cool > 0) return;
+  const o = eye(), d = lookDir(), it = item(), hit = raycastBlock(o, d, 6);
+  if (it.tool === "bow") {
+    cool = 0.55; SFX.bow();
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.7), new THREE.MeshLambertMaterial({ color: it.glow ? 0xffd54a : 0xd9c7a0 }));
+    m.position.copy(o).addScaledVector(d, 0.6); scene.add(m);
+    arrows.push({ m, pos: m.position, vel: d.clone().multiplyScalar(it.speed), life: 6, stuck: false, dmg: it.dmg });
+    return;
+  }
+  if (it.tool === "shuriken") {
+    if (!mats.shuriken) { toast("No shuriken left! Make more at the forge: 1 iron = 8."); cool = 0.4; return; }
+    mats.shuriken--; saveDirty = true; buildHotbar(); cool = 0.28; SFX.swing();
+    const m = shurikenMesh(0.16); m.position.copy(o).addScaledVector(d, 0.6); m.lookAt(m.position.clone().add(d)); scene.add(m);
+    arrows.push({ m, pos: m.position, vel: d.clone().multiplyScalar(it.speed), life: 6, stuck: false, dmg: it.dmg, star: true });
+    return;
+  }
+  const sword = it.tool === "sword", reach = sword ? 3.4 : 2.6;
+  const zt = targetZombie(o, d, reach), ft = targetFish(o, d, reach);
+  if (ft && (!zt || ft.t < zt.t) && (!hit || ft.t < hit.t)) { cool = 0.3; swingT = 0.25; if (sword) slash(); catchFish(ft.f); return; }
+  if (zt && (!hit || zt.t < hit.t)) { cool = sword ? 0.4 : 0.5; swingT = 0.25; if (sword) slash(); hurtZombie(zt.zb, sword ? it.dmg : it.tool === "pick" ? 2 : 1, d);
+    if (it.key === "sword_sakura") burst(zt.zb.pos.x, zt.zb.pos.y + 1.2, zt.zb.pos.z, 0xffb7d5, 10, 3); return; }
+  if (sword) { cool = 0.3; swingT = 0.25; SFX.swing(); slash(); }
+  if (hit && hit.t < 5.5) startMining(hit);
+}
+function secondary() {
+  if (player.dead || cool > 0) return;
+  const d = lookDir(), hit = raycastBlock(eye(), d, 6);
+  if (hit && hit.t <= 5.5) { // using a block comes before placing one
+    const hb = world[I(hit.x, hit.y, hit.z)];
+    if (isDoor(hb)) { toggleDoor(hit.x, hit.y, hit.z); return; }
+    if (hb === FORGE) { openMenu("forge"); return; }
+    if (hb === CHEST) { openMenu("inv", hit.x + "," + hit.y + "," + hit.z); return; }
+    if (hb === TREASURE) { openTreasure(hit.x, hit.y, hit.z); return; }
+    if (hb === BED) { useBed(hit.x, hit.y, hit.z); cool = 0.4; return; }
+  }
+  const it = item(); if (it.tool) { primary(); return; }
+  if (!hit || hit.t > 5.5) return;
+  const x = hit.x + hit.n[0], y = hit.y + hit.n[1], z = hit.z + hit.n[2];
+  const free = (x, y, z) => inB(x, y, z) && (!get(x, y, z) || get(x, y, z) === WATER) && !cellHasEntity(x, y, z);
+  if (!free(x, y, z)) return;
+  // lakes stay lakes: you can build bridges and docks on the surface, but not fill the water below it
+  const deepWater = (x, y, z) => get(x, y, z) === WATER && y < SEA;
+  if (deepWater(x, y, z) || (it.door && deepWater(x, y + 1, z))) { toast("🌊 You can't fill in the lake, but you can build bridges and docks on top of the water."); return; }
+  const alongZ = Math.abs(d.z) >= Math.abs(d.x);
+  if (it.door) { // two blocks tall, facing the player
+    if (!free(x, y + 1, z)) return;
+    const id = alongZ ? DOOR_A : DOOR_B; setB(x, y, z, id); setB(x, y + 1, z, id);
+  } else if (it.stairs) { // they go up in the direction you are looking
+    setB(x, y, z, it.stairs + (alongZ ? (d.z > 0 ? 2 : 3) : (d.x > 0 ? 0 : 1)));
+  } else { setB(x, y, z, it.block); questEvent("place", [x, y, z, it.block]); }
+  SFX.place(); cool = 0.15;
+}
+const armour = () => unlocked.has("armor_diamond") ? 0.45 : unlocked.has("armor_iron") ? 0.7 : 1;
+function hurtPlayer(n, kx, kz) {
+  if (player.dead) return;
+  player.hp -= n * armour(); player.hurtT = 5; SFX.hurt();
+  player.vel.x += kx * 7; player.vel.z += kz * 7; player.vel.y = Math.max(player.vel.y, 4);
+  const h = $("hurt"); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 180);
+  if (player.hp <= 0.01) { player.hp = 0; player.dead = true; if (quest && quest.type === "survive" && !quest.done) { quest.failed = true; hudCache = ""; } document.exitPointerLock && document.exitPointerLock(); if (padPlay) leaveGame();
+    $("deadInfo").textContent = `You survived until day ${dayNum} · zombies defeated: ${kills}. You keep all your things.`; show("dead"); }
+}
+function eatFish() {
+  if (player.dead) return;
+  if (!mats.fish) { toast("No fish yet: catch one in a lake with your katana."); return; }
+  if (player.hp >= maxHp()) { toast("You're not hungry, your hearts are full."); return; }
+  mats.fish--; player.hp = Math.min(maxHp(), player.hp + 6); saveDirty = true; tone("sine", 400, 600, 0.15, 0.2); toast("😋 Yum! +3 ♥");
+}
+function respawn() {
+  const s = player.spawn;
+  if (s && get(s[0], s[1], s[2]) === BED) player.pos.set(s[0] + 0.5, s[1] + BED_H + 0.01, s[2] + 0.5);
+  else player.pos.set(SPAWN_X + 0.5, surfaceY(SPAWN_X, SPAWN_Z) + 0.01, SPAWN_Z + 0.5);
+  player.vel.set(0, 0, 0); player.hp = maxHp(); player.dead = false;
+  for (const zb of [...zombies]) if (zb.pos.distanceTo(player.pos) < 8) removeZombie(zb); // no zombie waiting at the spawn point
+}
+
+// ---------- Daily quests ----------
+// Every sunrise brings a new quest. Do it before the next sunrise and you win the prize; if not, nothing happens.
+let quest = null; const questObjs = [];
+const QUEST_BLOCKS = [PLANKS, COBBLE, BRICK, GLASS, BLOSSOM];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const bname = b => ITEMS["b" + b] ? ITEMS["b" + b].name : "blocks";
+function landSpot(minD, maxD, fx, fz) {
+  for (let t = 0; t < 300; t++) {
+    const a = Math.random() * Math.PI * 2, r = minD + Math.random() * (maxD - minD), x = Math.floor(fx + Math.cos(a) * r), z = Math.floor(fz + Math.sin(a) * r);
+    if (x < 3 || z < 3 || x >= W - 3 || z >= D - 3) continue;
+    const y = surfaceY(x, z), below = get(x, y - 1, z);
+    if (y >= H - 3 || get(x, y, z) || ![GRASS, PETALGRASS, SAND, DIRT, STONE, SNOW].includes(below)) continue;
+    return [x, y, z];
+  }
+  return null;
+}
+function pickPrize() {
+  const specials = ["sword_sakura", "boots_spring", "b" + RAINBOW, "sword_diamond", "bow_power", "armor_diamond"].filter(k => !unlocked.has(k));
+  if (specials.length && Math.random() < 0.55) return { item: pick(specials.slice(0, 3)) };
+  const [m, n] = pick([["diamond", 2], ["diamond", 3], ["gold", 4], ["iron", 5], ["iron", 6], ["gold", 3]]); return { mat: m, n };
+}
+const prizeText = p => p.item ? `${ITEMS[p.item].icon || "✨"} ${ITEMS[p.item].name}` : `${p.n} ${MAT[p.mat].icon} ${MAT[p.mat].name}`;
+function clearQuest() {
+  for (const o of questObjs) { scene.remove(o.spr); if (o.beam) scene.remove(o.beam); } questObjs.length = 0;
+  if (quest && (quest.type === "treasure" || quest.type === "cave") && !quest.done) { const [x, y, z] = quest.chest; if (get(x, y, z) === TREASURE) setB(x, y, z, AIR); }
+}
+function newQuest() {
+  clearQuest();
+  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", "zombies", "cave", "summit", "birds", "survive", "mine", "tomb"].filter(t => t !== "tomb" || tomb).filter(t => !quest || t !== quest.type);
+  const fossilDay = (!quest || quest.type !== "fossil") && Math.random() < 0.34;
+  const q = { type: fossilDay ? "fossil" : pick(types), day: dayNum, done: false, n: 0, prize: pickPrize() };
+  const px = player.pos.x, pz = player.pos.z;
+  if (q.type === "treasure") {
+    const s = landSpot(18, 42, px, pz) || landSpot(5, 60, SPAWN_X, SPAWN_Z);
+    if (!s) q.type = "mine"; else { setB(s[0], s[1], s[2], TREASURE); q.chest = s; const a = Math.random() * Math.PI * 2, off = Math.random() * 6; q.center = [s[0] + 0.5 + Math.cos(a) * off, s[2] + 0.5 + Math.sin(a) * off]; q.r = 9; }
+  }
+  if (q.type === "cave") {
+    const s = caveSpot();
+    if (!s) q.type = "mine"; else { setB(s[0], s[1], s[2], TREASURE); q.chest = s; const a = Math.random() * Math.PI * 2, off = Math.random() * 5; q.center = [s[0] + 0.5 + Math.cos(a) * off, s[2] + 0.5 + Math.sin(a) * off]; q.r = 8; }
+  }
+  if (q.type === "summit") { // the highest bit of ground in the world gets a flag
+    let best = null; for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) { let y = H - 1; while (y > 0 && (!get(x, y, z) || LEAFY[get(x, y, z)] || isLog(get(x, y, z)))) y--; if (!best || y > best[1]) best = [x, y + 1, z]; }
+    q.flag = [best[0] + 0.5, best[1], best[2] + 0.5];
+  }
+  if (q.type === "fossil") { // one exact fossil, buried a little under the ground
+    const missing = FOSSILS.map((f, i) => i).filter(i => !fossils[FOSSILS[i].key]);
+    q.kind = missing.length && Math.random() < 0.75 ? pick(missing) : Math.floor(Math.random() * 6);
+    const nearTomb = s => tomb && s[0] >= tomb.x0 - 4 && s[0] <= tomb.x0 + tomb.S + 2 && s[2] >= tomb.z0 - 2 && s[2] <= tomb.z0 + tomb.S + 2;
+    let s = null; for (let k = 0; k < 30 && (!s || nearTomb(s)); k++) s = landSpot(15, 45, px, pz) || landSpot(5, 60, SPAWN_X, SPAWN_Z);
+    if (!s || nearTomb(s)) q.type = "mine"; else {
+      const y = Math.max(2, s[1] - 3 - Math.floor(Math.random() * 4)); setB(s[0], y, s[2], FOSSIL0 + q.kind); q.spot = [s[0], y, s[2]];
+      const a = Math.random() * Math.PI * 2, off = Math.random() * 5; q.center = [s[0] + 0.5 + Math.cos(a) * off, s[2] + 0.5 + Math.sin(a) * off]; q.r = 8;
+    }
+  }
+  if (q.type === "tomb") { // the Pharaoh rises again and his treasure is back
+    const [cx, cy, cz] = tomb.chest; setB(cx, cy, cz, TREASURE); tomb.pharaohDown = false;
+    const a = Math.random() * Math.PI * 2, off = Math.random() * 4; q.center = [tomb.entrance[0] + Math.cos(a) * off, tomb.entrance[1] + Math.sin(a) * off]; q.r = 7;
+  }
+  if (q.type === "birds") q.goal = 3 + Math.floor(Math.random() * 3);
+  if (q.type === "stars") {
+    q.stars = []; q.next = 0; let fx = px, fz = pz;
+    for (let i = 0; i < 5; i++) { const s = landSpot(10, 22, fx, fz) || landSpot(4, 40, SPAWN_X, SPAWN_Z); if (!s) break; q.stars.push([s[0] + 0.5, s[1] + 1.2, s[2] + 0.5]); fx = s[0]; fz = s[2]; }
+    if (q.stars.length < 5) q.type = "fish";
+    else q.offs = q.stars.map(() => { const a = Math.random() * Math.PI * 2, o = Math.random() * 4; return [Math.cos(a) * o, Math.sin(a) * o]; });
+  }
+  if (q.type === "tower") { q.block = pick(QUEST_BLOCKS); q.goal = 6 + Math.floor(Math.random() * 5); }
+  if (q.type === "floor") { q.block = pick(QUEST_BLOCKS); q.size = pick([4, 5]); }
+  if (q.type === "mine") { q.mat = pick(["coal", "iron", "iron", "gold", "diamond", "crystal", "crystal"]); q.goal = { coal: 6, iron: 4, gold: 3, diamond: 2, crystal: 4 }[q.mat]; }
+  if (q.type === "fish") q.goal = 3 + Math.floor(Math.random() * 3);
+  if (q.type === "zombies") q.goal = 3 + Math.min(5, dayNum);
+  quest = q; spawnQuestObjs(); saveDirty = true; hudCache = "";
+  toast(`📜 Day ${dayNum} quest: ${questText(q).title}`, true);
+}
+function questText(q) {
+  switch (q.type) {
+    case "treasure": return { title: "🗺️ Treasure hunt!", desc: "A treasure chest is hidden inside the red circle on your treasure map (press M). Find it and open it!" };
+    case "stars": return { title: "⭐ Star trail", desc: `Collect the 5 stars in order. Star ${Math.min(5, q.next + 1)} is somewhere in the circle on your map (M).`, prog: `Stars: ${q.next} / 5` };
+    case "tower": return { title: "🏰 Tower builder", desc: `Build a tower of ${bname(q.block)}, ${q.goal} blocks high (one on top of the other).`, prog: `Tallest so far: ${q.n} / ${q.goal}` };
+    case "floor": return { title: "🧱 Floor builder", desc: `Build a ${q.size} × ${q.size} floor of ${bname(q.block)}, all at the same height.` };
+    case "mine": return q.mat === "crystal" ? { title: "🔮 Crystal miner", desc: `Mine ${q.goal} glowing crystals in the mountain caves (east).`, prog: `${q.n} / ${q.goal}` }
+      : { title: "⛏️ Miner", desc: `Mine ${q.goal} ${MAT[q.mat].icon} ${MAT[q.mat].name} ore. Dig down into the stone!`, prog: `${q.n} / ${q.goal}` };
+    case "cave": return { title: "🕳️ Cave treasure", desc: "A treasure chest is hidden in a cave inside the mountain (east). The red circle on your map (M) shows where to search." };
+    case "summit": return { title: "🏔️ Mountain climber", desc: "Climb to the very top of the mountain in the east and touch the red flag!" };
+    case "fossil": { const f = FOSSILS[q.kind]; return { title: "🦴 Fossil hunter", desc: `Find the ${f.icon} ${f.name}! It's buried deep (3 to 6 blocks down) somewhere in the circle on your map (M). When you dig right next to it you'll see bits of bone!` }; }
+    case "tomb": return { title: "👑 The mummy's tomb", desc: "Deep in the mountain is a labyrinth. Find the tomb, defeat the Pharaoh mummy and open his treasure! The entrance is in the circle on your map (M)." };
+    case "birds": return { title: "🐦 Bird hunter", desc: `Shoot ${q.goal} birds with your yumi or shuriken (they fly in the daytime).`, prog: `${q.n} / ${q.goal}` };
+    case "survive": return { title: "🌙 Survivor", desc: "Don't die before the next sunrise. Build a safe house!", prog: q.failed ? "❌ You died. A new quest comes at sunrise." : "You win at sunrise" };
+    case "fish": return { title: "🎣 Fisher", desc: `Catch ${q.goal} fish in a lake: hit them with your katana.`, prog: `${q.n} / ${q.goal}` };
+    case "zombies": return { title: "🧟 Zombie hunter", desc: `Defeat ${q.goal} zombies tonight.`, prog: `${q.n} / ${q.goal}` };
+  }
+}
+function completeQuest() {
+  const q = quest; if (!q || q.done) return;
+  q.done = true; clearQuest();
+  const p = q.prize;
+  if (p.item) unlock(p.item); else mats[p.mat] += p.n;
+  SFX.fanfare(); burst(player.pos.x, player.pos.y + 2, player.pos.z, 0xffd54a, 30, 5);
+  toast(`🏆 Quest complete!<br>You won: ${prizeText(p)}${p.item && ITEMS[p.item].gear ? " (you're wearing it now)" : p.item ? " (look in your inventory: E)" : ""}`, true);
+  saveDirty = true; hudCache = "";
+}
+function questEvent(kind, a) {
+  const q = quest; if (!q || q.done) return;
+  if (kind === "kill" && q.type === "zombies") { q.n++; hudCache = ""; if (q.n >= q.goal) completeQuest(); }
+  if (kind === "bird" && q.type === "birds") { q.n++; hudCache = ""; if (q.n >= q.goal) completeQuest(); }
+  if (kind === "fish" && q.type === "fish") { q.n++; hudCache = ""; if (q.n >= q.goal) completeQuest(); }
+  if (kind === "mine" && q.type === "mine" && a === q.mat) { q.n++; hudCache = ""; if (q.n >= q.goal) completeQuest(); }
+  if (kind === "place" && a[3] === q.block) {
+    const [x, y, z] = a;
+    if (q.type === "tower") { let lo = y, hi = y; while (get(x, lo - 1, z) === q.block) lo--; while (get(x, hi + 1, z) === q.block) hi++;
+      q.n = Math.max(q.n, hi - lo + 1); hudCache = ""; if (q.n >= q.goal) completeQuest(); }
+    if (q.type === "floor") { const s = q.size;
+      for (let ox = 0; ox < s; ox++) for (let oz = 0; oz < s; oz++) { let ok = true;
+        for (let i = 0; i < s && ok; i++) for (let j = 0; j < s && ok; j++) if (get(x - ox + i, y, z - oz + j) !== q.block) ok = false;
+        if (ok) { completeQuest(); return; } } }
+  }
+}
+function openTreasure(x, y, z) {
+  if (tomb && tomb.chest.join() === [x, y, z].join()) {
+    if (!tomb.pharaohDown) { if (tooHardT <= 0) { tooHardT = 1.5; toast("👑 The Pharaoh mummy guards this treasure! Defeat him first."); } return; }
+    setB(x, y, z, AIR); burst(x + 0.5, y + 0.7, z + 0.5, 0xf2c440, 30, 5); mats.diamond += 3; mats.gold += 5; saveDirty = true;
+    let loot = "+3 💎 Diamonds, +5 🪙 Gold";
+    if (!unlocked.has("crown")) { unlock("crown"); player.hp = maxHp(); loot = "👑 the Pharaoh's crown (5 extra hearts!)<br>" + loot; }
+    const isQuest = quest && quest.type === "tomb" && !quest.done;
+    if (isQuest) completeQuest();
+    setTimeout(() => { SFX.fanfare(); toast(`⚱️ The Pharaoh's treasure!<br>${loot}`, true); }, isQuest ? 4700 : 0);
+    return;
+  }
+  setB(x, y, z, AIR); burst(x + 0.5, y + 0.7, z + 0.5, 0xffd54a, 24, 4);
+  if (quest && (quest.type === "treasure" || quest.type === "cave") && !quest.done && quest.chest.join() === [x, y, z].join()) completeQuest();
+  else { mats.diamond++; SFX.ding(); toast("💎 An old treasure chest: +1 Diamond!"); saveDirty = true; }
+}
+const starTexCache = {};
+function starTex(n) {
+  if (starTexCache[n]) return starTexCache[n];
+  const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
+  x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 13 : 30, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(32 + Math.cos(a) * r, 34 + Math.sin(a) * r); } x.closePath();
+  x.fillStyle = "#ffd84a"; x.fill(); x.lineWidth = 3; x.strokeStyle = "#a66d00"; x.stroke();
+  x.fillStyle = "#5a3500"; x.font = "bold 24px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n, 32, 36);
+  return starTexCache[n] = new THREE.CanvasTexture(c);
+}
+function spawnQuestObjs() {
+  for (const o of questObjs) { scene.remove(o.spr); if (o.beam) scene.remove(o.beam); } questObjs.length = 0;
+  if (!quest || quest.done) return;
+  if (quest.type === "summit") {
+    const g = new THREE.Group(), pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 0.08), new THREE.MeshLambertMaterial({ color: 0xeeeeee }));
+    pole.position.y = 1.2; const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.03), new THREE.MeshBasicMaterial({ color: 0xe0202a })); cloth.position.set(0.42, 2.1, 0);
+    g.add(pole, cloth); g.position.set(...quest.flag); scene.add(g); questObjs.push({ spr: g, i: 0, flag: true, cloth }); return;
+  }
+  if (quest.type !== "stars") return;
+  quest.stars.forEach((p, i) => { if (i < quest.next) return;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex(i + 1), fog: false })); spr.position.set(...p); scene.add(spr);
+    let beam = null; if (i === quest.next) { beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 24, 6), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.35, fog: false })); beam.position.set(p[0], p[1] + 12.5, p[2]); scene.add(beam); }
+    questObjs.push({ spr, beam, i, base: p[1] }); });
+}
+let wrongStarT = 0;
+function updateQuestObjs(dt, t) {
+  if (!quest || quest.done) return;
+  if (quest.type === "summit") { const o = questObjs[0]; if (!o) return; o.cloth.rotation.y = Math.sin(t * 3) * 0.3;
+    if (Math.hypot(o.spr.position.x - player.pos.x, o.spr.position.z - player.pos.z) < 1.8 && Math.abs(o.spr.position.y - player.pos.y) < 2.5) completeQuest(); return; }
+  if (quest.type !== "stars") return;
+  wrongStarT -= dt;
+  for (const o of [...questObjs]) {
+    o.spr.position.y = o.base + Math.sin(t * 2 + o.i) * 0.15;
+    const dd = Math.hypot(o.spr.position.x - player.pos.x, o.spr.position.y - (player.pos.y + 0.9), o.spr.position.z - player.pos.z);
+    if (dd > 1.4) continue;
+    if (o.i === quest.next) { quest.next++; SFX.ding(); burst(o.spr.position.x, o.spr.position.y, o.spr.position.z, 0xffe066, 14, 3); hudCache = ""; saveDirty = true;
+      if (quest.next >= 5) { completeQuest(); return; }
+      toast(`⭐ Star ${quest.next} of 5! Look at your map (M) for the next one.`); spawnQuestObjs(); return; }
+    else if (wrongStarT <= 0) { wrongStarT = 2; toast(`Find star ${quest.next + 1} first!`); }
+  }
+}
+function caveSpot() { // an air cell with a floor, deep under the mountain
+  const c = [];
+  for (let x = OLD.W + 2; x < W - 1; x++) for (let z = 2; z < D - 2; z++) for (let y = 3; y < H - 6; y++) {
+    const fl = get(x, y - 1, z); if (get(x, y, z) || !fl || fl === WATER || SHAPE[fl] || fl === TREASURE) continue;
+    let cover = 0; for (let k = y + 1; k < H && cover < 4; k++) { const b = get(x, k, z); if (b && !TRANSP[b]) cover++; }
+    if (cover >= 4) c.push([x, y, z]);
+  }
+  return c.length ? pick(c) : null;
+}
+function newDay() {
+  dayNum++;
+  if (regrowMountain()) setTimeout(() => toast("🏔️ The mountain healed overnight."), 5000);
+  if (quest && quest.type === "survive" && !quest.done && !quest.failed) { completeQuest(); setTimeout(() => { if (quest && quest.day < dayNum) newQuest(); }, 4800); return; }
+  newQuest();
+}
+
+// ---------- Treasure map (M): an old pirate map, only on hunt days ----------
+const mapBase = document.createElement("canvas"); mapBase.width = W; mapBase.height = D;
+let mapOpen = false, mapT = 0;
+function buildMapBase() { // parchment colours: blue-grey water, green-brown forests, darker hills
+  const c = mapBase.getContext("2d"), im = c.createImageData(W, D), R = rng(7);
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    let y = H - 1; while (y > 0 && !get(x, y, z)) y--;
+    const b = get(x, y, z); let col;
+    if (b === WATER) { let d = 0; while (get(x, y - d, z) === WATER) d++; col = [120 - d * 6, 150 - d * 5, 150 - d * 3]; }
+    else if (LEAFY[b] || isLog(b)) col = [150, 150, 95];
+    else if (b === SAND) col = [232, 212, 160];
+    else if (b === SNOW) col = [246, 242, 232];
+    else { const k = Math.min(110, Math.max(0, y - 10) * 5); col = [222 - k, 196 - k, 148 - k]; }
+    const n = (R() - 0.5) * 16, o = (z * W + x) * 4;
+    im.data[o] = col[0] + n; im.data[o + 1] = col[1] + n; im.data[o + 2] = col[2] + n; im.data[o + 3] = 255;
+  }
+  c.putImageData(im, 0, 0);
+}
+function mapTarget() {
+  const q = quest; if (!q || q.done) return null;
+  if (q.type === "treasure" || q.type === "cave" || q.type === "tomb" || q.type === "fossil") return { x: q.center[0], z: q.center[1], r: q.r };
+  if (q.type === "stars") { const s = q.stars[q.next], o = q.offs[q.next]; return { x: s[0] + o[0], z: s[2] + o[1], r: 6, n: q.next + 1 }; }
+  return null;
+}
+function toggleMap() {
+  if (!mapTarget()) { toast("No treasure map today. Read your quest at the top of the screen."); return; }
+  mapOpen = !mapOpen; $("mapWrap").classList.toggle("hidden", !mapOpen);
+  if (mapOpen) { buildMapBase(); drawMap(); tone("triangle", 300, 500, 0.12, 0.12); }
+}
+function drawMap() {
+  const cv = $("map"), c = cv.getContext("2d"), S = cv.width, M = 40, s = (S - 2 * M) / W, oy = (S - D * s) / 2, tg = mapTarget();
+  if (!tg) { mapOpen = false; $("mapWrap").classList.add("hidden"); return; }
+  // torn parchment
+  c.clearRect(0, 0, S, S); c.fillStyle = "#d9bf8c"; c.beginPath();
+  const R = rng(3); for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, r = S / 2 - 6 - R() * 8, k = Math.SQRT2 * 0.98; c.lineTo(S / 2 + Math.max(-1, Math.min(1, Math.cos(a) * k)) * r, S / 2 + Math.max(-1, Math.min(1, Math.sin(a) * k)) * r); }
+  c.closePath(); c.fill(); c.lineWidth = 3; c.strokeStyle = "#8a6a3a"; c.stroke();
+  c.imageSmoothingEnabled = false; c.globalAlpha = 0.9; c.drawImage(mapBase, M, oy, W * s, D * s); c.globalAlpha = 1;
+  c.strokeStyle = "#6b4a22"; c.lineWidth = 2; c.strokeRect(M, oy, W * s, D * s);
+  c.fillStyle = "#5a3a14"; c.font = "bold 20px Georgia, serif"; c.textAlign = "center";
+  c.fillText(quest.type === "treasure" ? "~ Treasure Map ~" : quest.type === "cave" ? "~ Map of the Mountain Caves ~" : quest.type === "tomb" ? "~ Map to the Mummy's Tomb ~" : quest.type === "fossil" ? `~ Where the ${FOSSILS[quest.kind].name} lies ~` : `~ Star ${tg.n} of 5 ~`, S / 2, oy - 14);
+  // compass rose (north is -z)
+  const cx = M + 34, cy = oy + D * s + 48; // compass rose in the margin below the map
+  c.fillStyle = "#6b4a22"; c.beginPath(); c.moveTo(cx, cy - 22); c.lineTo(cx + 7, cy); c.lineTo(cx, cy + 22); c.lineTo(cx - 7, cy); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(cx - 22, cy); c.lineTo(cx, cy + 5); c.lineTo(cx + 22, cy); c.lineTo(cx, cy - 5); c.closePath(); c.fill();
+  c.font = "bold 14px Georgia, serif"; c.fillText("N", cx, cy - 26);
+  // the red search circle with an X
+  const tx = M + tg.x * s, tz = oy + tg.z * s;
+  c.save(); c.beginPath(); c.rect(M, oy, W * s, D * s); c.clip(); // keep the circle on the map
+  c.setLineDash([7, 5]); c.lineWidth = 3; c.strokeStyle = "#b3201a"; c.beginPath(); c.arc(tx, tz, tg.r * s, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); c.restore();
+  c.lineWidth = 4; c.beginPath(); c.moveTo(tx - 8, tz - 8); c.lineTo(tx + 8, tz + 8); c.moveTo(tx + 8, tz - 8); c.lineTo(tx - 8, tz + 8); c.stroke();
+  // "you are here": a little footprint dot, no arrow
+  const ux = M + player.pos.x * s, uz = oy + player.pos.z * s;
+  c.fillStyle = "#1d3c8a"; c.beginPath(); c.arc(ux, uz, 5, 0, Math.PI * 2); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke();
+  c.fillStyle = "#1d3c8a"; c.font = "bold 13px Georgia, serif"; c.fillText("you", ux, uz - 9);
+  c.fillStyle = "#5a3a14"; c.font = "13px Georgia, serif"; c.fillText("press M to close", S / 2, oy + D * s + 26);
+}
+
+// ---------- Held item (bottom right of the view) ----------
+const shurikenShape = (() => { const sh = new THREE.Shape(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 0.28 : 1, a = i * Math.PI / 4; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(r, 0); } sh.closePath();
+  const hole = new THREE.Path(); hole.absarc(0, 0, 0.12, 0, Math.PI * 2, true); sh.holes.push(hole); return sh; })();
+const shurikenGeo = new THREE.ExtrudeGeometry(shurikenShape, { depth: 0.08, bevelEnabled: false }), shurikenMat = new THREE.MeshLambertMaterial({ color: 0xb8c0cc });
+function shurikenMesh(size) { const m = new THREE.Mesh(shurikenGeo, shurikenMat); m.scale.setScalar(size); return m; }
+// slash: a quick white (pink for the Sakura-maru) arc in front of you when the katana swings
+const slashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+const slashMesh = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.6, 28, 1, Math.PI * 0.1, Math.PI * 0.75), slashMat); slashMesh.position.set(0.05, -0.05, -0.85); slashMesh.renderOrder = 10;
+let slashT = 0;
+function slash() { slashT = 0.2; slashMat.color.setHex(item().key === "sword_sakura" ? 0xff9fd0 : item().key === "sword_crystal" ? 0xd8b0ff : 0xffffff);
+  if (item().key === "sword_sakura") { const p = eye().addScaledVector(lookDir(), 1.6); burst(p.x, p.y, p.z, 0xffb7d5, 8, 2); } }
+const held = new THREE.Group(); camera.add(held); held.position.set(0.42, -0.38, -0.7);
+const tileTex = {}; const texOf = t => tileTex[t] || (tileTex[t] = Object.assign(new THREE.CanvasTexture(tileCanvas[t]), { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, colorSpace: THREE.SRGBColorSpace }));
+function buildHeld() {
+  held.clear(); const it = item();
+  if (it.block) {
+    const mats6 = [1, 0, 3, 2, 5, 4].map(f => new THREE.MeshLambertMaterial({ map: texOf(tileFor(it.block, f)), transparent: it.block === GLASS || it.block === WATER, alphaTest: LEAFY[it.block] ? 0.5 : 0 }));
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.28, it.block === BED ? 0.16 : 0.28, 0.28), mats6); c.rotation.set(0.2, 0.7, 0); held.add(c);
+  } else if (it.door) {
+    const g = new THREE.Group();
+    for (const [t, y] of [[T.DOOR_UP, 0.09], [T.DOOR_LOW, -0.09]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.03), new THREE.MeshLambertMaterial({ map: texOf(t), alphaTest: 0.5 })); m.position.y = y; g.add(m); }
+    g.rotation.set(0.1, 0.5, 0); held.add(g);
+  } else if (it.stairs) {
+    const mat = new THREE.MeshLambertMaterial({ map: texOf(tileFor(stairBase(it.stairs), 5)) }), g = new THREE.Group();
+    const lo = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.28), mat); lo.position.y = -0.07;
+    const hi = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.28), mat); hi.position.set(0.07, 0.07, 0);
+    g.add(lo, hi); g.rotation.set(0.2, 0.7, 0); held.add(g);
+  } else if (it.tool === "pick") {
+    const g = new THREE.Group(), handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.05), new THREE.MeshLambertMaterial({ color: 0x7a5530 }));
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.07), new THREE.MeshLambertMaterial({ color: it.color })); head.position.y = 0.24;
+    g.add(handle, head); g.rotation.set(-0.3, 0, -0.35); held.add(g);
+  } else if (it.tool === "sword") { // a katana: long, gently curved blade, round tsuba guard, wrapped handle
+    const g = new THREE.Group(), bladeMat = new THREE.MeshLambertMaterial({ color: it.color, emissive: it.key === "sword_sakura" ? 0x662244 : it.key === "sword_crystal" ? 0x301050 : 0 });
+    let bx = 0, by = 0.035; // build the curved blade from short pieces, each tilted a little more
+    for (let i = 0; i < 7; i++) { const a = i * 0.04, ux = -Math.sin(a), uy = Math.cos(a);
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.1, 0.016), bladeMat); seg.position.set(bx + ux * 0.05, by + uy * 0.05, 0); seg.rotation.z = a; g.add(seg);
+      if (!it.wood) { const edge = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.1, 0.018), new THREE.MeshBasicMaterial({ color: 0xffffff })); edge.position.x = 0.022; seg.add(edge); }
+      bx += ux * 0.098; by += uy * 0.098; }
+    const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.025, 12), new THREE.MeshLambertMaterial({ color: it.wood ? 0x8a6040 : it.key === "sword_sakura" ? 0xffd34a : 0x2a2a30 })); tsuba.position.y = 0.02; g.add(tsuba);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.05), new THREE.MeshLambertMaterial({ color: it.wood ? 0xa07a50 : it.key === "sword_sakura" ? 0xd04a8a : 0x1d2240 })); grip.position.y = -0.11; g.add(grip);
+    if (!it.wood) for (let i = 0; i < 4; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.018, 0.056), new THREE.MeshLambertMaterial({ color: 0xeeeeee })); w.position.y = -0.02 - i * 0.06; w.rotation.y = 0.785; g.add(w); }
+    g.rotation.set(-0.3, 0, -0.35); held.add(g);
+  } else if (it.tool === "shuriken") {
+    const m = shurikenMesh(0.17); m.rotation.set(-0.35, 0.45, 0.3); m.position.set(-0.05, 0.05, 0); held.add(m);
+  } else { // a yumi: a tall Japanese bow, held below the middle
+    const wood = new THREE.MeshLambertMaterial({ color: it.color, emissive: it.glow ? 0x332200 : 0 }), g = new THREE.Group();
+    for (let i = -6; i <= 8; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.075, 0.035), wood); s.position.set(-Math.cos(i / 8 * 1.2) * 0.12, i * 0.068, 0); s.rotation.z = i * 0.09; g.add(s); }
+    const wrap = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.1, 0.045), new THREE.MeshLambertMaterial({ color: 0xb02a2a })); wrap.position.set(-0.12, -0.02, 0); g.add(wrap);
+    const str = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.96, 0.008), new THREE.MeshBasicMaterial({ color: 0xeeeeee })); str.position.set(-0.035, 0.07, 0); g.add(str);
+    g.position.y = -0.02; g.rotation.set(0, 0.3, 0.2); held.add(g);
+  }
+}
+
+// ---------- HUD ----------
+const iconCache = {};
+const hex = c => "#" + c.toString(16).padStart(6, "0");
+function swordCanvas(it) { // a katana: curved blade, round guard, wrapped handle
+  const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.lineCap = "round";
+  x.lineWidth = 4; x.strokeStyle = hex(it.color); x.beginPath(); x.moveTo(12, 20); x.quadraticCurveTo(24, 14, 30, 2); x.stroke();
+  if (!it.wood) { x.lineWidth = 1; x.strokeStyle = "#fff"; x.beginPath(); x.moveTo(13, 21); x.quadraticCurveTo(25, 16, 30, 3); x.stroke(); }
+  x.fillStyle = it.wood ? "#7a5530" : it.key === "sword_sakura" ? "#ffd34a" : "#33333a"; x.beginPath(); x.arc(11, 21, 3.6, 0, Math.PI * 2); x.fill();
+  x.lineWidth = 4; x.strokeStyle = it.wood ? "#a07a50" : it.key === "sword_sakura" ? "#d04a8a" : "#1d2240"; x.beginPath(); x.moveTo(9, 23); x.lineTo(3, 29); x.stroke();
+  if (!it.wood) { x.fillStyle = "#eee"; for (const t of [0.25, 0.55, 0.85]) x.fillRect(9 - 6 * t - 1, 23 + 6 * t - 1, 2, 2); }
+  return c;
+}
+function bowCanvas(it) { // a yumi: tall, with the grip below the middle
+  const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.lineCap = "round";
+  x.lineWidth = 3; x.strokeStyle = hex(it.color); x.beginPath(); x.moveTo(5, 1); x.quadraticCurveTo(26, 12, 7, 31); x.stroke();
+  x.lineWidth = 1; x.strokeStyle = "#eee"; x.beginPath(); x.moveTo(5, 1); x.lineTo(7, 31); x.stroke();
+  x.lineWidth = 4; x.strokeStyle = "#b02a2a"; x.beginPath(); x.moveTo(15, 19); x.lineTo(14, 22); x.stroke();
+  if (it.glow) { x.fillStyle = "#ffe066"; x.font = "11px sans-serif"; x.fillText("⚡", 18, 30); }
+  return c;
+}
+function starCanvas() {
+  const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.translate(16, 16); x.rotate(0.3);
+  x.fillStyle = "#b8c0cc"; x.strokeStyle = "#3a3f48"; x.lineWidth = 1.5; x.beginPath();
+  for (let i = 0; i < 8; i++) { const r = i % 2 ? 4 : 14, a = i * Math.PI / 4; x[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = "#2a2e36"; x.beginPath(); x.arc(0, 0, 2.5, 0, Math.PI * 2); x.fill();
+  return c;
+}
+function iconHTML(key) {
+  const it = ITEMS[key];
+  if (it.icon) return it.glow ? `<b class="glow">${it.icon}</b>` : it.icon;
+  if (!iconCache[key]) {
+    let c;
+    if (it.tool === "sword") c = swordCanvas(it);
+    else if (it.tool === "bow") c = bowCanvas(it);
+    else if (it.tool === "shuriken") c = starCanvas();
+    else if (it.tool === "pick") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d");
+      x.lineWidth = 4; x.strokeStyle = "#7a5530"; x.beginPath(); x.moveTo(6, 27); x.lineTo(22, 11); x.stroke();
+      x.lineWidth = 5; x.strokeStyle = "#" + it.color.toString(16).padStart(6, "0"); x.beginPath(); x.moveTo(10, 6); x.quadraticCurveTo(24, 6, 27, 20); x.stroke(); }
+    else if (it.block) c = tileCanvas[tileFor(it.block, it.block === BED ? 3 : 5)];
+    else {
+      c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
+      if (it.door) { x.drawImage(tileCanvas[T.DOOR_UP], 8, 0); x.drawImage(tileCanvas[T.DOOR_LOW], 8, 16); }
+      else { x.drawImage(tileCanvas[tileFor(stairBase(it.stairs), 5)], 0, 0, 32, 32); x.clearRect(0, 0, 16, 16); }
+    }
+    iconCache[key] = c.toDataURL();
+  }
+  return `<img src="${iconCache[key]}">`;
+}
+const esc = s => String(s).replace(/"/g, "&quot;");
+const ammoHTML = key => ITEMS[key].ammo ? `<i class="cnt">${mats[ITEMS[key].ammo]}</i>` : "";
+const slotHTML = (key, i, extra) => `<div class="slot${i === sel ? " sel" : ""}${extra || ""}" data-i="${i}" data-name="${esc(ITEMS[key].name)}"><span>${i + 1}</span>${iconHTML(key)}${ammoHTML(key)}</div>`;
+function buildHotbar() { $("hotbar").innerHTML = HOTBAR.map((k, i) => slotHTML(k, i)).join(""); }
+function selectSlot(i) { sel = (i + HOTBAR.length) % HOTBAR.length; buildHotbar(); buildHeld(); if (menu === "inv") renderInv(); }
+const matsHTML = () => Object.keys(MAT).map(m => `<span title="${MAT[m].name}">${MAT[m].icon} ${mats[m]}</span>`).join("");
+function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+let hudCache = "";
+function updateHud(night) {
+  $("hearts").innerHTML = Array.from({ length: maxHp() / 2 }, (_, i) => { const v = player.hp - i * 2; return `<span style="color:${v >= 1.5 ? "#ff3b4a" : v >= 0.5 ? "#ff9aa2" : "#3a3a3a"}">♥</span>`; }).join("");
+  const toNight = tod < NIGHT_START ? (NIGHT_START - tod) * DAY_LEN : (1 - tod + NIGHT_START) * DAY_LEN;
+  $("clock").textContent = night ? `🌙 Night ${dayNum} · sunrise in ${fmt((tod < NIGHT_END ? NIGHT_END - tod : 1 - tod + NIGHT_END) * DAY_LEN)}` : `☀️ Day ${dayNum} · night in ${fmt(toNight)}`;
+  $("kills").textContent = `🧟 ${kills}   ·   zombies near: ${zombies.length}`;
+  const mh = matsHTML(); if ($("mats").innerHTML !== mh) $("mats").innerHTML = mh;
+  if (quest) {
+    const qt = questText(quest);
+    const html = quest.done ? `<b>✅ Quest done!</b><div>You won ${prizeText(quest.prize)}. A new quest comes at sunrise.</div>`
+      : `<b>${qt.title}</b><div>${qt.desc}</div>${qt.prog ? `<div class="prog">${qt.prog}</div>` : ""}<div class="prize">🎁 Prize: ${prizeText(quest.prize)}</div>`;
+    if (html !== hudCache) { $("quest").innerHTML = html; hudCache = html; }
+  }
+}
+
+// ---------- Inventory (E), chests and the forge ----------
+let menu = null, chestKey = null, dragSrc = null;
+function renderInv() {
+  $("invMats").innerHTML = matsHTML();
+  $("invGrid").innerHTML = INV_ORDER.map(k => { const ok = have(k), it = ITEMS[k];
+    const tip = ok ? it.name : `${it.name}: ${it.need === "forge" ? "make it at the forge" : it.need === "tomb" ? "find it in the mummy's tomb" : "win it in a daily quest"}`;
+    return `<div class="slot pick${ok ? "" : " locked"}" ${ok ? 'draggable="true"' : ""} data-k="${k}" data-name="${esc(tip)}">${iconHTML(k)}</div>`; }).join("");
+  $("invGear").innerHTML = GEAR_ORDER.map(k => { const ok = have(k), it = ITEMS[k];
+    return `<div class="slot ${ok ? "owned" : "locked"}" data-gear="1" data-name="${esc(it.name + ": " + it.desc + (ok ? " (you have it!)" : it.need === "forge" ? " (make it at the forge)" : it.need === "tomb" ? " (find it in the mummy's tomb)" : " (win it in a daily quest)"))}">${iconHTML(k)}</div>`; }).join("");
+  $("invFossils").innerHTML = FOSSILS.map((f, i) => { const n = fossils[f.key];
+    return `<div class="slot ${n ? "owned" : "locked"}" data-gear="1" data-name="${esc(n ? `${f.name}: you found ${n}` : LOOSE_FOSSILS.includes(i) ? "??? Not found yet: rare, deep in the stone and the mountain" : "??? Not found yet: only found with a fossil map quest")}"><img src="${tileCanvas[T.FOSSIL0 + i].toDataURL()}"></div>`; }).join("");
+  $("invBar").innerHTML = HOTBAR.map((k, i) => slotHTML(k, i, " pick").replace('class="slot', 'draggable="true" class="slot')).join("");
+  $("chestPart").classList.toggle("hidden", !chestKey);
+  if (chestKey) { const box = chests[chestKey] || (chests[chestKey] = Array(9).fill(null));
+    $("chestBox").innerHTML = box.map((k, c) => `<div class="slot pick" data-c="${c}" ${k ? 'draggable="true"' : ""} data-name="${esc(k ? ITEMS[k].name : "empty")}">${k ? iconHTML(k) : ""}</div>`).join(""); }
+}
+function renderForge() {
+  $("forgeMats").innerHTML = matsHTML();
+  $("forgeList").innerHTML = RECIPES.map(([k, cost, batch], idx) => { const it = ITEMS[k], owned = unlocked.has(k) && !batch, can = !owned && Object.keys(cost).every(m => mats[m] >= cost[m]);
+    const costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
+    return `<div class="slot">${iconHTML(k)}</div><div><b>${it.name}</b><br><small>${it.desc || ""}</small></div><div class="cost">${costH}</div>
+      <button class="btn" style="font-size:15px;padding:8px 14px" data-r="${idx}" ${can ? "" : "disabled"}>${owned ? "✔ Have it" : batch ? `Make ${batch}` : "Make"}</button>`; }).join("");
+}
+$("forgeList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-r]"); if (!b || b.disabled) return;
+  const [k, cost, batch] = RECIPES[+b.dataset.r]; for (const m in cost) mats[m] -= cost[m];
+  if (batch) { const first = !unlocked.has(k); unlock(k); mats[ITEMS[k].ammo] += batch; saveDirty = true; SFX.ding(); renderForge(); buildHotbar();
+    toast(first ? `🔨 You made ${batch} ${ITEMS[k].name}! Put them in your hotbar from the inventory.` : `🔨 +${batch} shuriken (you have ${mats[ITEMS[k].ammo]})`); return; }
+  unlock(k); SFX.fanfare(); renderForge(); toast(`🔨 You made: ${ITEMS[k].name}!`);
+});
+function openMenu(which, ck) {
+  menu = which; chestKey = ck || null; for (const k in keys) keys[k] = false;
+  if (mapOpen) toggleMap();
+  if (which === "inv") { renderInv(); $("invName").textContent = ""; } else if (which === "forge") renderForge();
+  if (padPlay) { leaveGame(); show(which); } else document.exitPointerLock && document.exitPointerLock();
+}
+function closeMenu() { menu = null; chestKey = null; resume(); }
+const putInHotbar = (i, k) => { HOTBAR[i] = k; sel = i; saveDirty = true; buildHotbar(); buildHeld(); };
+$("inv").addEventListener("click", e => {
+  const s = e.target.closest(".slot"); if (!s) return;
+  if (s.dataset.k && !s.classList.contains("locked")) putInHotbar(sel, s.dataset.k);
+  else if (s.dataset.i != null) { sel = +s.dataset.i; buildHotbar(); buildHeld(); }
+  else if (s.dataset.c != null) { const box = chests[chestKey], c = +s.dataset.c, k = box[c]; // swap with the selected hotbar slot
+    box[c] = HOTBAR[sel]; if (k) putInHotbar(sel, k); saveDirty = true; }
+  renderInv();
+});
+$("inv").addEventListener("contextmenu", e => { const s = e.target.closest(".slot"); if (s && s.dataset.c != null) { chests[chestKey][+s.dataset.c] = null; saveDirty = true; renderInv(); } });
+$("inv").addEventListener("mouseover", e => { const s = e.target.closest(".slot"); $("invName").textContent = s ? s.dataset.name : ""; });
+// drag and drop: from the item grid, the hotbar or a chest, onto the hotbar or a chest
+$("inv").addEventListener("dragstart", e => { const s = e.target.closest(".slot"); if (!s || s.classList.contains("locked") || s.dataset.gear) { e.preventDefault(); return; }
+  dragSrc = { k: s.dataset.k, i: s.dataset.i, c: s.dataset.c }; e.dataTransfer.setData("text/plain", "item"); e.dataTransfer.effectAllowed = "copyMove"; });
+$("inv").addEventListener("dragover", e => { const s = e.target.closest(".slot"); if (s && (s.dataset.i != null || s.dataset.c != null)) e.preventDefault(); });
+$("inv").addEventListener("drop", e => {
+  e.preventDefault(); const s = e.target.closest(".slot"), src = dragSrc; dragSrc = null; if (!s || !src) return;
+  const box = chestKey ? chests[chestKey] : null;
+  const srcKey = src.k || (src.i != null ? HOTBAR[+src.i] : box && box[+src.c]); if (!srcKey) return;
+  if (s.dataset.i != null) { const ti = +s.dataset.i;
+    if (src.i != null) { const t = HOTBAR[ti]; HOTBAR[ti] = HOTBAR[+src.i]; HOTBAR[+src.i] = t; }
+    else if (src.c != null) { box[+src.c] = HOTBAR[ti]; HOTBAR[ti] = srcKey; }
+    else HOTBAR[ti] = srcKey;
+    sel = ti; buildHotbar(); buildHeld();
+  } else if (s.dataset.c != null && box) { const tc = +s.dataset.c;
+    if (src.c != null) { const t = box[tc]; box[tc] = box[+src.c]; box[+src.c] = t; }
+    else if (src.i != null && box[tc]) { const t = box[tc]; box[tc] = HOTBAR[+src.i]; HOTBAR[+src.i] = t; buildHotbar(); buildHeld(); }
+    else box[tc] = srcKey;
+  }
+  saveDirty = true; renderInv();
+});
+$("invDone").onclick = closeMenu; $("forgeDone").onclick = closeMenu; $("helpDone").onclick = closeMenu;
+$("helpKeys").innerHTML = $("controls").innerHTML;
+$("showHelp").onclick = () => { menu = "help"; show("help"); };
+
+// ---------- Input ----------
+const keys = {};
+let lastW = 0, sprinting = false;
+addEventListener("keydown", e => {
+  if (e.code === "KeyE" && !e.repeat && menu !== "help") { if (menu) closeMenu(); else if (playing) openMenu("inv"); return; }
+  if (e.code === "KeyH" && !e.repeat) { if (menu === "help") closeMenu(); else if (playing) openMenu("help"); else if (!menu && !player.dead && !$("pause").classList.contains("hidden")) { menu = "help"; show("help"); } return; }
+  if (e.code === "Escape" && menu) { menu = null; chestKey = null; showPause(); return; }
+  if (e.code === "Escape" && padPlay) { pauseGame(); return; }
+  if (menu) { if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code[5] - 1); return; }
+  keys[e.code] = true;
+  if (e.code === "KeyW" && !e.repeat) { const now = performance.now(); if (now - lastW < 300) sprinting = true; lastW = now; } // double-tap W to run
+  if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code[5] - 1);
+  if (e.code === "KeyM" && !e.repeat && playing) toggleMap();
+  if (e.code === "KeyF" && !e.repeat && playing) eatFish();
+  if (e.code === "KeyN") muted = !muted;
+  if (e.code === "Space" || e.code.startsWith("Shift") || e.code.startsWith("Arrow")) e.preventDefault(); });
+addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "KeyW") sprinting = false; });
+addEventListener("wheel", e => { if (playing) selectSlot(sel + Math.sign(e.deltaY)); }, { passive: true });
+addEventListener("mousemove", e => { if (document.pointerLockElement !== renderer.domElement) return;
+  yaw -= e.movementX * 0.0024; pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * 0.0024)); });
+renderer.domElement.addEventListener("mousedown", e => { if (document.pointerLockElement !== renderer.domElement) return; if (e.button === 0) { lmb = true; primary(); } if (e.button === 2) secondary(); });
+addEventListener("mouseup", e => { if (e.button === 0) { lmb = false; mining = null; } });
+addEventListener("contextmenu", e => e.preventDefault());
+function show(id) { for (const s of ["title", "pause", "dead", "inv", "forge", "help"]) $(s).classList.toggle("hidden", s !== id); $("hud").classList.toggle("hidden", id === "title"); }
+function lock() { audio(); renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock(); }
+function showPause() { $("pauseInfo").textContent = `Day ${dayNum} · zombies defeated: ${kills}`; show("pause"); }
+document.addEventListener("pointerlockchange", () => {
+  if (document.pointerLockElement === renderer.domElement) { padPlay = false; playing = true; menu = null; chestKey = null; show(null); }
+  else { playing = false; sprinting = false; lmb = false; mining = null; if (menu) show(menu); else if (!player.dead) showPause(); save(); }
+});
+document.addEventListener("pointerlockerror", () => { if (!playing && !player.dead && !menu) showPause(); });
+$("play").onclick = resume; $("resume").onclick = resume;
+$("respawn").onclick = () => { respawn(); resume(); };
+$("newworld").onclick = () => { if (!confirm("Start a new world? Your buildings will be lost (you keep your items).")) return; newWorld(); lock(); };
+if (matchMedia("(pointer: coarse)").matches) $("note").textContent = "SakuraWorld needs a keyboard and mouse: play it on a laptop or computer.";
+
+// ---------- Save / load (in this browser) ----------
+function save() {
+  try { let s = ""; for (let i = 0; i < world.length; i += 0x8000) s += String.fromCharCode.apply(null, world.subarray(i, i + 0x8000));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ w: btoa(s), tod, dayNum, kills, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
+      mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1 })); saveDirty = false; } catch (_) {}
+}
+function load() {
+  try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!o) return false; const s = atob(o.w);
+    if (s.length === world.length) for (let i = 0; i < s.length; i++) world[i] = s.charCodeAt(i);
+    else if (s.length === OLD.W * OLD.H * OLD.D) { growOldWorld(s); grown = true; }
+    else return false;
+    tod = o.tod; dayNum = o.dayNum; kills = o.kills; player.pos.set(...o.p); yaw = o.yaw; pitch = o.pitch;
+    if (Array.isArray(o.hb) && o.hb.length === HOTBAR.length && o.hb.every(k => ITEMS[k])) HOTBAR.splice(0, HOTBAR.length, ...o.hb);
+    Object.assign(mats, o.mats || {}); for (const k of o.unl || []) if (ITEMS[k]) unlocked.add(k);
+    quest = o.quest || null; chests = o.chests || {}; player.spawn = o.spawn || null; regrow = o.regrow || [];
+    if (!o.shell && !grown) { addGraniteShell(); saveDirty = true; } // worlds saved before granite existed
+    Object.assign(fossils, o.fossils || {}); fossilBonus = !!o.fossilBonus;
+    if (!o.fossilsAdded && !grown) { addFossils(); saveDirty = true; }
+    if (!o.fossilsV2) { thinFossils(); saveDirty = true; }
+    if (o.tomb) tomb = o.tomb; else if (!tomb) { addTomb(); saveDirty = true; setTimeout(() => toast("👑 Rumours say a mummy's tomb is hidden deep inside the mountain…", true), 12000); }
+    if (!o.hb || !o.hb.some(k => ITEMS[k] && ITEMS[k].tool === "pick")) setTimeout(() => toast("⛏️ New: a pickaxe! Find it in your inventory (E). Hold left click to mine."), 6500);
+    return true; } catch (_) { return false; }
+}
+let grown = false;
+function growOldWorld(s) { // keep every block of the old world, add new land (and the mountain) on its east side
+  const oi = (x, y, z) => x + z * OLD.W + y * OLD.W * OLD.D, edge = [];
+  for (let z = 0; z < OLD.D; z++) { let y = OLD.H - 1; for (; y > 0; y--) { const b = s.charCodeAt(oi(OLD.W - 1, y, z)); if (b && b !== WATER && !LEAFY[b] && !isLog(b)) break; } edge.push(y); }
+  genWorld(Math.floor(Math.random() * 1e9), edge);
+  for (let y = 0; y < H; y++) for (let z = 0; z < OLD.D; z++) for (let x = 0; x < OLD.W; x++) world[I(x, y, z)] = y < OLD.H ? s.charCodeAt(oi(x, y, z)) : AIR;
+  saveDirty = true;
+}
+function newWorld() {
+  for (const zb of [...zombies]) removeZombie(zb);
+  for (const f of [...fishes]) removeFish(f);
+  clearQuest(); quest = null; chests = {}; player.spawn = null; regrow = [];
+  genWorld(Math.floor(Math.random() * 1e9)); tod = 0.08; dayNum = 1; kills = 0; respawn(); buildAll(); newQuest(); save();
+}
+
+// ---------- Main loop ----------
+let spawnT = 0, fishT = 0, last = performance.now(), saveT = 0, clock = 0, gloom = 1;
+// ---------- Game controller (Switch Pro Controller, Xbox, 8BitDo... any "standard" pad) ----------
+// Buttons by position: bottom = jump, right = use, left = map, top = inventory. Keyboard and mouse keep working alongside.
+let padPlay = false, lastInput = "mouse", padPrev = [], padHover = null;
+const pad = { jump: false, sneak: false, mx: 0, mz: 0 }, cursor = { x: innerWidth / 2, y: innerHeight / 2 };
+addEventListener("mousedown", () => { lastInput = "mouse"; }, true);
+addEventListener("keydown", () => { lastInput = "mouse"; }, true);
+addEventListener("gamepadconnected", () => toast("🎮 Controller connected! Press + to play.", true));
+function resume() { if (lastInput === "pad") padStart(); else lock(); }
+function padStart() { audio(); if (player.dead) return; padPlay = true; playing = true; menu = null; chestKey = null; show(null); }
+function leaveGame() { padPlay = false; playing = false; sprinting = false; lmb = false; mining = null; save(); }
+function pauseGame() { if (padPlay) { leaveGame(); showPause(); } else document.exitPointerLock && document.exitPointerLock(); }
+const deadZone = v => { const a = Math.abs(v); return a < 0.18 ? 0 : Math.sign(v) * (a - 0.18) / 0.82; };
+function visibleScreen() { return ["dead", "inv", "forge", "help", "pause", "title"].find(id => !$(id).classList.contains("hidden")); }
+function pollPad(dt) {
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
+  if (!gp) { pad.jump = false; pad.mx = pad.mz = 0; $("padCursor").style.display = "none"; return; }
+  const now = gp.buttons.map(b => !!(b && b.pressed)), wasPrev = padPrev, down = i => now[i] && !wasPrev[i], up = i => !now[i] && wasPrev[i];
+  const ax = [0, 1, 2, 3].map(i => deadZone(gp.axes[i] || 0));
+  if (now.some(Boolean) || ax.some(v => v)) lastInput = "pad";
+  padPrev = now;
+  if (playing) {
+    $("padCursor").style.display = "none";
+    pad.mx = ax[0]; pad.mz = -ax[1]; pad.jump = now[0];
+    yaw -= ax[2] * Math.abs(ax[2]) * 3.2 * dt; pitch = Math.max(-1.55, Math.min(1.55, pitch - ax[3] * Math.abs(ax[3]) * 2.3 * dt));
+    if (down(10)) sprinting = true;              // press the left stick: run
+    if (down(11)) pad.sneak = !pad.sneak;        // press the right stick: crouch on / off
+    if (down(7)) { lmb = true; primary(); }      // ZR: hit / shoot / hold to break
+    if (up(7)) { lmb = false; mining = null; }
+    if (down(6) || down(1)) secondary();         // ZL or A: place / use
+    if (down(4) || down(14)) selectSlot(sel - 1); // L / R and the d-pad: choose
+    if (down(5) || down(15)) selectSlot(sel + 1);
+    if (down(3)) openMenu("inv");                // X: inventory
+    if (down(2) || down(12)) toggleMap();        // Y or d-pad up: map
+    if (down(13)) eatFish();                     // d-pad down: eat a fish
+    if (down(8)) openMenu("help");               // -: controls
+    if (down(9)) pauseGame();                    // +: pause
+    return;
+  }
+  pad.jump = false; pad.mx = pad.mz = 0; if (wasPrev[7]) { lmb = false; mining = null; }
+  // on a screen: the left stick moves a pointer, A clicks
+  const scr = visibleScreen(); if (!scr) return;
+  const c = $("padCursor"); c.style.display = lastInput === "pad" ? "block" : "none";
+  cursor.x = Math.max(0, Math.min(innerWidth - 1, cursor.x + ax[0] * 900 * dt)); cursor.y = Math.max(0, Math.min(innerHeight - 1, cursor.y + ax[1] * 900 * dt));
+  c.style.left = cursor.x + "px"; c.style.top = cursor.y + "px";
+  $(scr).scrollTop += ax[3] * 700 * dt;
+  const el = document.elementFromPoint(cursor.x, cursor.y), target = el && el.closest(".slot, button");
+  if (target !== padHover) { if (padHover) padHover.classList.remove("padHover"); padHover = target; if (target) { target.classList.add("padHover"); target.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); } }
+  if (down(1) && target && target.id !== "newworld") target.click();                                             // A: click
+  if (down(2) && target && menu === "inv") target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true })); // Y: empty a chest slot
+  if (down(4)) selectSlot(sel - 1); if (down(5)) selectSlot(sel + 1);
+  if (down(9)) { if (scr === "dead") { respawn(); padStart(); } else if (menu) closeMenu(); else padStart(); } // +: play / back to the game
+  if ((down(0) || down(3) || down(8)) && menu) closeMenu();                                                     // B, X or -: close
+}
+function step(dt) {
+  clock += dt;
+  tod += dt / DAY_LEN; if (tod >= 1) { tod -= 1; newDay(); }
+  const night = tod > NIGHT_START && tod < NIGHT_END;
+  const wet = inWater(player);
+  // arrow keys look around (handy on a laptop touchpad, which switches off while keys are held)
+  yaw -= ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 2.4 * dt;
+  pitch = Math.max(-1.55, Math.min(1.55, pitch + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 1.6 * dt));
+  // player movement
+  if (!player.dead) {
+    const cl = v => Math.max(-1, Math.min(1, v));
+    const f = cl((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + pad.mz), s = cl((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pad.mx);
+    // crouch (Shift): lower, slower, fits under 1.5-block gaps, can't walk off edges. Stand up only if there's room.
+    const wantSneak = !!(keys.ShiftLeft || keys.ShiftRight || pad.sneak);
+    if (wantSneak) { player.sneak = true; player.h = 1.5; }
+    else if (player.sneak && !boxHits(player.pos.x, player.pos.y, player.pos.z, player.hw, 1.8)) { player.sneak = false; player.h = 1.8; }
+    if (player.sneak || f <= 0) sprinting = false;
+    const spd = (player.sneak ? 1.6 : sprinting ? 7 : 4.6) * (wet ? 0.55 : 1);
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    let mx = fx * f + rx * s, mz = fz * f + rz * s; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; } // a gently tilted stick walks slowly
+    const k = Math.min(1, dt * (player.onGround || wet ? 12 : 3));
+    player.vel.x += (mx * spd - player.vel.x) * k; player.vel.z += (mz * spd - player.vel.z) * k;
+    if (wet) { // swimming: Space swims up, at the shore it climbs out
+      if (keys.Space || pad.jump) player.vel.y = player.hitWall ? 6.5 : Math.min(3.2, player.vel.y + 22 * dt);
+    } else if ((keys.Space || pad.jump) && player.onGround) player.vel.y = unlocked.has("boots_spring") ? 11.4 : 8.6;
+  }
+  player.eyeH += ((player.sneak ? 1.27 : 1.6) - player.eyeH) * Math.min(1, dt * 12);
+  if (wet) player.vel.y = Math.max(-2.5, player.vel.y - 8 * dt); else player.vel.y = Math.max(-30, player.vel.y - 28 * dt);
+  if (!wet && !player.onGround && (keys.Space || pad.jump) && player.vel.y < 0 && unlocked.has("glider") && !player.dead) player.vel.y = Math.max(player.vel.y, -2); // gliding
+  moveEntity(player, dt);
+  if (player.pos.y < -10) { player.pos.y = surfaceY(Math.floor(player.pos.x), Math.floor(player.pos.z)); player.vel.set(0, 0, 0); }
+  player.hurtT -= dt; player.regenT += dt;
+  if (!player.dead && player.hurtT <= 0 && player.hp < maxHp() && player.regenT > 3) { player.hp = Math.min(maxHp(), player.hp + 1); player.regenT = 0; }
+  // zombies
+  if (night && !player.dead) { spawnT -= dt; const max = Math.min(16, 3 + dayNum * 2);
+    if (spawnT <= 0 && zombies.filter(z => !z.mummy).length < max) { spawnT = 3.5; spawnZombie(); } }
+  updateZombies(dt, night);
+  // fish: keep the lakes lively
+  fishT -= dt; if (fishT <= 0) { fishT = 4; if (fishes.length < 16) spawnFish(); }
+  updateFish(dt);
+  updateBirds(dt, night);
+  updateTomb(dt);
+  updateQuestObjs(dt, clock);
+  // arrows
+  for (const a of [...arrows]) {
+    a.life -= dt;
+    if (!a.stuck) {
+      const prev = a.pos.clone(); a.vel.y -= (a.star ? 4 : 12) * dt; a.pos.addScaledVector(a.vel, dt);
+      if (a.star) a.m.rotateZ(dt * 30); else a.m.lookAt(a.pos.clone().add(a.vel));
+      const seg = a.pos.clone().sub(prev), len = seg.length(), dir = seg.clone().normalize();
+      const zt = targetZombie(prev, dir, len), bt = targetBird(prev, dir, len);
+      if (bt && (!zt || bt.t < zt.t)) { hitBird(bt.b); a.life = 0; }
+      else if (zt) { hurtZombie(zt.zb, a.dmg, dir); a.life = 0; }
+      else if (raycastBlock(prev, dir, len)) { a.stuck = true; a.life = a.star ? 60 : Math.min(a.life, 4); }
+    } else if (a.star && !player.dead && a.pos.distanceTo(eye()) < 2.2) { // walk up to a stuck shuriken to pick it up
+      mats.shuriken++; saveDirty = true; buildHotbar(); SFX.ding(); a.life = 0; }
+    if (a.life <= 0) { scene.remove(a.m); a.m.geometry.dispose(); arrows.splice(arrows.indexOf(a), 1); }
+  }
+  // particles
+  for (const q of [...parts]) { q.life -= dt; q.v.y -= 14 * dt; q.m.position.addScaledVector(q.v, dt); q.m.rotation.x += dt * 5;
+    if (q.life <= 0) { scene.remove(q.m); q.m.material.dispose(); parts.splice(parts.indexOf(q), 1); } }
+  cool -= dt; swingT -= dt; slashT -= dt;
+  updateMining(dt);
+  flushChunks();
+  if (mapOpen) { mapT -= dt; if (mapT <= 0) { mapT = 0.25; drawMap(); } }
+  saveT += dt; if (saveT > 5 && saveDirty) { saveT = 0; save(); }
+  return night;
+}
+function renderFrame(night) {
+  camera.position.set(player.pos.x, player.pos.y + player.eyeH, player.pos.z); camera.rotation.set(pitch, yaw, 0);
+  held.rotation.x = swingT > 0 ? -Math.sin((swingT / 0.25) * Math.PI) * 1.1 : 0;
+  if (!slashMesh.parent) camera.add(slashMesh);
+  slashMat.opacity = Math.max(0, slashT / 0.2) * 0.75; slashMesh.visible = slashT > 0; slashMesh.rotation.z = -0.9 + (0.2 - Math.max(0, slashT)) * 7;
+  // sky + light
+  const SUNSET = 0.62; // the sun rises at tod 0 and sets just before night starts
+  const ang = tod < SUNSET ? Math.PI * tod / SUNSET : Math.PI + Math.PI * (tod - SUNSET) / (1 - SUNSET);
+  const sdir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0.35).normalize();
+  const elev = sdir.y, dayAmt = Math.max(0, Math.min(1, (elev + 0.08) / 0.3)), duskAmt = Math.max(0, 1 - Math.abs(elev) / 0.22) * 0.85;
+  skyCol.copy(skyNight).lerp(skyDay, dayAmt).lerp(skyDusk, duskAmt * (1 - Math.abs(dayAmt - 0.5) * 0.6) * 0.6);
+  // in a cave (solid rock above your head) it gets dark
+  const hx = Math.floor(camera.position.x), hz = Math.floor(camera.position.z); let cover = 0;
+  for (let y = Math.floor(camera.position.y) + 1; y < H && cover < 3; y++) { const b = get(hx, y, hz); if (b && !TRANSP[b] && !SHAPE[b]) cover++; }
+  gloom += ((cover >= 3 ? 0.28 : 1) - gloom) * 0.05;
+  const under = get(Math.floor(camera.position.x), Math.floor(camera.position.y), Math.floor(camera.position.z)) === WATER;
+  if (under) { const wc = waterCol.clone().multiplyScalar(0.3 + 0.7 * dayAmt); scene.background = wc; scene.fog.color.copy(wc); scene.fog.near = 0.5; scene.fog.far = 14; }
+  else if (gloom < 0.9) { const gc = skyCol.clone().multiplyScalar(gloom * 0.4); scene.background = skyCol; scene.fog.color.copy(gc); scene.fog.near = 6; scene.fog.far = 30 + 55 * gloom; }
+  else { scene.background = skyCol; scene.fog.color.copy(skyCol); scene.fog.near = 30; scene.fog.far = 85; }
+  $("wateroverlay").style.opacity = under ? 1 : 0;
+  sun.intensity = 2.2 * dayAmt * gloom; hemi.intensity = (0.28 + 1.02 * dayAmt) * Math.max(gloom, 0.5 * (1 - dayAmt) + 0.28);
+  hemi.color.setRGB(0.55 + 0.45 * dayAmt, 0.62 + 0.38 * dayAmt, 0.85 + 0.15 * dayAmt);
+  sun.position.copy(camera.position).addScaledVector(sdir, 50); sun.target.position.copy(camera.position);
+  sunMesh.position.copy(camera.position).addScaledVector(sdir, 120); sunMesh.lookAt(camera.position);
+  moonMesh.position.copy(camera.position).addScaledVector(sdir, -120); moonMesh.lookAt(camera.position);
+  stars.position.copy(camera.position); stars.material.opacity = Math.max(0, 1 - dayAmt * 1.6);
+  updatePetals(1 / 60, performance.now() / 1000);
+  crackMesh.visible = !!mining; $("minebar").classList.toggle("hidden", !mining);
+  if (mining) { crackMesh.position.set(mining.x + 0.5, mining.y + 0.5, mining.z + 0.5); crackMesh.material.map = crackTex[Math.min(3, Math.floor(mining.p * 4))]; $("minebar").firstChild.style.width = Math.min(100, mining.p * 100) + "%"; }
+  renderer.render(scene, camera);
+  updateHud(night);
+}
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  let night = tod > NIGHT_START && tod < NIGHT_END;
+  pollPad(dt);
+  if (playing) { const n = Math.ceil(dt / 0.02); for (let i = 0; i < n; i++) night = step(dt / n); }
+  renderFrame(night);
+  requestAnimationFrame(frame);
+}
+
+// ---------- Start ----------
+if (!load()) { genWorld(Math.floor(Math.random() * 1e9)); respawn(); }
+buildAll(); buildHotbar(); buildHeld();
+for (let i = 0; i < 12; i++) spawnFish();
+if (!quest || quest.day < dayNum) newQuest(); else spawnQuestObjs();
+if (grown) setTimeout(() => toast("🏔️ Your world grew! Look east: a big mountain with caves to explore.", true), 800);
+requestAnimationFrame(frame);
+window.__sw = { step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
+  get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
+  completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
+</script>
+</body>
+</html>

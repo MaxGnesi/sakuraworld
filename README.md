@@ -1,0 +1,50 @@
+# 🌸 SakuraWorld
+
+A block-building adventure in a world of cherry blossoms. Build by day, survive the night, and every morning brings a new quest with a prize.
+
+![The Sakura-maru katana](screenshots/pic_slash.png)
+
+## How to start
+
+Open `index.html` in Chrome or Firefox. Click **Play**, or press **+** on a controller. The game saves by itself in your browser.
+
+## Controls
+
+| | Keyboard and mouse | Controller (Switch Pro, Xbox, 8BitDo) |
+|---|---|---|
+| Walk / run | `W A S D`, double-tap `W` to run | Left stick, press it in to run |
+| Look around | Mouse or arrow keys | Right stick |
+| Jump / swim up | `Space` | B |
+| Crouch (you can't fall off edges) | `Shift` | Press the right stick in |
+| Hit, shoot, throw, hold to break | Left click | ZR |
+| Place a block, use doors, chests, bed, forge | Right click | ZL or A |
+| Choose an item | `1`–`9` or the mouse wheel | L / R |
+| Inventory | `E` | X |
+| Treasure map | `M` | Y |
+| Eat a fish (heals you) | `F` | D-pad down |
+| Pause and controls | `H` or `Esc` | + (controls: −) |
+
+## What to do
+
+- **Daily quest:** every morning there's a new quest, shown at the top of the screen. It might be a treasure hunt, a tower to build, fish to catch or a fossil to dig up. Win it and you get a prize. If you don't finish, nothing bad happens.
+- **Treasure map:** on hunt days, press `M` (or Y) to see a pirate map with a red circle. The treasure is somewhere inside the circle.
+- **Night:** a day lasts 20 minutes and a night 10. Zombies come out at night. Sleep in a bed to skip the night; the bed also becomes your home spawn point.
+- **Forge:** put a forge down and right-click it. It turns coal, iron, gold, diamonds, crystals and feathers into katanas, shuriken, samurai armour, pickaxes and more.
+- **Mining:** hold the button to break blocks. Pickaxes are faster. The mountain's granite needs an iron pickaxe, and it grows back overnight.
+- **Weapons:**
+  - Bokken (wooden) → Tetsu (iron) → Kin (gold) → Kongō (diamond) → Suishō (crystal) katana.
+  - The legendary **Sakura-maru** only comes from quests.
+  - **Yumi** bows shoot arrows.
+  - **Shuriken:** 1 iron makes 8, and you can pick them up again where they land.
+- **Fossils:** six animals are hidden deep in the stone. Some only turn up on fossil map days, and bone dust means you're very close. Collect all six for a museum prize.
+- **The mountain:** caves, birds, snow on top, and somewhere inside a **labyrinth with a mummy's tomb**. Defeat the Pharaoh to win his crown, which gives 5 extra hearts.
+
+## Pictures
+
+| | |
+|---|---|
+| ![Pharaoh's chamber](screenshots/pic_chamber.png) | ![Fossils](screenshots/pic_fossils.png) |
+| ![Labyrinth](screenshots/pic_maze.png) | ![Forge](screenshots/pic_forge.png) |
+
+---
+Made with [three.js](https://threejs.org) (MIT licence).
