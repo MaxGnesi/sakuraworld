@@ -10,7 +10,7 @@ A block-building adventure in a world of cherry blossoms. Build by day, survive 
 
 Or download the files and open `index.html` in Chrome or Firefox. Click **Play**, or press **+** on a controller. The game saves by itself in your browser.
 
-**Moving your world:** each website keeps its own save. To take a world somewhere else, pause the game, click **💾 Save world to a file**, then open the game in the other place and click **📂 Load world from a file**.
+**Moving your world:** each website keeps its own save. To take your worlds somewhere else, pause the game, click **💾 Save world to a file** (it saves all your worlds at once), then open the game in the other place and click **📂 Load world from a file**.
 
 ## Controls
 
@@ -46,6 +46,28 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - **Horses:** wild horses roam the meadows. Right-click one to climb on. At first it throws you off, but it trusts you a little more each time until it's tamed and gets a saddle and a name. Ride with `W A S D`, double-tap `W` to gallop, `Space` to jump (horses jump a whole block). Look out for the three special horses: **Sakura** (pink mane and a flower crown), **Fuji** (lavender with a ribbon) and **Niji**, a rainbow unicorn that's the fastest and jumps highest. Some daily quests ask you to tame a horse, go for a long ride, or get a number of horses into a paddock.
 - **Paddock:** build one with **fences** and a **fence gate** from the inventory. Fences join up by themselves and are too tall to jump over, so horses (and zombies) can't get out unless you open the gate. Right-click the gate (ZL or A on a controller) to open or close it. Ride your horses in, hop off and close the gate.
 - **The mountain:** caves, birds, snow on top, and somewhere inside a **labyrinth with a mummy's tomb**. Defeat the Pharaoh to win his crown, which gives 5 extra hearts.
+
+## Worlds
+
+**🌸 Sakura World** is where you start. Near the start stands a **magic portal** with rune pillars. After **35 completed quests** in the sakura world, step on its glowing pad to travel to:
+
+**🏜️ Ancient Egypt**
+- Desert dunes, the Nile with palm trees, an oasis and a ruined temple.
+- Three **pyramids**, each with a corridor to a secret treasure chamber.
+- **Camels** to tame and ride.
+- **Mummies** walk at night.
+- New quests such as "Pyramid treasure", and the top of the great pyramid is the summit to climb.
+
+The portal home is next to where you arrive. A third portal leads to Ancient Rome, which is coming soon.
+
+Your things (katanas, tools, materials, fossils) travel with you. Each world keeps its own buildings, animals and quest count. The pause screen shows how close you are to the next portal.
+
+![Ancient Egypt](screenshots/egypt_overview.png)
+
+| | |
+|---|---|
+| ![The great pyramid](screenshots/egypt_pyramid.png) | ![The treasure chamber](screenshots/egypt_chamber.png) |
+| ![Camels](screenshots/egypt_camels.png) | ![The portal in the sakura world](screenshots/sakura_portal.png) |
 
 ## Pictures
 
