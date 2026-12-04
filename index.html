@@ -185,7 +185,7 @@ const FORGE = 32, CHEST = 33, TREASURE = 34, BED = 35, BIRCH = 36, BIRCH_LEAVES 
 const IRON_BLOCK = 41, GOLD_BLOCK = 42, DIAMOND_BLOCK = 43, RAINBOW = 44, CRYSTAL = 45, SNOW = 46, GRANITE = 47, TOMB_BRICK = 48, TOMB_GLYPH = 49, LAMP = 50;
 const FOSSIL0 = 51; // six fossil blocks: 51..56
 const isFossil = b => b >= FOSSIL0 && b < FOSSIL0 + 6;
-const SANDSTONE = 62, PALM = 63, PALM_LEAVES = 64, PORTAL = 65, PORTAL_STONE = 66; // Egypt, and the magic portals between worlds
+const SANDSTONE = 62, PALM = 63, PALM_LEAVES = 64, PORTAL = 65, PORTAL_STONE = 66, PORTAL_OFF = 67; // Egypt, and the magic portals between worlds
 let tomb = null; // the mummy's tomb: a labyrinth deep in the mountain
 const TRANSP = { [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
 const LEAFY = { [LEAVES]: 1, [BLOSSOM]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
@@ -457,13 +457,17 @@ function travel(to) {
   if (riding) dismount(); SFX.fanfare(); $("sleep").style.opacity = 1; playing = false; save();
   localStorage.setItem("sakuraworld_current", to); noSave = true; setTimeout(() => location.reload(), 1100);
 }
-let portalT = 0;
+let portalT = 0, portalsSeen = false;
 function updatePortals(dt) {
   portalT -= dt;
+  for (const p of portals) { const open = !!WORLDS[p.to] && questsDone >= p.need, want = open ? PORTAL : PORTAL_OFF, b = get(p.x, p.y, p.z);
+    if ((b === PORTAL || b === PORTAL_OFF) && b !== want) { setB(p.x, p.y, p.z, want); // locked portals sleep (grey, no sparkles) and wake up once enough quests are done
+      if (open && portalsSeen) { SFX.fanfare(); toast(`🌀 The magic portal has woken up! Step on its glowing pad to travel to ${WORLDS[p.to].icon} ${WORLDS[p.to].name}.`, true); } } }
+  portalsSeen = true;
   for (const p of portals) { const open = WORLDS[p.to] && questsDone >= p.need; // sparkles over open portals
     if (open && Math.random() < dt * 8 && Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 40) burst(p.x + 0.2 + Math.random() * 0.6, p.y + 1 + Math.random() * 3, p.z + 0.5, Math.random() < 0.5 ? 0xffd54a : 0xb060ff, 1, 0.8); }
   const px = Math.floor(player.pos.x), py = Math.floor(player.pos.y - 0.05), pz = Math.floor(player.pos.z);
-  const on = !player.dead && get(px, py, pz) === PORTAL ? portals.find(p => p.x === px && p.y === py && p.z === pz) : null;
+  const on = !player.dead && (get(px, py, pz) === PORTAL || get(px, py, pz) === PORTAL_OFF) ? portals.find(p => p.x === px && p.y === py && p.z === pz) : null;
   if (!on) { portalArmed = true; return; }
   if (!portalArmed) return; portalArmed = false;
   const dest = WORLDS[on.to];
@@ -577,7 +581,7 @@ const jit = (R, c, v) => c.map(k => Math.max(0, Math.min(255, k + (R() - 0.5) * 
 const T = { GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, LOG_SIDE: 4, LOG_TOP: 5, LEAVES: 6, PLANKS: 7, GLASS: 8, SAND: 9, BEDROCK: 10, BRICK: 11, COBBLE: 12, BLOSSOM: 13, CHERRY_SIDE: 14, CHERRY_TOP: 15, PETAL_TOP: 16, PETAL_SIDE: 17, DOOR_LOW: 18, DOOR_UP: 19,
   WATER: 20, COAL_ORE: 21, IRON_ORE: 22, GOLD_ORE: 23, DIAMOND_ORE: 24, FORGE_FRONT: 25, FORGE_SIDE: 26, FORGE_TOP: 27, CHEST_FRONT: 28, CHEST_SIDE: 29, CHEST_TOP: 30, TREASURE_FRONT: 31, TREASURE_SIDE: 32,
   BED_TOP: 33, BED_SIDE: 34, BIRCH_SIDE: 35, BIRCH_TOP: 36, BIRCH_LEAVES: 37, PINE_SIDE: 38, PINE_TOP: 39, PINE_LEAVES: 40, MAPLE: 41, IRON_BLOCK: 42, GOLD_BLOCK: 43, DIAMOND_BLOCK: 44, RAINBOW: 45, CRYSTAL: 46, SNOW_TOP: 47, SNOW_SIDE: 48, GRANITE: 49, TOMB_BRICK: 50, TOMB_GLYPH: 51, LAMP: 52, FOSSIL0: 53,
-  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65 };
+  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66 };
 const doorWood = (x, y, R) => jit(R, x % 5 === 0 ? [120, 84, 46] : [158, 116, 66], 14);
 const stoneCol = (R) => R() < 0.12 ? jit(R, [100, 100, 104], 14) : jit(R, [128, 128, 130], 18);
 const ringTop = (bark, a, b) => (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7 ? bark : jit(R, Math.floor(d) % 3 === 0 ? a : b, 12); };
@@ -645,6 +649,7 @@ paint(T.PALM_TOP, ringTop([118, 90, 54], [160, 126, 78], [192, 158, 104]), 73);
 paint(T.PALM_LEAVES, leafy([[70, 150, 50], [94, 170, 62], [56, 126, 42]], 0.24), 74);
 paint(T.PORTAL, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5), a = Math.atan2(y - 7.5, x - 7.5); return d > 7.2 ? [90, 60, 20] : Math.sin(d * 1.4 - a * 2) > 0.15 ? jit(R, [255, 214, 90], 30) : jit(R, [170, 80, 255], 40); }, 75);
 paint(T.PORTAL_STONE, (x, y, R) => ((m => (m > 3.6 && m < 5.1) || m < 1.1)(Math.abs(x - 7.5) + Math.abs(y - 7.5))) ? jit(R, [240, 190, 60], 20) : (x === 0 || y === 0 || x === 15 || y === 15) ? [40, 34, 52] : jit(R, [66, 58, 84], 12), 76);
+paint(T.PORTAL_OFF, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5), a = Math.atan2(y - 7.5, x - 7.5); return d > 7.2 ? [40, 34, 52] : Math.sin(d * 1.4 - a * 2) > 0.15 ? jit(R, [92, 84, 108], 14) : jit(R, [52, 46, 64], 12); }, 77); // a sleeping portal: grey, no glow
 const GLYPH = ["....##..", "...#..#.", "...#..#.", "....##..", ".....#..", "...#####", ".....#..", ".....#.."]; // a little ankh
 paint(T.TOMB_GLYPH, (x, y, R) => (x >= 4 && x < 12 && y >= 4 && y < 12 && GLYPH[y - 4][x - 4] === "#") ? [120, 70, 30] : (x === 2 || x === 13) && y > 1 && y < 14 ? [150, 110, 60] : jit(R, [214, 190, 132], 12), 52);
 paint(T.LAMP, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 8); return x < 2 || x > 13 || y < 2 || y > 13 ? [110, 80, 40] : d < 3 ? [255, 250, 200] : d < 5.5 ? jit(R, [255, 170, 40], 30) : [70, 46, 22]; }, 53);
@@ -673,7 +678,7 @@ function tileFor(b, f) { // faces: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z
     case FENCE: case GATE_X: case GATE_Z: case GATE_XO: case GATE_ZO: return T.PLANKS;
     case SANDSTONE: return tb ? T.SANDSTONE_TOP : T.SANDSTONE_SIDE;
     case PALM: return tb ? T.PALM_TOP : T.PALM_SIDE;
-    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE;
+    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF;
     case DIRT: return T.DIRT; case STONE: return T.STONE; case LEAVES: return T.LEAVES; case PLANKS: return T.PLANKS;
     case GLASS: return T.GLASS; case SAND: return T.SAND; case BEDROCK: return T.BEDROCK; case BRICK: return T.BRICK; case COBBLE: return T.COBBLE;
     case WATER: return T.WATER; case COAL_ORE: return T.COAL_ORE; case IRON_ORE: return T.IRON_ORE; case GOLD_ORE: return T.GOLD_ORE; case DIAMOND_ORE: return T.DIAMOND_ORE;
@@ -942,7 +947,7 @@ const BLOCK_COL = { [GRASS]: 0x6aa83a, [DIRT]: 0x86603f, [STONE]: 0x808082, [LOG
   [IRON_BLOCK]: 0xd7d7de, [GOLD_BLOCK]: 0xfacd3c, [DIAMOND_BLOCK]: 0x6ee6e4, [RAINBOW]: 0xff66cc, [CRYSTAL]: 0xc07cff, [SNOW]: 0xf0f4fa, [GRANITE]: 0x60525a, [TOMB_BRICK]: 0xd8c086, [TOMB_GLYPH]: 0xd8c086, [LAMP]: 0xffb040 };
 for (let b = DOOR_A; b <= DOOR_BO; b++) BLOCK_COL[b] = 0x9e7442;
 for (let b = FENCE; b <= GATE_ZO; b++) BLOCK_COL[b] = 0xb08850;
-Object.assign(BLOCK_COL, { [SANDSTONE]: 0xdcc58c, [PALM]: 0x9a7848, [PALM_LEAVES]: 0x5ea040, [PORTAL]: 0xb060ff, [PORTAL_STONE]: 0x463c58 });
+Object.assign(BLOCK_COL, { [SANDSTONE]: 0xdcc58c, [PALM]: 0x9a7848, [PALM_LEAVES]: 0x5ea040, [PORTAL]: 0xb060ff, [PORTAL_STONE]: 0x463c58, [PORTAL_OFF]: 0x40384c });
 for (let i = 0; i < 6; i++) BLOCK_COL[FOSSIL0 + i] = 0xe0d6bc;
 for (let k = 0; k < 4; k++) { BLOCK_COL[STAIR_W + k] = BLOCK_COL[PLANKS]; BLOCK_COL[STAIR_C + k] = BLOCK_COL[COBBLE]; }
 let toastTimer = 0;
@@ -1389,12 +1394,12 @@ for (let k = 0; k < 4; k++) HARD[STAIR_C + k] = 0.7;
 for (let i = 0; i < 6; i++) HARD[FOSSIL0 + i] = 1.2;
 for (let b = FENCE; b <= GATE_ZO; b++) HARD[b] = 0.4;
 HARD[SANDSTONE] = 0.6; HARD[PALM] = 0.4;
-const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99 }; // granite needs an iron pickaxe; the tomb can't be broken at all
+const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99 }; // granite needs an iron pickaxe; the tomb can't be broken at all
 let mining = null, lmb = false, tooHardT = 0, regrow = [];
 function startMining(hit) {
   const b = world[I(hit.x, hit.y, hit.z)], it = item(), tier = it.tool === "pick" && !worn(it) ? it.tier : 0;
   if (b === BEDROCK) return;
-  if (NEED_TIER[b] && tier < NEED_TIER[b]) { if (tooHardT <= 0) { tooHardT = 1.5; toast(b === PORTAL || b === PORTAL_STONE ? "🌀 Magic portal stone: it can't be broken." : NEED_TIER[b] > 9 ? "✨ Ancient magic bricks: they can't be broken. Find your way through the labyrinth!" : "🪨 Too hard! Granite needs an iron pickaxe (make one at the forge)."); tone("square", 140, 110, 0.12, 0.15); } return; }
+  if (NEED_TIER[b] && tier < NEED_TIER[b]) { if (tooHardT <= 0) { tooHardT = 1.5; toast(b === PORTAL || b === PORTAL_STONE || b === PORTAL_OFF ? "🌀 Magic portal stone: it can't be broken." : NEED_TIER[b] > 9 ? "✨ Ancient magic bricks: they can't be broken. Find your way through the labyrinth!" : "🪨 Too hard! Granite needs an iron pickaxe (make one at the forge)."); tone("square", 140, 110, 0.12, 0.15); } return; }
   if (!HARD[b] || b === TREASURE) { breakBlock(hit.x, hit.y, hit.z); cool = Math.max(cool, 0.18); return; }
   mining = { x: hit.x, y: hit.y, z: hit.z, p: 0, tickT: 0 };
 }

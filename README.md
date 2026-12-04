@@ -49,7 +49,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 
 ## Worlds
 
-**🌸 Sakura World** is where you start. Near the start stands a **magic portal** with rune pillars. After **35 completed quests** in the sakura world, step on its glowing pad to travel to:
+**🌸 Sakura World** is where you start. Near the start stands a **magic portal** with rune pillars. Its pad stays grey and asleep until you've completed **35 quests** in the sakura world. Then it wakes up, glowing and sparkling. Step on it to travel to:
 
 **🏜️ Ancient Egypt**
 - Desert dunes, the Nile with palm trees, an oasis and a ruined temple.
