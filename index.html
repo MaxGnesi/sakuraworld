@@ -3394,16 +3394,25 @@ function buildHeld() {
     heldBlade = bladeMat;
     const style = swordStyle(it), n = style === "gladius" ? 5 : 7, bw = style === "gladius" ? 0.07 : 0.045;
     let bx = 0, by = 0.035; // build the blade from short pieces: a katana curves gently, a khopesh ends in a hook, a sickle-sword bends forward, a gladius is short and straight
-    for (let i = 0; i < n; i++) { const a = style === "khopesh" ? (i < 3 ? 0 : (i - 2) * 0.5) : style === "sapara" ? (i < 2 ? 0 : (i - 1) * 0.32) : style === "gladius" ? 0 : i * 0.04, ux = -Math.sin(a), uy = Math.cos(a);
+    if (style !== "katana") for (let i = 0; i < n; i++) { const a = style === "khopesh" ? (i < 3 ? 0 : (i - 2) * 0.5) : style === "sapara" ? (i < 2 ? 0 : (i - 1) * 0.32) : style === "gladius" ? 0 : i * 0.04, ux = -Math.sin(a), uy = Math.cos(a);
       const seg = new THREE.Mesh(new THREE.BoxGeometry(style === "gladius" && i === n - 1 ? bw * 0.55 : bw, 0.1, 0.016), bladeMat); seg.position.set(bx + ux * 0.05, by + uy * 0.05, 0); seg.rotation.z = a; g.add(seg);
       if (!it.wood) { const edge = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.1, 0.018), new THREE.MeshBasicMaterial({ color: 0xffffff })); edge.position.x = 0.022; seg.add(edge); }
       bx += ux * 0.098; by += uy * 0.098; }
-    if (style === "katana") { // the kissaki: the point sweeps up from the edge to the back of the blade
-      const tp = new THREE.Shape(), th = 0.3; tp.moveTo(-bw / 2, 0); tp.lineTo(bw / 2, 0); tp.quadraticCurveTo(bw / 2 * 0.9, th * 0.55, -bw / 2, th); tp.lineTo(-bw / 2, 0);
-      const tip = new THREE.Mesh(new THREE.ExtrudeGeometry(tp, { depth: 0.016, bevelEnabled: false, curveSegments: 6 }), bladeMat);
-      tip.position.set(bx, by, -0.008); tip.rotation.z = (n - 1) * 0.04; g.add(tip);
-      if (!it.wood) { const L = Math.hypot(bw, th) * 1.05, e = new THREE.Mesh(new THREE.BoxGeometry(0.01, L, 0.018), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-        e.position.set(bw * 0.2, th * 0.4, 0.008); e.rotation.z = Math.atan2(bw, th); tip.add(e); } } // the sharp edge runs on round the point
+    if (style === "katana") { // one smooth piece: a gently curving blade that ends in the kissaki, the point sweeping up to the back
+      const L = n * 0.098, K = 28, bend = 0.04 / 0.098, th = 0.3, half = bw / 2, P = [], N = [], U = [];
+      for (let i = 0, x = 0, y = 0.035; i <= K; i++) { const sd = L * i / K, a = sd * bend; P.push([x, y]); N.push([Math.cos(a), Math.sin(a)]); U.push([-Math.sin(a), Math.cos(a)]);
+        const am = (sd + L / K / 2) * bend; x -= Math.sin(am) * L / K; y += Math.cos(am) * L / K; }
+      const at = (i, k) => [P[i][0] + N[i][0] * k, P[i][1] + N[i][1] * k]; // k > 0: towards the edge, k < 0: towards the back
+      const tipPt = [P[K][0] + U[K][0] * th - N[K][0] * half, P[K][1] + U[K][1] * th - N[K][1] * half], edgeEnd = at(K, half);
+      const ctl = [edgeEnd[0] + U[K][0] * th * 0.55, edgeEnd[1] + U[K][1] * th * 0.55];
+      const sh = new THREE.Shape(); sh.moveTo(...at(0, -half)); for (let i = 1; i <= K; i++) sh.lineTo(...at(i, -half));
+      sh.lineTo(...tipPt); sh.quadraticCurveTo(...ctl, ...edgeEnd); for (let i = K - 1; i >= 0; i--) sh.lineTo(...at(i, half));
+      const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.016, bevelEnabled: false, curveSegments: 12 }), bladeMat); blade.position.z = -0.008; g.add(blade);
+      if (!it.wood) { // the sharp edge: one smooth white line along the blade and round the point
+        const pts = []; for (let i = 0; i <= K; i++) pts.push(new THREE.Vector3(...at(i, half - 0.002), 0));
+        const q = new THREE.QuadraticBezierCurve3(new THREE.Vector3(...edgeEnd, 0), new THREE.Vector3(...ctl, 0), new THREE.Vector3(...tipPt, 0));
+        for (let j = 1; j <= 9; j++) pts.push(q.getPoint(j / 12)); // stops just short of the point, so its round end stays hidden
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.0095, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }))); } }
     if (style === "gladius") { const gold = new THREE.MeshLambertMaterial({ color: it.wood ? 0x8a6040 : 0xc8963a });
       const guard = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.035, 0.05), gold); guard.position.y = 0.02; g.add(guard);
       const pom = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), gold); pom.position.y = -0.24; g.add(pom); }
