@@ -3389,18 +3389,21 @@ function monuments() {
   if (WORLD === "rome") { const c = ROME.col, C = ROME.cir, B = ROME.baths;
     m.push(["the Colosseum", c.cx - c.ao - 1, c.cz - c.bo - 1, c.cx + c.ao + 1, c.cz + c.bo + 1], ["the Circus Maximus", C.x0 - C.r - 4, C.cz - C.r - 4, C.x1 + C.r + 4, C.cz + C.r + 4],
       ["the temple of Jupiter", 88, 20, 100, 40], ["the Pantheon", 66, 75, 82, 94], ["the aqueduct", 30, 11, W - 6, 14], ["the Roman baths", B.x0 - 2, B.z0 - 2, B.x1 + 2, B.z1 + 2]); }
-  if (WORLD === "valley" && temple) m.push(["the Temple of the Valley", temple.x0, temple.z0, temple.x1, temple.z1, null, "Japanese temples are built of wood without nails, the beams locked together like a puzzle. Hōryū-ji in Nara is over 1,300 years old!"]);
-  return m.map(([name, x0, z0, x1, z1, hole, fact]) => ({ name, x0, z0, x1, z1, hole, fact, y0: name === "the Labyrinth of Hawara" ? 0 : L - 1 }));
+  if (WORLD === "valley" && temple) m.push(["the torii path", 128, temple.zc - 3, temple.x0 - 1, temple.zc + 3, null, "At Fushimi Inari in Kyoto, about 10,000 red torii gates make tunnels up the mountain. Each one was given by a person or a company!"],
+    ["the Temple of the Valley", temple.x0 - 3, temple.z0 - 3, temple.x1 + 3, temple.z1 + 3, null, "Japanese temples are built of wood without nails, the beams locked together like a puzzle. Hōryū-ji in Nara is over 1,300 years old!"]);
+  return m.map(([name, x0, z0, x1, z1, hole, fact]) => ({ name, x0, z0, x1, z1, hole, fact, y0: name === "the Labyrinth of Hawara" ? 0 : GROUND_MAGIC.has(name) ? Math.max(1, temple.y - 4) : L - 1, ground: GROUND_MAGIC.has(name) }));
 }
 let MONUMENTS = null;
+const GROUND_MAGIC = new Set(["the Temple of the Valley", "the torii path"]); // here even the grass and earth are magic
 const NATURAL = new Set([PAPYRUS, FIELD, GRASS, DIRT, SAND, PETALGRASS, WATER, TREASURE, CHEST, BED, FORGE, CAMPFIRE, CANOPIC, DOOR_A, DOOR_B, DOOR_AO, DOOR_BO]); // these are never magic
 function monumentAt(x, y, z) {
   if (!MONUMENTS) MONUMENTS = monuments();
   for (const mo of MONUMENTS) if (x >= mo.x0 && x <= mo.x1 && z >= mo.z0 && z <= mo.z1 && y >= mo.y0 && !(mo.hole && x > mo.hole[0] && x < mo.hole[2] && z > mo.hole[1] && z < mo.hole[3])) return mo;
   return null; }
 function magicWall(x, y, z, b) { // true if this block is part of a monument and can't be broken
-  if (NATURAL.has(b) || placedSet.has(I(x, y, z))) return null;
-  return monumentAt(x, y, z); }
+  if (placedSet.has(I(x, y, z))) return null; const m = monumentAt(x, y, z);
+  if (NATURAL.has(b) && !(m && m.ground && (b === GRASS || b === DIRT || b === PETALGRASS || b === SAND))) return null;
+  return m; }
 function startMining(hit) {
   const b = world[I(hit.x, hit.y, hit.z)], it = item(), tier = it.tool === "pick" && !worn(it) ? it.tier : 0;
   if (b === BEDROCK) return;
@@ -4658,7 +4661,7 @@ requestAnimationFrame(frame);
 window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { magicWall, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
