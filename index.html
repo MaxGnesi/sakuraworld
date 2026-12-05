@@ -1443,13 +1443,13 @@ function targetHorse(o, d, max) { let best = null, bt = max;
 function neigh() { tone("sawtooth", 900, 520, 0.22, 0.07); setTimeout(() => tone("sawtooth", 760, 420, 0.3, 0.06), 200); }
 function mountHorse(h) {
   if (riding || player.dead) return;
-  riding = h; h.vel.set(0, 0, 0); h.walk = 0; sprinting = false; neigh();
+  riding = h; player.fallTop = null; h.vel.set(0, 0, 0); h.walk = 0; sprinting = false; neigh();
   const [E, N] = rideWord(h);
   if (h.tame) toast(`${E} Riding ${h.name}! Double-tap W (or press the left stick) to gallop · Space jumps · Shift gets off.`);
   else { h.buckT = 1.2 + Math.random() * 1.8; toast(h.trust ? `${E} Hold on! It's starting to trust you…` : `${E} A wild ${N}! Hold on: it may throw you off. Keep trying to tame it!`); }
 }
 function dismount(thrown) {
-  const h = riding; if (!h) return; riding = null; h.vel.set(0, 0, 0); if (h.tame) h.home = [h.pos.x, h.pos.z];
+  const h = riding; if (!h) return; riding = null; player.fallTop = null; h.vel.set(0, 0, 0); if (h.tame) h.home = [h.pos.x, h.pos.z];
   const rx = Math.cos(yaw), rz = -Math.sin(yaw);
   for (const [ox, oz] of [[rx, rz], [-rx, -rz], [0, 0]]) { const x = h.pos.x + ox * 1.15, z = h.pos.z + oz * 1.15;
     if (!ox || !boxHits(x, h.pos.y, z, player.hw, 1.8)) { player.pos.set(x, h.pos.y, z); break; } }
@@ -1596,7 +1596,7 @@ function unlock(k) {
 // ---------- Player actions ----------
 function lookDir() { return new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(pitch, yaw, 0, "YXZ")); }
 function eye() { return new THREE.Vector3(player.pos.x, player.pos.y + player.eyeH, player.pos.z); }
-const cellHasEntity = (x, y, z) => [player, ...zombies].some(e => x + 1 > e.pos.x - e.hw && x < e.pos.x + e.hw && z + 1 > e.pos.z - e.hw && z < e.pos.z + e.hw && y + 1 > e.pos.y && y < e.pos.y + e.h);
+const cellHasEntity = (x, y, z) => [player, ...zombies, ...horses].some(e => x + 1 > e.pos.x - e.hw && x < e.pos.x + e.hw && z + 1 > e.pos.z - e.hw && z < e.pos.z + e.hw && y + 1 > e.pos.y && y < e.pos.y + e.h);
 function toggleDoor(x, y, z) {
   while (isDoor(get(x, y - 1, z))) y--; // find the bottom half
   const cells = [y]; if (isDoor(get(x, y + 1, z))) cells.push(y + 1);
@@ -1613,7 +1613,7 @@ function useBed(x, y, z) {
   if (!night) { toast("🛏️ Home set! You'll wake up here. Sleep works at night."); return; }
   if (zombies.some(zb => !zb.burn && zb.pos.distanceTo(player.pos) < 10)) { toast("😱 You can't sleep, zombies are close by!"); return; }
   const s = $("sleep"); s.style.opacity = 1; playing = false;
-  setTimeout(() => { tod = 0; newDay(); s.style.opacity = 0; playing = padPlay || document.pointerLockElement === renderer.domElement; toast("☀️ Good morning!"); }, 1100);
+  setTimeout(() => { tod = 0; toast("☀️ Good morning!"); newDay(); s.style.opacity = 0; playing = padPlay || document.pointerLockElement === renderer.domElement; }, 1100);
 }
 function breakBlock(x, y, z) {
   const b = world[I(x, y, z)];
@@ -1635,6 +1635,7 @@ const HARD = { [LOG]: 0.4, [CHERRY]: 0.4, [BIRCH]: 0.4, [PINE]: 0.4, [STONE]: 0.
 for (let k = 0; k < 4; k++) HARD[STAIR_C + k] = 0.7;
 for (let i = 0; i < 6; i++) HARD[FOSSIL0 + i] = 1.2;
 for (let b = FENCE; b <= GATE_ZO; b++) HARD[b] = 0.4;
+HARD[CHEST] = 0.5; HARD[BED] = 0.5; for (const b of [DOOR_A, DOOR_B, DOOR_AO, DOOR_BO]) HARD[b] = 0.4;
 HARD[SANDSTONE] = 0.6; HARD[PALM] = 0.4; HARD[MARBLE] = 0.7; HARD[ROOF] = 0.5;
 const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99 }; // granite needs an iron pickaxe; the tomb can't be broken at all
 let mining = null, lmb = false, tooHardT = 0, regrow = [];
@@ -1657,7 +1658,7 @@ function updateMining(dt) {
   const b = world[I(hit.x, hit.y, hit.z)], it = item(), spd = it.tool === "pick" ? (worn(it) ? 1 : it.speed) : 1;
   mining.p += dt * spd / (HARD[b] || 0.01); swingT = Math.max(swingT, 0.12);
   mining.tickT -= dt; if (mining.tickT <= 0) { mining.tickT = 0.22; noiseBurst(0.05, 0.25, 900 + Math.random() * 400); burst(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5, BLOCK_COL[b] || 0x888888, 1, 1.5); }
-  if (mining.p >= 1) { if (b === GRANITE) regrow.push([hit.x, hit.y, hit.z]); breakBlock(hit.x, hit.y, hit.z); mining = null; cool = 0.12; saveDirty = true; if (it.tool === "pick") wearOut(it); }
+  if (mining.p >= 1) { if (b === GRANITE && WORLD === "sakura") regrow.push([hit.x, hit.y, hit.z]); breakBlock(hit.x, hit.y, hit.z); mining = null; cool = 0.12; saveDirty = true; if (it.tool === "pick") wearOut(it); }
 }
 function regrowMountain() { // at sunrise, broken granite grows back (unless something was built there or someone stands in it)
   let n = 0;
@@ -1795,7 +1796,7 @@ function newQuest() {
     if (!s) q.type = "mine"; else { setB(s[0], s[1], s[2], TREASURE); q.chest = s; const a = Math.random() * Math.PI * 2, off = Math.random() * 5; q.center = [s[0] + 0.5 + Math.cos(a) * off, s[2] + 0.5 + Math.sin(a) * off]; q.r = 8; }
   }
   if (q.type === "summit") { // the highest bit of ground in the world gets a flag
-    let best = null; for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) { let y = H - 1; while (y > 0 && (!get(x, y, z) || LEAFY[get(x, y, z)] || isLog(get(x, y, z)))) y--; if (!best || y > best[1]) best = [x, y + 1, z]; }
+    let best = null; for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) { let y = H - 1; while (y > 0 && (!get(x, y, z) || LEAFY[get(x, y, z)] || isLog(get(x, y, z)))) y--; if (!best || y + 1 > best[1]) best = [x, y + 1, z]; }
     q.flag = [best[0] + 0.5, best[1], best[2] + 0.5];
   }
   if (q.type === "fossil") { // one exact fossil, buried a little under the ground
@@ -2169,7 +2170,7 @@ function renderInv() {
     const tip = ok ? it.name : `${it.name}: ${it.need === "forge" ? "make it at the forge" : it.need === "tomb" ? "find it in the mummy's tomb" : it.need === "rome" ? "become the Champion of Rome" : "win it in a daily quest"}`;
     return `<div class="slot pick${ok ? "" : " locked"}" ${ok ? 'draggable="true"' : ""} data-k="${k}" data-name="${esc(tip)}">${iconHTML(k)}</div>`; }).join("");
   $("invGear").innerHTML = GEAR_ORDER.map(k => { const ok = have(k), it = ITEMS[k];
-    return `<div class="slot ${ok ? "owned" : "locked"}" data-gear="1" data-name="${esc(it.name + ": " + it.desc + (ok ? " (you have it!)" : it.need === "forge" ? " (make it at the forge)" : it.need === "tomb" ? " (find it in the mummy's tomb)" : " (win it in a daily quest)"))}">${iconHTML(k)}</div>`; }).join("");
+    return `<div class="slot ${ok ? "owned" : "locked"}" data-gear="1" data-name="${esc(it.name + ": " + it.desc + (ok ? " (you have it!)" : it.need === "forge" ? " (make it at the forge)" : it.need === "tomb" ? " (find it in the mummy's tomb)" : it.need === "rome" ? " (become the Champion of Rome)" : " (win it in a daily quest)"))}">${iconHTML(k)}</div>`; }).join("");
   $("invFossils").innerHTML = FOSSILS.map((f, i) => { const n = fossils[f.key];
     return `<div class="slot ${n ? "owned" : "locked"}" data-gear="1" data-name="${esc(n ? `${f.name}: you found ${n}` : LOOSE_FOSSILS.includes(i) ? "??? Not found yet: rare, deep in the stone and the mountain" : "??? Not found yet: only found with a fossil map quest")}"><img src="${tileCanvas[T.FOSSIL0 + i].toDataURL()}"></div>`; }).join("");
   $("invBar").innerHTML = HOTBAR.map((k, i) => slotHTML(k, i, " pick").replace('class="slot', 'draggable="true" class="slot')).join("");
@@ -2391,7 +2392,7 @@ function padStart() { audio(); if (player.dead) return; padPlay = true; playing 
 function leaveGame() { padPlay = false; playing = false; sprinting = false; lmb = false; mining = null; save(); }
 function pauseGame() { if (padPlay) { leaveGame(); showPause(); } else document.exitPointerLock && document.exitPointerLock(); }
 const deadZone = v => { const a = Math.abs(v); return a < 0.18 ? 0 : Math.sign(v) * (a - 0.18) / 0.82; };
-function visibleScreen() { return ["dead", "inv", "forge", "help", "pause", "title"].find(id => !$(id).classList.contains("hidden")); }
+function visibleScreen() { return ["dead", "inv", "forge", "help", "pause", "title", "back", "finale"].find(id => !$(id).classList.contains("hidden")); }
 function pollPad(dt) {
   const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
   if (!gp) { pad.jump = false; pad.mx = pad.mz = 0; $("padCursor").style.display = "none"; return; }
@@ -2441,7 +2442,7 @@ function step(dt) {
   yaw -= ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 2.4 * dt;
   pitch = Math.max(-1.55, Math.min(1.55, pitch + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 1.6 * dt));
   // player movement (or the horse, when riding)
-  if (riding) rideHorse(dt, wet); else {
+  if (riding) rideHorse(dt, inWater(riding)); else {
   if (!player.dead) {
     const cl = v => Math.max(-1, Math.min(1, v));
     const f = cl((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + pad.mz), s = cl((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pad.mx);
@@ -2499,7 +2500,7 @@ function step(dt) {
       else if (raycastBlock(prev, dir, len)) { a.stuck = true; a.life = a.star ? 60 : Math.min(a.life, 4); }
     } else if (a.star && !player.dead && a.pos.distanceTo(eye()) < 2.2) { // walk up to a stuck shuriken to pick it up
       mats.shuriken++; saveDirty = true; buildHotbar(); SFX.ding(); a.life = 0; }
-    if (a.life <= 0) { scene.remove(a.m); a.m.geometry.dispose(); arrows.splice(arrows.indexOf(a), 1); }
+    if (a.life <= 0) { scene.remove(a.m); if (!a.star) a.m.geometry.dispose(); arrows.splice(arrows.indexOf(a), 1); }
   }
   // particles
   for (const q of [...parts]) { q.life -= dt; q.v.y -= 14 * dt; q.m.position.addScaledVector(q.v, dt); q.m.rotation.x += dt * 5;
