@@ -3692,6 +3692,9 @@ function clearQuest() {
   if (quest && (quest.type === "treasure" || quest.type === "cave") && !quest.done) { const [x, y, z] = quest.chest; if (get(x, y, z) === TREASURE) setB(x, y, z, AIR); }
 }
 let swapDay = 0;
+const SPECIAL_Q = { sakura: ["cave", "tomb"], egypt: ["pyramid"], babylon: ["water", "zodiac", "gardens", "canal"], rome: ["arena", "race"], valley: ["offering", "brew", "bell", "lanterns", "meditate", "harvest"] }; // each world's own quests
+const questGoal = () => WORLD === "valley" ? 15 : WORLD === "rome" ? CHAMPION : WORLD === "sakura" ? PORTAL_NEED.egypt : WORLD === "egypt" ? PORTAL_NEED.babylon : PORTAL_NEED.rome; // the next big step: a portal, the champion, the last sacred treasure
+let doneTypes = new Set(); // the kinds of quest you've finished in this world
 function keyQuest() { // a quest whose prize you need to beat this world's boss
   if (WORLD === "egypt" && pyramids.length && !unlocked.has("sunshield") && !bosses.scorpion) return "pyramid";
   if (WORLD === "babylon" && !unlocked.has("bow_marduk") && !bosses.dragon) return "stars";
@@ -3703,6 +3706,8 @@ function newQuest() {
   const fossilDay = (!quest || quest.type !== "fossil") && Math.random() < 0.1; // about 1 quest in 10 is a fossil hunt
   const q = { type: fossilDay ? "fossil" : pick(types), day: dayNum, done: false, n: 0, prize: pickPrize() };
   const kq = keyQuest(); if (kq && !fossilDay && q.type !== kq && questsDone >= (kq === "pyramid" ? 6 : 3) && Math.random() < 0.5) q.type = kq; // gear you need for a boss keeps coming up
+  { const todo = (SPECIAL_Q[WORLD] || []).filter(t => !doneTypes.has(t) && types.includes(t)), left = questGoal() - questsDone; // every special quest comes up before you reach the next portal
+    if (todo.length && q.type !== kq && (Math.random() < 0.4 || left <= todo.length + 2)) q.type = pick(todo); }
   if (q.type === "pyramid" && !unlocked.has("sunshield")) q.prize = { item: "sunshield" };
   if (q.type === kq) q.key = true;
   if (q.type === "stars" && kq === "stars") q.prize = { item: "bow_marduk" }; // the bow you need against Marduk's dragon
@@ -3807,7 +3812,7 @@ function questText(q) {
 }
 function completeQuest() {
   const q = quest; if (!q || q.done) return;
-  q.done = true; clearQuest(); questsDone++; // counted for the future portal to the next world
+  q.done = true; clearQuest(); questsDone++; doneTypes.add(q.type); // counted for the future portal to the next world
   const p = q.prize;
   if (p.item) { unlock(p.item); if (ITEMS[p.item].ammo) mats[ITEMS[p.item].ammo] += 16; } else mats[p.mat] += p.n;
   SFX.fanfare(); burst(player.pos.x, player.pos.y + 2, player.pos.z, 0xffd54a, 30, 5);
@@ -4436,7 +4441,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, swapDay, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
-      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, paintV1: paintedV1 ? 1 : 0, placed: [...placedSet], egy: egySites, shop, hawara, temple, fruitR, babq, prizesV3: 1, egyptV2: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
+      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, qtypes: [...doneTypes], paintV1: paintedV1 ? 1 : 0, placed: [...placedSet], egy: egySites, shop, hawara, temple, fruitR, babq, prizesV3: 1, egyptV2: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && ITEMS[k].gear), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) {}
 }
 function applyProfile(newWorld) { // what travels between worlds: what you wear, your fossils, boss wins and records. Weapons, tools and materials stay in each world.
@@ -4473,7 +4478,7 @@ function load() {
     if (WORLD === "babylon" && o.babq && !o.flowersV1) { for (let k = 0; k < o.babq.wet; k++) { const t = GARD(k), up = k < 3 ? GARD(k + 1) : null; // watered terraces get the new flowers
         for (let x = t.xa + 1; x < t.xb; x++) for (let z = t.za + 1; z < t.zb; z++) if (!(up && x >= up.xa && x <= up.xb && z >= up.za && z <= up.zb) && world[I(x, t.yb, z)] === GRASS && !world[I(x, t.yb + 1, z)] && Math.random() < 0.12) world[I(x, t.yb + 1, z)] = pick(FLOWERS); } saveDirty = true; }
     babq = o.babq || null; if (WORLD === "babylon" && babq && !babq.canal) { buildCanal(); saveDirty = true; setTimeout(() => toast("🏗️ Babylon's engineers have dug a <b>great canal</b> from the river Euphrates, along the north wall, to a tall tower by the Hanging Gardens. But some stretches are still dry… Fill them with water and turn the Archimedes screw!", true), 12000); } if (WORLD === "babylon" && !babq) { babq = { wet: 0, zod: [] }; dryGardens(rawPut); saveDirty = true; setTimeout(() => toast("🌵 A dry wind blew through Babylon: the Hanging Gardens have dried out! Watch for the gardeners' quests, and look up at the night sky from the great ziggurat…", true), 9000); } // Babylons made before these quests
-    factN = o.facts || 0; paintedV1 = !!o.paintV1;
+    factN = o.facts || 0; doneTypes = new Set(o.qtypes || []); paintedV1 = !!o.paintV1;
     if (WORLD === "egypt") for (const p of portals) if (p.to === "rome") p.to = "babylon"; // Babylon now lies between Egypt and Rome
     if (WORLD === "rome") for (const p of portals) if (p.to === "egypt") { p.to = "babylon"; p.need = 0; }
     if (WORLD === "egypt") { if (o.lair) lair = o.lair; else { addLair(); saveDirty = true; } } // Egypts made before the Scorpion King moved in
@@ -4746,7 +4751,7 @@ requestAnimationFrame(frame);
 window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
