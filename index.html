@@ -124,7 +124,7 @@
     <b>Tip</b><span>In Egypt, 25 quests and beating the Scorpion King (under the great pyramid, his door opens at 15 quests) open the portal to Rome. In Rome, beat the Iron Centurion in the Colosseum (from 20 quests) and win 25 quests to become the Champion!</span>
     <b>Tip</b><span>Build a paddock for your horses: fences are too tall to jump over. Use a fence gate to get in and out.</span>
     <b>Tip</b><span>Katanas and pickaxes wear out and go blunt. Repair them at the forge with 1 of their metal and 1 coal.</span>
-    <b>Tip</b><span>Sleep in a bed to skip the night (not with zombies close by). Quest done quickly? Take a bonus quest from this menu.</span>
+    <b>Tip</b><span>Sleep in a bed to skip the night (not with enemies close by). Quest done quickly? Take a bonus quest from this menu.</span>
     <b>Tip</b><span>Lakes can't be filled in, but you can build bridges and docks on the water.</span>
     <b>Tip</b><span>Fossils are rare and deep. Some only turn up on fossil map days. Collect all six animals!</span>
     <b>Tip</b><span>A labyrinth with a mummy's tomb is hidden deep in the mountain. The Pharaoh guards a crown!</span>
@@ -1817,12 +1817,14 @@ function updateHorses(dt) {
 
 // ---------- Items ----------
 // Everything you can put in the hotbar. "need" items must be unlocked first: at the forge or as a quest prize.
+const FOE = { sakura: { one: "zombie", many: "zombies", Many: "Zombies", icon: "🧟", hunter: "Zombie hunter" }, egypt: { one: "mummy", many: "mummies", Many: "Mummies", icon: "🧟", hunter: "Mummy hunter" },
+  rome: { one: "ghost legionary", many: "ghost legionaries", Many: "Ghost legionaries", icon: "👻", hunter: "Ghost hunter" } }[WORLD] || { one: "zombie", many: "zombies", Many: "Zombies", icon: "🧟", hunter: "Zombie hunter" }; // who comes out at night in this world
 const ITEMS = {}, INV_ORDER = [], GEAR_ORDER = [];
 function addItem(key, o) { ITEMS[key] = Object.assign({ key }, o); (o.gear ? GEAR_ORDER : INV_ORDER).push(key); }
 addItem("sword", { tool: "sword", dmg: 3, color: 0xc49a6c, wood: true, name: "Bokken (wooden katana)" });
 addItem("sword_iron", { tool: "sword", dmg: 4.5, color: 0xc8d0da, name: "Tetsu Katana (iron)", dur: 120, fixMat: "iron", need: "forge", desc: "Tetsu means iron. Hits harder" });
 addItem("sword_gold", { tool: "sword", dmg: 5.5, color: 0xffd34a, name: "Kin Katana (gold)", dur: 180, fixMat: "gold", need: "forge", desc: "Kin means gold. Hits even harder" });
-addItem("sword_diamond", { tool: "sword", dmg: 7, color: 0x5ff0e8, name: "Kongō Katana (diamond)", dur: 360, fixMat: "diamond", need: "forge", desc: "Kongō means diamond. Beats a zombie in one hit" });
+addItem("sword_diamond", { tool: "sword", dmg: 7, color: 0x5ff0e8, name: "Kongō Katana (diamond)", dur: 360, fixMat: "diamond", need: "forge", desc: `Kongō means diamond. Beats a ${FOE.one} in one hit` });
 addItem("sword_crystal", { tool: "sword", dmg: 8, color: 0xc07cff, name: "Suishō Katana (crystal)", dur: 450, fixMat: "crystal", need: "forge", desc: "Suishō means crystal. Made from cave crystals" });
 addItem("sword_sakura", { tool: "sword", dmg: 10, color: 0xff8fc6, name: "Sakura-maru", need: "quest", desc: "The legendary cherry-blossom katana. The strongest of all. Only from quests!" });
 addItem("khopesh", { tool: "sword", dmg: 9, cleave: true, color: 0xe8b84a, name: "Khopesh of Anubis", need: "sphinx", desc: "A golden Egyptian sword. Every swing hits all enemies in front of you. Never wears out" });
@@ -1853,8 +1855,8 @@ addItem("b" + RAINBOW, { block: RAINBOW, name: "Rainbow block", need: "quest", d
 // precious blocks are counted: the forge makes them one at a time, placing one uses it, breaking it gives it back
 const PRECIOUS = { [IRON_BLOCK]: "blkIron", [GOLD_BLOCK]: "blkGold", [DIAMOND_BLOCK]: "blkDiamond", [CRYSTAL]: "blkCrystal", [RAINBOW]: "blkRainbow" };
 for (const b in PRECIOUS) { ITEMS["b" + b].ammo = PRECIOUS[b]; mats[PRECIOUS[b]] = 0; }
-addItem("armor_iron", { gear: true, icon: "🛡️", name: "Tetsu Yoroi (samurai armour)", need: "forge", desc: "Yoroi means armour. Zombies hurt you less" });
-addItem("armor_diamond", { gear: true, icon: "💠", name: "Kongō Yoroi (diamond samurai armour)", need: "forge", desc: "Zombies hurt you half as much" });
+addItem("armor_iron", { gear: true, icon: "🛡️", name: "Tetsu Yoroi (samurai armour)", need: "forge", desc: `Yoroi means armour. ${FOE.Many} hurt you less` });
+addItem("armor_diamond", { gear: true, icon: "💠", name: "Kongō Yoroi (diamond samurai armour)", need: "forge", desc: `${FOE.Many} hurt you half as much` });
 addItem("glider", { gear: true, icon: "🪶", name: "Tengu Wings (glider)", need: "forge", desc: "Tengu are flying mountain spirits. Hold Space (or B) while falling to glide" });
 addItem("laurel", { gear: true, icon: "🌿", name: "Golden Laurel", need: "rome", desc: "5 extra hearts. The crown of the Champion of Rome!" });
 addItem("crown", { gear: true, icon: "👑", name: "Pharaoh's crown", need: "tomb", desc: "5 extra hearts. Only in the mummy's tomb!" });
@@ -1897,7 +1899,7 @@ function useBed(x, y, z) {
   player.spawn = [x, y, z]; saveDirty = true;
   const night = tod > NIGHT_START && tod < NIGHT_END;
   if (!night) { toast("🛏️ Home set! You'll wake up here. Sleep works at night."); return; }
-  if (zombies.some(zb => !zb.burn && zb.pos.distanceTo(player.pos) < 10)) { toast("😱 You can't sleep, zombies are close by!"); return; }
+  if (zombies.some(zb => !zb.burn && zb.pos.distanceTo(player.pos) < 10)) { toast(`😱 You can't sleep, ${FOE.many} are close by!`); return; }
   const s = $("sleep"); s.style.opacity = 1; playing = false;
   setTimeout(() => { tod = 0; toast("☀️ Good morning!"); newDay(); s.style.opacity = 0; playing = padPlay || document.pointerLockElement === renderer.domElement; }, 1100);
 }
@@ -2027,7 +2029,7 @@ function hurtPlayer(n, kx, kz) {
   player.vel.x += kx * 7; player.vel.z += kz * 7; player.vel.y = Math.max(player.vel.y, 4);
   const h = $("hurt"); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 180);
   if (player.hp <= 0.01) { player.hp = 0; player.dead = true; if (riding) dismount(); if (quest && quest.type === "survive" && !quest.done) { quest.failed = true; hudCache = ""; } document.exitPointerLock && document.exitPointerLock(); if (padPlay) leaveGame();
-    $("deadInfo").textContent = `You survived until day ${dayNum} · zombies defeated: ${kills}. You keep all your things.`; show("dead"); }
+    $("deadInfo").textContent = `You survived until day ${dayNum} · ${FOE.many} defeated: ${kills}. You keep all your things.`; show("dead"); }
 }
 function eatFish() {
   if (player.dead) return;
@@ -2101,9 +2103,12 @@ function newQuest() {
     const missing = FOSSILS.map((f, i) => i).filter(i => !fossils[FOSSILS[i].key]);
     q.kind = missing.length && Math.random() < 0.75 ? pick(missing) : Math.floor(Math.random() * 6);
     const nearTomb = s => tomb && s[0] >= tomb.x0 - 4 && s[0] <= tomb.x0 + tomb.S + 2 && s[2] >= tomb.z0 - 2 && s[2] <= tomb.z0 + tomb.S + 2;
-    let s = null; for (let k = 0; k < 30 && (!s || nearTomb(s)); k++) s = landSpot(15, 45, px, pz) || landSpot(5, 60, SPAWN_X, SPAWN_Z);
-    if (!s || nearTomb(s)) q.type = "mine"; else {
-      const y = Math.max(2, s[1] - 3 - Math.floor(Math.random() * 4)); setB(s[0], y, s[2], FOSSIL0 + q.kind); q.spot = [s[0], y, s[2]];
+    const iron = unlocked.has("pick_iron") || unlocked.has("pick_diamond"), soft = new Set([DIRT, GRASS, PETALGRASS, SAND, STONE, SANDSTONE, COBBLE, SNOW, COAL_ORE, IRON_ORE, GOLD_ORE, DIAMOND_ORE]);
+    const diggable = (x, y0, top) => { for (let y = y0; y <= top; y++) { const b = get(x[0], y, x[2]); if (!(soft.has(b) || (iron && b === GRANITE))) return false; } return true; }; // nothing unbreakable (or granite without an iron pickaxe) on the way down
+    let s = null, fy = 0; for (let k = 0; k < 40; k++) { const t = landSpot(15, 45, px, pz) || landSpot(5, 60, SPAWN_X, SPAWN_Z); if (!t || nearTomb(t) || inLair({ x: t[0] + 0.5, y: 3, z: t[2] + 0.5 })) continue;
+      const y = Math.max(2, t[1] - 3 - Math.floor(Math.random() * 4)); if (diggable(t, y, t[1] - 1)) { s = t; fy = y; break; } }
+    if (!s) q.type = "mine"; else {
+      const y = fy; setB(s[0], y, s[2], FOSSIL0 + q.kind); q.spot = [s[0], y, s[2]];
       const a = Math.random() * Math.PI * 2, off = Math.random() * 5; q.center = [s[0] + 0.5 + Math.cos(a) * off, s[2] + 0.5 + Math.sin(a) * off]; q.r = 8;
     }
   }
@@ -2154,7 +2159,7 @@ function questText(q) {
     case "birds": return { title: "🐦 Bird hunter", desc: `Shoot ${q.goal} birds with your yumi or shuriken (they fly in the daytime).`, prog: `${q.n} / ${q.goal}` };
     case "survive": return { title: "🌙 Survivor", desc: "Don't die before the next sunrise. Build a safe house!", prog: q.failed ? "❌ You died. A new quest comes at sunrise." : "You win at sunrise" };
     case "fish": return { title: "🎣 Fisher", desc: `Catch ${q.goal} fish in a lake: hit them with your katana.`, prog: `${q.n} / ${q.goal}` };
-    case "zombies": return { title: "🧟 Zombie hunter", desc: `Defeat ${q.goal} zombies tonight.`, prog: `${q.n} / ${q.goal}` };
+    case "zombies": return { title: `${FOE.icon} ${FOE.hunter}`, desc: `Defeat ${q.goal} ${FOE.many} tonight.`, prog: `${q.n} / ${q.goal}` };
   }
 }
 function completeQuest() {
@@ -2271,10 +2276,16 @@ function updateQuestObjs(dt, t) {
     else if (wrongStarT <= 0) { wrongStarT = 2; toast(`Find star ${quest.next + 1} first!`); }
   }
 }
-function caveSpot() { // an air cell with a floor, deep under the mountain
+function caveSpot() { // an air cell with a floor and room to stand, deep under the mountain, in a cave you can walk (or swim) into from outside
+  const open = b => !b || b === WATER || LEAFY[b], X0 = OLD.W - 4, seen = new Uint8Array(W * H * D), q = [];
+  for (let x = X0; x < W; x++) for (let z = 0; z < D; z++) { let y = H - 1; while (y > 0 && open(get(x, y, z))) { if (!seen[I(x, y, z)]) { seen[I(x, y, z)] = 1; q.push(I(x, y, z)); } y--; } } // all the open air above the ground
+  while (q.length) { const i = q.pop(), x = i % W, z = Math.floor(i / W) % D, y = Math.floor(i / (W * D));
+    for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const X = x + a, Y = y + b, Z = z + c;
+      if (X < X0 || !inB(X, Y, Z)) continue; const k = I(X, Y, Z); if (!seen[k] && open(world[k])) { seen[k] = 1; q.push(k); } } }
   const c = [];
   for (let x = OLD.W + 2; x < W - 1; x++) for (let z = 2; z < D - 2; z++) for (let y = 3; y < H - 6; y++) {
-    const fl = get(x, y - 1, z); if (get(x, y, z) || !fl || fl === WATER || SHAPE[fl] || fl === TREASURE) continue;
+    const fl = get(x, y - 1, z); if (get(x, y, z) || get(x, y + 1, z) || !fl || fl === WATER || SHAPE[fl] || fl === TREASURE || !seen[I(x, y, z)]) continue;
+    if (tomb && x >= tomb.x0 - 2 && x <= tomb.x0 + tomb.S + 2 && z >= tomb.z0 - 2 && z <= tomb.z0 + tomb.S + 2 && y >= tomb.y - 2 && y <= tomb.y + 6) continue; // not in the Pharaoh's tomb
     let cover = 0; for (let k = y + 1; k < H && cover < 4; k++) { const b = get(x, k, z); if (b && !TRANSP[b]) cover++; }
     if (cover >= 4) c.push([x, y, z]);
   }
@@ -2477,7 +2488,7 @@ function updateHud(night) {
     $("boss").classList.toggle("hidden", !bz);
     if (bz) { const name = bz.boss === "scorpion" ? "🦂 The Scorpion King" : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.pharaoh ? "👑 The Pharaoh" : (bz.lion ? "🦁 Lion" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
       if ($("boss").firstChild.textContent !== name) $("boss").firstChild.textContent = name; $("boss").lastChild.firstChild.style.width = Math.max(0, bz.hp / (bz.maxHp || 10) * 100) + "%"; } }
-  $("kills").textContent = `🧟 ${kills}   ·   zombies near: ${zombies.length}`;
+  $("kills").textContent = `${FOE.icon} ${kills}   ·   ${FOE.many} near: ${zombies.length}`;
   const mh = matsHTML(); if ($("mats").innerHTML !== mh) $("mats").innerHTML = mh;
   if (quest) {
     const qt = questText(quest);
@@ -2596,7 +2607,7 @@ function lock() { audio(); renderer.domElement.requestPointerLock && renderer.do
 function showPause() { $("bonusQ").classList.toggle("hidden", !(quest && quest.done && !quest.bonus)); $("swapQ").classList.toggle("hidden", !(quest && !quest.done && swapDay !== dayNum && quest.type !== keyQuest())); const gate = portals.find(p => p.need > 0 && WORLDS[p.to]);
   const bossInfo = WORLD === "sakura" ? (unlocked.has("crown") ? " · 👑 Pharaoh beaten" : " · 👑 Pharaoh: not beaten yet") : WORLD === "egypt" ? (bosses.scorpion ? " · 🦂 Scorpion King beaten" : ` · 🦂 Scorpion King: ${questsDone >= LAIR_NEED ? "his door is open!" : `door opens at ${LAIR_NEED} quests`}`)
     : (bosses.centurion ? " · 🛡 Iron Centurion beaten" : ` · 🛡 Iron Centurion: ${questsDone >= CENTURION_NEED ? "waiting in the Colosseum!" : `fights you at ${CENTURION_NEED} quests`}`);
-  $("pauseInfo").textContent = `${WORLDS[WORLD].icon} ${WORLDS[WORLD].name} · Day ${dayNum} · quests completed: ${questsDone}${bossInfo}${gate && !gate.opened ? ` · portal to ${WORLDS[gate.to].name}: ${Math.min(questsDone, gate.need)} / ${gate.need}` : ""}${WORLD === "rome" ? (unlocked.has("laurel") ? " · 🏆 Champion of Rome!" : ` · Champion of Rome: ${Math.min(questsDone, CHAMPION)} / ${CHAMPION}`) : ""} · zombies defeated: ${kills}`; show("pause"); }
+  $("pauseInfo").textContent = `${WORLDS[WORLD].icon} ${WORLDS[WORLD].name} · Day ${dayNum} · quests completed: ${questsDone}${bossInfo}${gate && !gate.opened ? ` · portal to ${WORLDS[gate.to].name}: ${Math.min(questsDone, gate.need)} / ${gate.need}` : ""}${WORLD === "rome" ? (unlocked.has("laurel") ? " · 🏆 Champion of Rome!" : ` · Champion of Rome: ${Math.min(questsDone, CHAMPION)} / ${CHAMPION}`) : ""} · ${FOE.many} defeated: ${kills}`; show("pause"); }
 document.addEventListener("pointerlockchange", () => {
   if (document.pointerLockElement === renderer.domElement) { padPlay = false; playing = true; menu = null; chestKey = null; show(null); }
   else { playing = false; sprinting = false; lmb = false; mining = null; if (menu) show(menu); else if (!player.dead) showPause(); save(); }
