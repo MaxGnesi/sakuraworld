@@ -2510,9 +2510,41 @@ function updateFish(dt) {
     f.g.rotation.y = Math.atan2(f.vel.x, f.vel.z); f.ph += dt * 10; f.tail.rotation.y = Math.sin(f.ph) * 0.5;
   }
 }
-function catchFish(f) { removeFish(f);
-  if (f.koi) { mats.fish++; mats.diamond += 2; koiCaught++; player.hp = maxHp(); saveDirty = true; SFX.splash(); SFX.fanfare(); burst(f.pos.x, f.pos.y + 0.5, f.pos.z, 0xffd54a, 30, 4);
-    toast(`✨ A GOLDEN KOI! Lucky you!<br>+2 💎 Diamonds, all hearts full. Golden koi caught: ${koiCaught}`, true); questEvent("fish"); return; } mats.fish++; saveDirty = true; SFX.splash(); SFX.ding(); toast("🐟 You caught a fish! (press F to eat one)"); questEvent("fish"); }
+function catchFish(f) { removeFish(f); landFish(f.koi, f.pos); }
+// ---------- Fishing rod: cast, wait for the float to dip, click quickly ----------
+let bob = null; // { g, line, x, y, z, t, state: "wait" | "bite", win }
+function waterAlong(o, d, max) { // where your line lands: the surface of the first water you look at
+  for (let t = 0.5; t < max; t += 0.2) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, fx = Math.floor(x), fz = Math.floor(z), b = get(fx, Math.floor(y), fz);
+    if (b === WATER) { let yy = Math.floor(y); while (get(fx, yy + 1, fz) === WATER) yy++; return get(fx, yy + 1, fz) ? null : [x, yy + 1.04, z]; }
+    if (b && !LEAFY[b]) return null; } return null; }
+const fishNear = (x, z) => fishes.some(f => Math.hypot(f.pos.x - x, f.pos.z - z) < 7);
+const biteWait = (x, z) => fishNear(x, z) ? 2.5 + Math.random() * 5 : 9 + Math.random() * 9; // cast where you see fish: they bite sooner
+function removeBob() { if (!bob) return; scene.remove(bob.g); scene.remove(bob.line); bob.line.geometry.dispose(); bob = null; }
+function useRod() {
+  if (bob) { // reel in
+    if (bob.state === "bite") { const p = new THREE.Vector3(bob.x, bob.y, bob.z), koi = Math.random() < (KIT === "sakura" ? 0.08 : 0.05); removeBob(); SFX.splash(); landFish(koi, p); }
+    else { toast("🎣 Too early! The fish got scared. Wait until the float dips UNDER the water, then click."); tone("sine", 600, 300, 0.12, 0.08); removeBob(); }
+    swingT = 0.25; return; }
+  const p = waterAlong(eye(), lookDir(), 16); if (!p) { toast("🎣 Look at the water of a lake or river and click to cast your line."); return; }
+  const g = new THREE.Group(), part = (w, h, col, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true })); m.position.y = y; m.renderOrder = 20; g.add(m); return m; };
+  part(0.3, 0.18, 0xff2a1a, 0.09); part(0.3, 0.12, 0xffffff, -0.06); part(0.05, 0.35, 0xff2a1a, 0.35); part(0.11, 0.11, 0xffe14a, 0.55); // a big red and white float with a little flag on top
+  g.position.set(...p); scene.add(g);
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthTest: false })); line.frustumCulled = false; line.renderOrder = 19; scene.add(line);
+  bob = { g, line, x: p[0], y: p[1], z: p[2], t: biteWait(p[0], p[2]), state: "wait", win: 0 }; swingT = 0.25; tone("sine", 300, 900, 0.15, 0.08); noiseBurst(0.05, 0.12, 1500);
+}
+function updateBob(dt) {
+  if (!bob) return; const b = bob;
+  if (player.dead || item().tool !== "rod" || Math.hypot(player.pos.x - b.x, player.pos.z - b.z) > 20) { removeBob(); return; }
+  let dy = Math.sin(clock * 2) * 0.03;
+  if (b.state === "wait") { b.t -= dt; if (b.t < 1.2) dy += Math.sin(clock * 30) * 0.03; // a nibble…
+    if (b.t <= 0) { b.state = "bite"; b.win = 0.9; SFX.splash(); burst(b.x, b.y + 0.1, b.z, 0x9ad8ff, 10, 2); } }
+  else { dy = -0.38; b.win -= dt; if (b.win <= 0) { b.state = "wait"; b.t = biteWait(b.x, b.z) + 2; toast("🎣 Too slow, the fish got away! Keep watching the float…"); } }
+  b.g.position.set(b.x, b.y + dy, b.z); b.g.scale.setScalar(Math.max(1, Math.hypot(player.pos.x - b.x, player.pos.z - b.z) / 6)); // stays easy to see far away
+  const tip = camera.localToWorld(new THREE.Vector3(0.32, 0.38, -1.1)), pos = b.line.geometry.attributes.position; pos.setXYZ(0, tip.x, tip.y, tip.z); pos.setXYZ(1, b.x, b.y + dy + 0.08, b.z); pos.needsUpdate = true;
+}
+function landFish(koi, pos) {
+  if (koi) { const f = { pos }; mats.fish++; mats.diamond += 2; koiCaught++; player.hp = maxHp(); saveDirty = true; SFX.splash(); SFX.fanfare(); burst(f.pos.x, f.pos.y + 0.5, f.pos.z, 0xffd54a, 30, 4);
+    toast(`✨ A GOLDEN KOI! Lucky you!<br>+2 💎 Diamonds, all hearts full. Golden koi caught: ${koiCaught}`, true); questEvent("fish"); return; } burst(pos.x, pos.y + 0.3, pos.z, 0x9ad8ff, 12, 2.5); mats.fish++; saveDirty = true; SFX.splash(); SFX.ding(); toast("🐟 You caught a fish! (press F to eat one)"); questEvent("fish"); }
 
 // ---------- Mummies in the tomb ----------
 let mummyT = 0;
@@ -2966,6 +2998,8 @@ addItem("kh_gold", { world: "egypt", tool: "sword", dmg: 5.5, color: 0xffd34a, n
 addItem("kh_lapis", { world: "egypt", tool: "sword", dmg: 7, color: 0x3a5ad8, name: "Lapis khopesh (diamond)", dur: 360, fixMat: "diamond", need: "forge", desc: "Blue as the Nile at night. Very strong" });
 addItem("spear_horus", { world: "egypt", tool: "sword", spear: true, reach: 4.8, dmg: 6, color: 0xe8c860, name: "Spear of Horus", dur: 250, fixMat: "iron", need: "forge", desc: "A long spear: hit enemies from further away" });
 addItem("staff_ra", { world: "egypt", tool: "bow", proj: "sun", dmg: 7, speed: 26, color: 0xffc830, glow: true, name: "Staff of Ra", need: "pyramid_treasure", desc: "Shoots blazing sun-balls: no arrows needed. Mummies burn! Hold it to light up dark places" });
+addItem("rod", { tool: "rod", need: "forge", color: 0x8a5a2a, name: "Fishing rod", desc: "Cast it into a lake or river, wait for the float to dip under, then click quickly!" });
+addItem("harpoon", { tool: "harpoon", need: "forge", reach: 4.5, dmg: 3, color: 0xb8c0cc, name: "Harpoon", desc: "For diving: the only way to catch fish underwater. It pokes enemies a little too" });
 addItem("cat", { tool: "cat", need: "cat", name: "Bastet's cat", desc: "Click to call her, click again to send her home" });
 addItem("sling", { world: "egypt", tool: "bow", proj: "stone", dmg: 3, speed: 26, color: 0x8a6a3a, name: "Sling (shoots stones)" });
 addItem("bow_ra", { world: "egypt", tool: "bow", dmg: 6.5, speed: 44, color: 0xf2c440, glow: true, name: "Golden Bow of Ra", need: "forge", desc: "Ra is the sun god. Its arrows fly far and hit hard" });
@@ -3038,6 +3072,7 @@ const RECIPES = [
   ["kh_iron", { iron: 3, coal: 1 }], ["kh_gold", { gold: 3, coal: 1 }], ["kh_lapis", { diamond: 3, iron: 1, coal: 1 }], ["spear_horus", { iron: 3, gold: 1, coal: 1 }], ["bow_ra", { gold: 2, iron: 1, feather: 3, coal: 1 }],
   ["gladius", { iron: 3, coal: 1 }], ["spatha", { gold: 3, coal: 1 }], ["gladius_imp", { diamond: 3, iron: 1, coal: 1 }], ["crossbow", { iron: 3, gold: 1, coal: 1 }], ["pilum", { iron: 1 }, 4],
   ["sapara", { iron: 3, coal: 1 }], ["mace_gold", { gold: 3, coal: 1 }], ["sapara_lapis", { diamond: 3, iron: 1, coal: 1 }], ["bow_comp", { iron: 2, gold: 1, feather: 3, coal: 1 }],
+  ["rod", { iron: 1 }], ["harpoon", { iron: 2, coal: 1 }],
   ["armor_iron", { iron: 5, coal: 2 }], ["armor_diamond", { diamond: 5, coal: 2 }],
   ["b" + IRON_BLOCK, { iron: 2 }, 1], ["b" + GOLD_BLOCK, { gold: 2 }, 1], ["b" + DIAMOND_BLOCK, { diamond: 2 }, 1], ["b" + CRYSTAL, { crystal: 2 }, 1],
 ];
@@ -3179,6 +3214,7 @@ function primary() {
   const o = eye(), d = lookDir(), it = item(), hit = raycastBlock(o, d, 6);
   if (hit && hit.t < 4.5 && get(hit.x, hit.y, hit.z) === CANOPIC) { swingT = 0.25; smashJar(hit.x, hit.y, hit.z); return; } // canopic jars break with one hit of anything
   if (it.tool === "cat") { toggleCat(); cool = 0.5; return; }
+  if (it.tool === "rod") { useRod(); cool = 0.3; return; }
   if (it.tool === "bow") {
     if (it.proj === "sun") { cool = 0.45; tone("sine", 500, 1200, 0.18, 0.12); noiseBurst(0.08, 0.15, 3000);
       const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe060 })); const halo = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff8a20, transparent: true, opacity: 0.45 })); m.add(halo);
@@ -3198,10 +3234,12 @@ function primary() {
     arrows.push({ m, pos: m.position, vel: d.clone().multiplyScalar(it.speed), life: 6, stuck: false, dmg: it.dmg, star: true, ammo: it.ammo, jav: !!it.javelin });
     return;
   }
-  const sword = it.tool === "sword", reach = sword ? (it.reach || 3.4) : 2.6;
+  const sword = it.tool === "sword", reach = sword || it.tool === "harpoon" ? (it.reach || 3.4) : 2.6;
   const zt = targetZombie(o, d, reach), ft = targetFish(o, d, reach);
-  if (ft && (!zt || ft.t < zt.t) && (!hit || ft.t < hit.t)) { cool = 0.3; swingT = 0.25; if (sword) slash(); catchFish(ft.f); return; }
-  if (zt && (!hit || zt.t < hit.t)) { cool = sword ? 0.4 : 0.5; swingT = 0.25; if (sword) { slash(); hitStop = 0.06; } const dm = (sword ? (worn(it) ? ITEMS.sword.dmg : it.dmg) : it.tool === "pick" ? 2 : 1) * (flurryT > 0 ? 2 : 1);
+  if (ft && (!zt || ft.t < zt.t) && (!hit || ft.t < hit.t)) { cool = 0.3; swingT = 0.25;
+    if (it.tool === "harpoon") { catchFish(ft.f); return; } // only a harpoon is quick enough underwater
+    if (sword) slash(); ft.f.vel.multiplyScalar(-3); ft.f.turnT = 1; if (tooHardT <= 0) { tooHardT = 2; toast("🐟 Whoosh, too slippery! Fish are too quick for that. Make a 🎣 fishing rod or a 🔱 harpoon at the forge."); } return; }
+  if (zt && (!hit || zt.t < hit.t)) { cool = sword ? 0.4 : 0.5; swingT = 0.25; if (sword) { slash(); hitStop = 0.06; } const dm = (sword ? (worn(it) ? ITEMS.sword.dmg : it.dmg) : it.tool === "harpoon" ? it.dmg : it.tool === "pick" ? 2 : 1) * (flurryT > 0 ? 2 : 1);
     hurtZombie(zt.zb, dm, d); if (it.cleave) for (const o of frontFoes(reach + 0.4, 0.5)) if (o !== zt.zb) hurtZombie(o, dm, d); if (sword) wearOut(it);
     if (it.key === "sword_sakura") burst(zt.zb.pos.x, zt.zb.pos.y + 1.2, zt.zb.pos.z, 0xffb7d5, 10, 3); return; }
   if (sword) { cool = 0.3; swingT = 0.25; SFX.swing(); slash(); return; } // katanas fight, they don't dig (use a pickaxe or a block to break things)
@@ -3291,7 +3329,7 @@ function useCampfire(x, y, z) { // hold a bow: dip arrows in pitch and light the
 function eatFish() {
   if (player.dead) return;
   const treat = ["onigiri", "honeycake", "dates", "olives"].find(k => mats[k] > 0);
-  if (!mats.fish && !mats.cooked && !treat) { toast("No food yet: catch a fish in a lake with your katana (cook it on a campfire to heal more), or buy food at the market!"); return; }
+  if (!mats.fish && !mats.cooked && !treat) { toast("No food yet: catch a fish with a fishing rod (cook it on a campfire to heal more), or buy food at the market!"); return; }
   if (player.hp >= maxHp()) { toast("You're not hungry, your hearts are full."); return; }
   if (treat) { mats[treat]--; player.hp = Math.min(maxHp(), player.hp + 16); saveDirty = true; tone("sine", 450, 800, 0.2, 0.2); toast(`😋 ${MAT[treat].icon} ${MAT[treat].name}: delicious! +8 ♥`); return; }
   if (mats.cooked) { mats.cooked--; player.hp = Math.min(maxHp(), player.hp + 12); saveDirty = true; tone("sine", 400, 700, 0.2, 0.2); toast("😋 Yummy cooked fish! +6 ♥"); return; }
@@ -3431,7 +3469,7 @@ function questText(q) {
       : { title: "🐴 Horse whisperer", desc: "Tame a wild horse! Right-click it to climb on. It throws you off at first: keep trying, it trusts you more each time." };
     case "birds": return { title: "🐦 Bird hunter", desc: `Shoot ${q.goal} birds with your yumi or shuriken (they fly in the daytime).`, prog: `${q.n} / ${q.goal}` };
     case "survive": return { title: "🌙 Survivor", desc: "Don't die before the next sunrise. Build a safe house!", prog: q.failed ? "❌ You died. A new quest comes at sunrise." : "You win at sunrise" };
-    case "fish": return { title: "🎣 Fisher", desc: `Catch ${q.goal} fish in a lake: hit them with your katana.`, prog: `${q.n} / ${q.goal}` };
+    case "fish": return { title: "🎣 Fisher", desc: `Catch ${q.goal} fish: cast a 🎣 fishing rod into a lake and click when the float dips, or dive with a 🔱 harpoon. (Make them at the forge.)`, prog: `${q.n} / ${q.goal}` };
     case "zombies": return { title: `${FOE.icon} ${FOE.hunter}`, desc: `Defeat ${q.goal} ${FOE.many} tonight.`, prog: `${q.n} / ${q.goal}` };
   }
 }
@@ -3701,6 +3739,15 @@ function buildHeld() {
     const g = new THREE.Group(), shaft = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.95, 0.035), new THREE.MeshLambertMaterial({ color: 0x8a6a3a }));
     const tip = new THREE.Mesh(new THREE.BoxGeometry(0.06, it.javelin ? 0.22 : 0.16, 0.03), new THREE.MeshLambertMaterial({ color: it.javelin ? 0xc8d0da : it.color, emissive: it.spear ? 0x332200 : 0 })); tip.position.y = 0.55;
     g.add(shaft, tip); g.rotation.set(-0.35, 0, -0.3); g.position.y = 0.1; held.add(g);
+  } else if (it.tool === "rod") { // a long bamboo fishing rod with a little reel
+    const g = new THREE.Group(), pole = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.3, 0.03), new THREE.MeshLambertMaterial({ color: 0xa8844a })); pole.position.y = 0.4;
+    const reel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), new THREE.MeshLambertMaterial({ color: 0x555555 })); reel.position.set(0.04, -0.12, 0);
+    g.add(pole, reel); g.rotation.set(-0.7, 0, -0.25); g.position.y = 0.05; held.add(g);
+  } else if (it.tool === "harpoon") { // a harpoon: a long shaft with a barbed tip
+    const g = new THREE.Group(), shaft = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.0, 0.035), new THREE.MeshLambertMaterial({ color: 0x7a5a3a }));
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.18, 0.03), new THREE.MeshLambertMaterial({ color: 0xb8c0cc })); tip.position.y = 0.58;
+    const barb = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.03), new THREE.MeshLambertMaterial({ color: 0xb8c0cc })); barb.position.y = 0.5;
+    g.add(shaft, tip, barb); g.rotation.set(-0.35, 0, -0.3); g.position.y = 0.1; held.add(g);
   } else if (it.proj === "sun") { // the Staff of Ra: a golden staff with a blazing sun disc
     const g = new THREE.Group(), shaft = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.9, 0.04), new THREE.MeshLambertMaterial({ color: 0xc89a30, emissive: 0x332200 }));
     const disc = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd040 })); disc.position.y = 0.52;
@@ -3804,6 +3851,12 @@ function iconHTML(key) {
     else if (it.tool === "sword") c = swordCanvas(it);
     else if (it.tool === "bow") c = bowCanvas(it);
     else if (it.tool === "shuriken") c = starCanvas();
+    else if (it.tool === "rod") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.lineCap = "round";
+      x.lineWidth = 2.5; x.strokeStyle = "#a8844a"; x.beginPath(); x.moveTo(4, 29); x.lineTo(26, 4); x.stroke(); x.lineWidth = 1; x.strokeStyle = "#333"; x.beginPath(); x.moveTo(26, 4); x.quadraticCurveTo(30, 16, 24, 25); x.stroke();
+      x.fillStyle = "#e03a30"; x.fillRect(21, 23, 6, 4); x.fillStyle = "#fff"; x.fillRect(21, 27, 6, 3); }
+    else if (it.tool === "harpoon") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.lineCap = "round";
+      x.lineWidth = 2.5; x.strokeStyle = "#7a5a3a"; x.beginPath(); x.moveTo(4, 28); x.lineTo(23, 9); x.stroke();
+      x.fillStyle = "#b8c0cc"; x.beginPath(); x.moveTo(30, 2); x.lineTo(21, 7); x.lineTo(25, 11); x.closePath(); x.fill(); x.fillRect(18, 9, 3, 6); }
     else if (it.tool === "cat") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.font = "24px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("🐱", 16, 18); }
     else if (it.tool === "pick") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d");
       x.lineWidth = 4; x.strokeStyle = "#7a5530"; x.beginPath(); x.moveTo(6, 27); x.lineTo(22, 11); x.stroke();
@@ -3886,7 +3939,7 @@ $("forgeList").addEventListener("click", e => {
   const [k, cost, batch] = RECIPES[+b.dataset.r]; for (const m in cost) mats[m] -= cost[m];
   if (batch) { const first = !unlocked.has(k); unlock(k); mats[ITEMS[k].ammo] += batch; saveDirty = true; SFX.ding(); renderForge(); buildHotbar();
     toast(first ? `🔨 You made ${batch === 1 ? "a" : batch} ${ITEMS[k].name}! Put it in your hotbar from the inventory.` : `🔨 +${batch} ${ITEMS[k].name} (you have ${mats[ITEMS[k].ammo]})`); return; }
-  unlock(k); SFX.fanfare(); renderForge(); toast(`🔨 You made: ${ITEMS[k].name}!`);
+  unlock(k); SFX.fanfare(); renderForge(); toast(`🔨 You made: ${ITEMS[k].name}!${HOTBAR.includes(k) ? "" : " Put it in your hotbar from the inventory (E)."}`);
 });
 function openMenu(which, ck) {
   menu = which; chestKey = ck || null; for (const k in keys) keys[k] = false;
@@ -4234,7 +4287,7 @@ function step(dt) {
   fishT -= dt; if (fishT <= 0) { fishT = 4; if (fishes.length < 16) spawnFish(); }
   updateFish(dt);
   updateBirds(dt, night);
-  updateTomb(dt); updateHawara(dt); updateCat(dt); drawMazeMini();
+  updateTomb(dt); updateHawara(dt); updateBob(dt); updateCat(dt); drawMazeMini();
   updateCampfires(dt); updateTrader(dt); updateVillagers(dt, night);
   updateQuestObjs(dt, clock);
   // arrows
@@ -4337,7 +4390,7 @@ requestAnimationFrame(frame);
 window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
