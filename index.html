@@ -242,7 +242,9 @@ const SANDSTONE = 62, PALM = 63, PALM_LEAVES = 64, PORTAL = 65, PORTAL_STONE = 6
 const MUDBRICK = 76, GLAZED = 77, GLAZED_LION = 78, GLAZED_DRAGON = 79, BASALT = 80, GATE_SEAL = 81, CANOPIC = 82, CAMPFIRE = 83, ROSETTA = 84, PAPYRUS = 85, FIELD = 86, STALL = 87;
 const PEACH = 88, MIKAN = 89, BERRY = 90, TEA = 91, KETTLE = 92, OFFERING = 93, BELL = 94, RAKED = 95, TORO = 96, TORO_LIT = 97;
 const ROSE = 98, LILY = 99, IRIS = 100, JASMINE = 101; // flowers to plant (the Hanging Gardens bloom with them)
-const FLOWERS = [ROSE, LILY, IRIS, JASMINE]; // Sakura Valley: fruit, the tea kettle, the offering box, the temple bell, raked zen sand, stone lanterns // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
+const FLOWERS = [ROSE, LILY, IRIS, JASMINE];
+const PAINT0 = 102; // six Egyptian wall paintings: 102..107 (Eye of Horus, ankh, scarab, lotus, a walking Egyptian, a boat on the Nile)
+const isPaint = b => b >= PAINT0 && b < PAINT0 + 6; // Sakura Valley: fruit, the tea kettle, the offering box, the temple bell, raked zen sand, stone lanterns // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
 let tomb = null; // the mummy's tomb: a labyrinth deep in the mountain
 const TRANSP = { [ROSE]: 1, [LILY]: 1, [IRIS]: 1, [JASMINE]: 1, [PEACH]: 1, [MIKAN]: 1, [BERRY]: 1, [TEA]: 1, [PAPYRUS]: 1, [CAMPFIRE]: 1, [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
 const LEAFY = { [ROSE]: 1, [LILY]: 1, [IRIS]: 1, [JASMINE]: 1, [PEACH]: 1, [MIKAN]: 1, [BERRY]: 1, [TEA]: 1, [PAPYRUS]: 1, [LEAVES]: 1, [BLOSSOM]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
@@ -1527,7 +1529,7 @@ const jit = (R, c, v) => c.map(k => Math.max(0, Math.min(255, k + (R() - 0.5) * 
 const T = { GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, LOG_SIDE: 4, LOG_TOP: 5, LEAVES: 6, PLANKS: 7, GLASS: 8, SAND: 9, BEDROCK: 10, BRICK: 11, COBBLE: 12, BLOSSOM: 13, CHERRY_SIDE: 14, CHERRY_TOP: 15, PETAL_TOP: 16, PETAL_SIDE: 17, DOOR_LOW: 18, DOOR_UP: 19,
   WATER: 20, COAL_ORE: 21, IRON_ORE: 22, GOLD_ORE: 23, DIAMOND_ORE: 24, FORGE_FRONT: 25, FORGE_SIDE: 26, FORGE_TOP: 27, CHEST_FRONT: 28, CHEST_SIDE: 29, CHEST_TOP: 30, TREASURE_FRONT: 31, TREASURE_SIDE: 32,
   BED_TOP: 33, BED_SIDE: 34, BIRCH_SIDE: 35, BIRCH_TOP: 36, BIRCH_LEAVES: 37, PINE_SIDE: 38, PINE_TOP: 39, PINE_LEAVES: 40, MAPLE: 41, IRON_BLOCK: 42, GOLD_BLOCK: 43, DIAMOND_BLOCK: 44, RAINBOW: 45, CRYSTAL: 46, SNOW_TOP: 47, SNOW_SIDE: 48, GRANITE: 49, TOMB_BRICK: 50, TOMB_GLYPH: 51, LAMP: 52, FOSSIL0: 53,
-  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87, PEACH: 88, MIKAN: 89, BERRY: 90, TEA: 91, KETTLE: 92, OFFERING: 93, BELL: 94, RAKED: 95, TORO: 96, TORO_LIT: 97, ROSE: 98, LILY: 99, IRIS: 100, JASMINE: 101 };
+  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87, PEACH: 88, MIKAN: 89, BERRY: 90, TEA: 91, KETTLE: 92, OFFERING: 93, BELL: 94, RAKED: 95, TORO: 96, TORO_LIT: 97, ROSE: 98, LILY: 99, IRIS: 100, JASMINE: 101, PAINT0: 102 };
 const doorWood = (x, y, R) => jit(R, x % 5 === 0 ? [120, 84, 46] : [158, 116, 66], 14);
 const stoneCol = (R) => R() < 0.12 ? jit(R, [100, 100, 104], 14) : jit(R, [128, 128, 130], 18);
 const ringTop = (bark, a, b) => (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7 ? bark : jit(R, Math.floor(d) % 3 === 0 ? a : b, 12); };
@@ -1651,6 +1653,16 @@ paint(T.ROSE, flowerTile([210, 30, 50], [120, 10, 20]), 110);
 paint(T.LILY, flowerTile([250, 246, 236], [240, 190, 40]), 111);
 paint(T.IRIS, flowerTile([130, 80, 210], [250, 210, 60]), 112);
 paint(T.JASMINE, (x, y, R) => R() < 0.15 ? [0, 0, 0, 0] : (x * 3 + y * 5) % 7 === 0 ? jit(R, [255, 255, 250], 8) : jit(R, [50, 120, 45], 22), 113);
+const PAINTINGS = [ // 12x12 pictures in the flat Egyptian style
+  ["............", "kkkkkkkkkkkk", "............", "...kkkkkk...", ".kk.wwwwkk..", "k..wkkkkwwkk", ".kk.wkkw.kk.", "...kkkkkk...", ".....k.k....", ".....k..k...", "....kk...kk.", "............"],
+  ["....yyyy....", "...y....y...", "...y....y...", "...y....y...", "....y..y....", ".yyyyyyyyyy.", ".....yy.....", ".....yy.....", ".....yy.....", ".....yy.....", ".....yy.....", "............"],
+  [".....rr.....", "....rrrr....", ".....rr.....", "...k.gg.k...", "..k.gggg.k..", "...gbggbg...", "..kgbggbgk..", "...gbggbg...", "..k.gggg.k..", "...k.gg.k...", "............", "............"],
+  ["............", ".....bb.....", "..b..bb..b..", "..bb.bb.bb..", "...bbbbbb...", "....bbbb....", ".....gg.....", ".....g......", "....g.......", "....g..gg...", "bbbbbbbbbbbb", ".b..b..b..b."],
+  [".....kk.....", "....kkkk....", "....kkss....", ".....ss.....", "....ywwy....", "...ssyyss...", "..s.ssss.s..", ".....ww.....", "....wwww....", "....s..s....", "...s....s...", "..kk....kk.."],
+  ["......y.....", "......y.....", "....wwyww...", "....wwyww...", "......y.....", "......y.....", "kk...yy...kk", ".kyyyyyyyyk.", "..kyyyyyyk..", "............", "bbbbbbbbbbbb", ".b..b..b..b."]];
+const PCOL = { k: [34, 26, 22], w: [242, 238, 222], b: [40, 96, 176], g: [52, 140, 96], y: [222, 172, 40], r: [178, 52, 30], s: [168, 92, 52] };
+PAINTINGS.forEach((art, i) => paint(T.PAINT0 + i, (x, y, R) => { if (y === 0 || y === 15) return (x >> 1) % 2 ? jit(R, [40, 96, 176], 8) : jit(R, [222, 172, 40], 8); if (y === 1 || y === 14) return jit(R, [178, 52, 30], 8);
+  const c = x >= 2 && x < 14 && y >= 2 && y < 14 ? art[y - 2][x - 2] : "."; return c === "." ? jit(R, [228, 206, 158], 10) : jit(R, PCOL[c], 14); }, 120 + i));
 paint(T.TORO_LIT, (x, y, R) => (x > 3 && x < 12 && y > 3 && y < 12) ? jit(R, [255, 196, 90], 30) : jit(R, [150, 146, 136], 14), 109);
 paint(T.CAMPFIRE_TOP, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 6.5 ? jit(R, [128, 126, 124], 18) : d > 5.2 ? jit(R, [70, 70, 74], 8) : d < 2.5 ? jit(R, [255, 220, 90], 30) : jit(R, R() < 0.5 ? [255, 120, 20] : [120, 40, 10], 30); }, 94);
 paint(T.GATE_SEAL, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5), a = Math.atan2(y - 7.5, x - 7.5), rim = 2.2 + 4.3 * Math.pow(Math.abs(Math.cos(4 * a)), 6);
@@ -1684,7 +1696,7 @@ function tileFor(b, f) { // faces: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z
     case FENCE: case GATE_X: case GATE_Z: case GATE_XO: case GATE_ZO: return T.PLANKS;
     case SANDSTONE: return tb ? T.SANDSTONE_TOP : T.SANDSTONE_SIDE;
     case PALM: return tb ? T.PALM_TOP : T.PALM_SIDE;
-    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case ROSE: return T.ROSE; case LILY: return T.LILY; case IRIS: return T.IRIS; case JASMINE: return T.JASMINE; case PEACH: return T.PEACH; case MIKAN: return T.MIKAN; case BERRY: return T.BERRY; case TEA: return T.TEA; case KETTLE: return T.KETTLE; case OFFERING: return T.OFFERING; case BELL: return T.BELL; case RAKED: return f === 3 ? T.RAKED : T.SAND; case TORO: return tb ? T.STONE : T.TORO; case TORO_LIT: return tb ? T.STONE : T.TORO_LIT; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
+    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case ROSE: return T.ROSE; case 102: case 103: case 104: case 105: case 106: case 107: return T.PAINT0 + b - PAINT0; case LILY: return T.LILY; case IRIS: return T.IRIS; case JASMINE: return T.JASMINE; case PEACH: return T.PEACH; case MIKAN: return T.MIKAN; case BERRY: return T.BERRY; case TEA: return T.TEA; case KETTLE: return T.KETTLE; case OFFERING: return T.OFFERING; case BELL: return T.BELL; case RAKED: return f === 3 ? T.RAKED : T.SAND; case TORO: return tb ? T.STONE : T.TORO; case TORO_LIT: return tb ? T.STONE : T.TORO_LIT; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
     case DIRT: return T.DIRT; case STONE: return T.STONE; case LEAVES: return T.LEAVES; case PLANKS: return T.PLANKS;
     case GLASS: return T.GLASS; case SAND: return T.SAND; case BEDROCK: return T.BEDROCK; case BRICK: return T.BRICK; case COBBLE: return T.COBBLE;
     case WATER: return T.WATER; case COAL_ORE: return T.COAL_ORE; case IRON_ORE: return T.IRON_ORE; case GOLD_ORE: return T.GOLD_ORE; case DIAMOND_ORE: return T.DIAMOND_ORE;
@@ -2001,6 +2013,7 @@ function burst(x, y, z, color, n = 10, spd = 3) {
     parts.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * spd, Math.random() * spd, (Math.random() - 0.5) * spd), life: 0.5 + Math.random() * 0.4 });
   }
 }
+const NEED_TIER_LATE = [];
 const BLOCK_COL = { [ROSE]: 0xd02a40, [LILY]: 0xf6f2e6, [IRIS]: 0x8a50d2, [JASMINE]: 0x3a7a30, [PEACH]: 0xf8a090, [MIKAN]: 0xf89a20, [BERRY]: 0x4a5ad8, [TEA]: 0x6ab040, [KETTLE]: 0x303034, [OFFERING]: 0xa06a30, [BELL]: 0xb08a40, [RAKED]: 0xe6e2d6, [TORO]: 0x8a8a8c, [TORO_LIT]: 0xffc860, [STALL]: 0xe0503a, [ROSETTA]: 0x40424a, [PAPYRUS]: 0x5aa040, [FIELD]: 0x9ab050, [CAMPFIRE]: 0xff8a20, [GRASS]: 0x6aa83a, [DIRT]: 0x86603f, [STONE]: 0x808082, [LOG]: 0x6c5434, [LEAVES]: 0x3a7a28, [PLANKS]: 0xa88652, [GLASS]: 0xcfe8ff, [SAND]: 0xdbcda0, [BRICK]: 0x9a402e, [COBBLE]: 0x8a8a8c,
   [BLOSSOM]: 0xffb7d5, [CHERRY]: 0x56302e, [PETALGRASS]: 0x9ab060, [WATER]: 0x3a78d0, [COAL_ORE]: 0x333336, [IRON_ORE]: 0xd8aa82, [GOLD_ORE]: 0xfad232, [DIAMOND_ORE]: 0x5aebe6,
   [FORGE]: 0x707074, [CHEST]: 0xa06e37, [TREASURE]: 0xebb928, [BED]: 0xdc3c50, [BIRCH]: 0xdedcd4, [BIRCH_LEAVES]: 0x82b446, [PINE]: 0x4a3420, [PINE_LEAVES]: 0x2c5a36, [MAPLE_LEAVES]: 0xe0702a,
@@ -3194,8 +3207,10 @@ for (let b = FENCE; b <= GATE_ZO; b++) HARD[b] = 0.4;
 HARD[CHEST] = 0.5; HARD[BED] = 0.5; for (const b of [DOOR_A, DOOR_B, DOOR_AO, DOOR_BO]) HARD[b] = 0.4;
 HARD[SHOJI] = 0.2; HARD[TATAMI] = 0.3; HARD[LACQUER] = 0.4; HARD[MOSAIC] = 0.6; HARD[LANTERN] = 0.2; HARD[CAMPFIRE] = 0.3; HARD[PAPYRUS] = 0.1; HARD[FIELD] = 0.4;
 HARD[MUDBRICK] = 0.5; HARD[GLAZED] = HARD[GLAZED_LION] = HARD[GLAZED_DRAGON] = 0.7; HARD[BASALT] = 1.2;
+for (let i = 0; i < 6; i++) { NEED_TIER_LATE.push(PAINT0 + i); BLOCK_COL[PAINT0 + i] = 0xc8a060; }
 HARD[ROSE] = HARD[LILY] = HARD[IRIS] = HARD[JASMINE] = 0.05; HARD[PEACH] = HARD[MIKAN] = HARD[BERRY] = HARD[TEA] = 0.1; HARD[RAKED] = 0.3; HARD[SANDSTONE] = 0.6; HARD[PALM] = 0.4; HARD[MARBLE] = 0.7; HARD[ROOF] = 0.5;
-const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99, [SEAL]: 99, [GATE_SEAL]: 99, [CANOPIC]: 99, [STALL]: 99, [KETTLE]: 99, [OFFERING]: 99, [BELL]: 99, [TORO]: 99, [TORO_LIT]: 99 }; // granite needs an iron pickaxe; the tomb can't be broken at all
+const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99, [SEAL]: 99, [GATE_SEAL]: 99, [CANOPIC]: 99, [STALL]: 99, [KETTLE]: 99, [OFFERING]: 99, [BELL]: 99, [TORO]: 99, [TORO_LIT]: 99 };
+for (const b of NEED_TIER_LATE) NEED_TIER[b] = 99; // the paintings can't be broken, like the tomb walls // granite needs an iron pickaxe; the tomb can't be broken at all
 let mining = null, lmb = false, tooHardT = 0, regrow = [];
 // ---------- Magic walls ----------
 // The great monuments of the ancient worlds can't be broken: a magic keeps them as they were. Treasure chests and jars inside still work,
@@ -3292,6 +3307,13 @@ function valleyExtras() {
   for (let z = 102; z <= 138; z += 3) for (let x = 146; x <= 184; x++) { const y = ground(x, z); if (y >= 0 && (x % 14) !== 0) w(x, y + 1, z, TEA); }
   return temple;
 }
+function paintTombs() { // brighten the tomb walls with paintings at head height, in chambers, corridors and labyrinths
+  let n = 0;
+  for (let x = 1; x < W - 1; x++) for (let z = 1; z < D - 1; z++) for (let y = 3; y < H - 6; y++) { if (world[I(x, y, z)] !== TOMB_BRICK || (x * 7 + z * 13 + y * 3) % 4) continue;
+    for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ax = x + a, az = z + c; if (world[I(ax, y, az)] || world[I(ax, y - 1, az)] || !world[I(ax, y - 2, az)]) continue;
+      let roof = false; for (let k = 1; k <= 4; k++) if (world[I(ax, y + k, az)]) { roof = true; break; } if (!roof) continue;
+      world[I(x, y, z)] = PAINT0 + (x * 31 + z * 17 + y) % 6; n++; break; } }
+  return n; }
 function growValley(s) { // a valley saved before it grew: keep every old block, new land (temple, orchards) east and south of it
   const OW = 128, OD = 96, oi = (x, y, z) => x + z * OW + y * OW * OD;
   genWorld(Math.floor(Math.random() * 1e9));
@@ -4363,7 +4385,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, swapDay, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
-      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, placed: [...placedSet], egy: egySites, shop, hawara, temple, fruitR, babq, prizesV3: 1, egyptV2: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
+      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, paintV1: paintedV1 ? 1 : 0, placed: [...placedSet], egy: egySites, shop, hawara, temple, fruitR, babq, prizesV3: 1, egyptV2: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && ITEMS[k].gear), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) {}
 }
 function applyProfile(newWorld) { // what travels between worlds: what you wear, your fossils, boss wins and records. Weapons, tools and materials stay in each world.
@@ -4400,7 +4422,7 @@ function load() {
     if (WORLD === "babylon" && o.babq && !o.flowersV1) { for (let k = 0; k < o.babq.wet; k++) { const t = GARD(k), up = k < 3 ? GARD(k + 1) : null; // watered terraces get the new flowers
         for (let x = t.xa + 1; x < t.xb; x++) for (let z = t.za + 1; z < t.zb; z++) if (!(up && x >= up.xa && x <= up.xb && z >= up.za && z <= up.zb) && world[I(x, t.yb, z)] === GRASS && !world[I(x, t.yb + 1, z)] && Math.random() < 0.12) world[I(x, t.yb + 1, z)] = pick(FLOWERS); } saveDirty = true; }
     babq = o.babq || null; if (WORLD === "babylon" && !babq) { babq = { wet: 0, zod: [] }; dryGardens(rawPut); saveDirty = true; setTimeout(() => toast("🌵 A dry wind blew through Babylon: the Hanging Gardens have dried out! Watch for the gardeners' quests, and look up at the night sky from the great ziggurat…", true), 9000); } // Babylons made before these quests
-    factN = o.facts || 0;
+    factN = o.facts || 0; paintedV1 = !!o.paintV1;
     if (WORLD === "egypt") for (const p of portals) if (p.to === "rome") p.to = "babylon"; // Babylon now lies between Egypt and Rome
     if (WORLD === "rome") for (const p of portals) if (p.to === "egypt") { p.to = "babylon"; p.need = 0; }
     if (WORLD === "egypt") { if (o.lair) lair = o.lair; else { addLair(); saveDirty = true; } } // Egypts made before the Scorpion King moved in
@@ -4418,7 +4440,7 @@ function load() {
     if (!o.hb || !o.hb.some(k => ITEMS[k] && ITEMS[k].tool === "pick")) setTimeout(() => toast("⛏️ New: a pickaxe! Find it in your inventory (E). Hold left click to mine."), 6500);
     return true; } catch (_) { return false; }
 }
-let grown = false, egyptExtra = [];
+let grown = false, egyptExtra = [], paintedV1 = false;
 function growEgypt(s) { // an Egypt saved before it grew: keep every old block, new desert (and the sphinx) east and south of it
   const OW = 128, OD = 96, oi = (x, y, z) => x + z * OW + y * OW * OD;
   genEgypt(Math.floor(Math.random() * 1e9)); egyptExtra = pyramids.filter(p => p.cx >= OW || p.cz >= OD);
@@ -4661,6 +4683,7 @@ if (WORLD === "rome" && fresh) setTimeout(() => toast("🏛️ Welcome to Ancien
 if (WORLD === "babylon" && fresh) setTimeout(() => toast("🦁 Welcome to Babylon, the greatest city of the ancient world! Follow the road to the blue Ishtar Gate. The great ziggurat waits at the end of the Processional Way. Ghost warriors roam at night!", true), 1500);
 if (WORLD === "egypt" && fresh) setTimeout(() => toast("🏜️ Welcome to Ancient Egypt! Camels roam the desert, pyramids hide treasure, and mummies walk at night. The portal home is right next to you.", true), 1500);
 if (!shop) addShop(); makeTrader(); makeVillagers();
+if ((WORLD === "egypt" || WORLD === "sakura") && !paintedV1) { paintTombs(); paintedV1 = true; saveDirty = true; if (!fresh) setTimeout(() => toast("🎨 Painters have been at work! The walls of the tombs and pyramids now have Egyptian paintings: the Eye of Horus, the ankh, a scarab, lotus flowers, people and boats on the Nile.", true), 14000); }
 if (WORLD === "egypt" && !hawara && addHawara()) setTimeout(() => toast("🏛️ Rumours say a great labyrinth lies under the desert… Look for 🏛️ on your map (M)!", true), 9000);
 makeCat();
 buildAll(); buildHotbar(); buildHeld();
@@ -4672,7 +4695,7 @@ requestAnimationFrame(frame);
 window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { magicWall, setTerrace, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
