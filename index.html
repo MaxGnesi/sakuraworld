@@ -3344,7 +3344,7 @@ function keyQuest() { // a quest whose prize you need to beat this world's boss
 function newQuest() {
   clearQuest();
   const types = ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful || WORLD === "valley" ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful || WORLD === "valley" ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "babylon" ? ["gardens", "gardens", ...(babq && babq.wet < 4 ? ["water", "water"] : []), ...(babq && babq.zod.length < 3 ? ["zodiac", "zodiac"] : [])] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => !quest || t !== quest.type);
-  const fossilDay = (!quest || quest.type !== "fossil") && Math.random() < 0.34;
+  const fossilDay = (!quest || quest.type !== "fossil") && Math.random() < 0.1; // about 1 quest in 10 is a fossil hunt
   const q = { type: fossilDay ? "fossil" : pick(types), day: dayNum, done: false, n: 0, prize: pickPrize() };
   const kq = keyQuest(); if (kq && !fossilDay && q.type !== kq && questsDone >= (kq === "pyramid" ? 6 : 3) && Math.random() < 0.5) q.type = kq; // gear you need for a boss keeps coming up
   if (q.type === "pyramid" && !unlocked.has("sunshield")) q.prize = { item: "sunshield" };
