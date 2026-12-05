@@ -30,6 +30,8 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 | Eat a fish (heals you) | `F` | D-pad down |
 | Pause and controls | `H` or `Esc` | + (controls: −) |
 
+**Jump on the wrong controller button?** Some controllers number their buttons differently. Pause the game, choose **🎮 Choose jump button** and press the button you want: it swaps places with the old jump button.
+
 ## What to do
 
 - **Daily quest:** every morning there's a new quest, shown at the top of the screen. It might be a treasure hunt, a tower to build, fish to catch or a fossil to dig up. Win it and you get a prize. If you don't finish, nothing bad happens.

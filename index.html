@@ -135,6 +135,7 @@
   <button class="btn hidden" id="bonusQ">🎯 One more quest today</button>
   <button class="btn hidden" id="swapQ">🎲 Swap today's quest</button>
   <button class="btn peaceBtn" style="font-size:16px;padding:8px 16px"></button>
+  <button class="btn" id="jumpBtn" style="font-size:16px;padding:8px 16px">🎮 Choose jump button</button>
   <button class="btn" id="resume">Resume</button>
   <button class="btn alt" id="showHelp">Controls (H)</button>
   <button class="btn alt" id="exportWorld">💾 Save world to a file</button>
@@ -2680,6 +2681,7 @@ for (const b of document.querySelectorAll(".peaceBtn")) b.onclick = () => { peac
     if (quest && !quest.done && (quest.type === "zombies" || quest.type === "survive")) { newQuest(); hudCache = ""; } }
   saveDirty = true; };
 peaceLabel();
+$("jumpBtn").onclick = () => { pickJump = true; padRawPrev = null; $("jumpBtn").textContent = "🎮 Now press the button you want for jumping…"; };
 $("play").onclick = resume; $("resume").onclick = resume;
 $("swapQ").onclick = () => { if (!quest || quest.done || swapDay === dayNum || quest.type === keyQuest()) return; const b = quest.bonus; newQuest(); quest.bonus = b; swapDay = dayNum; hudCache = ""; saveDirty = true; resume();
   setTimeout(() => toast(`🎲 New quest: ${questText(quest).title}. (One swap a day.)`, true), 400); };
@@ -2790,13 +2792,16 @@ function leaveGame() { padPlay = false; playing = false; sprinting = false; lmb 
 function pauseGame() { if (padPlay) { leaveGame(); showPause(); } else document.exitPointerLock && document.exitPointerLock(); }
 const deadZone = v => { const a = Math.abs(v); return a < 0.18 ? 0 : Math.sign(v) * (a - 0.18) / 0.82; };
 function visibleScreen() { return ["dead", "inv", "forge", "help", "pause", "title", "back", "finale"].find(id => !$(id).classList.contains("hidden")); }
+let jumpBtn = +(localStorage.getItem("sakuraworld_jumpbtn") || 0), pickJump = false, padRawPrev = null; // which controller button jumps (controllers number their buttons differently)
 function pollPad(dt) {
   const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
   if (!gp) { pad.jump = false; pad.mx = pad.mz = 0; $("padCursor").style.display = "none"; return; }
-  const now = gp.buttons.map(b => !!(b && b.pressed)), wasPrev = padPrev, down = i => now[i] && !wasPrev[i], up = i => !now[i] && wasPrev[i];
+  const raw = gp.buttons.map(b => !!(b && b.pressed)), now = raw.slice(); if (jumpBtn) { now[0] = raw[jumpBtn]; now[jumpBtn] = raw[0]; } // the chosen jump button swaps places with B
+  const wasPrev = padPrev, down = i => now[i] && !wasPrev[i], up = i => !now[i] && wasPrev[i];
   const ax = [0, 1, 2, 3].map(i => deadZone(gp.axes[i] || 0));
   if (now.some(Boolean) || ax.some(v => v)) lastInput = "pad";
   padPrev = now;
+  if (pickJump) { if (!padRawPrev) { padRawPrev = raw; return; } const pr = padRawPrev; padRawPrev = raw; const i = raw.findIndex((v, k) => v && !pr[k]); if (i >= 0) { jumpBtn = i; pickJump = false; localStorage.setItem("sakuraworld_jumpbtn", i); $("jumpBtn").textContent = "🎮 Choose jump button"; SFX.ding(); toast(`🎮 Got it! That button jumps now.`); } return; }
   if (playing) {
     $("padCursor").style.display = "none";
     pad.mx = ax[0]; pad.mz = -ax[1]; pad.jump = now[0];
