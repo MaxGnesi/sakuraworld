@@ -70,6 +70,24 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 
 **🏡 Sakura Valley** is a calm side world for relaxed play, open from day one. Its portal stands near the start of the sakura world and is easy to tell apart: **cherry-wood pillars with a pink blossom roof** and pink and green sparkles (the Egypt portal is grey stone with a gold block). The valley looks like the sakura world, but with **no enemies at all**, not even at night, and no mountain or bosses. A **farmhouse** is waiting for you (bed, chest, forge, lantern and a campfire outside), next to a **fenced paddock with a gate and a water trough**, big enough for three horses. Tame wild horses and ride them in. Quests, the forge and the sakura weapons work as usual. A cherry-blossom portal by the start takes you home.
 
+**⛩️ The Valley is the spiritual world.** It is as big as Egypt and Rome. Older valleys grow on their own, and everything you built stays where it was. New land:
+- **The Temple of the Valley** lies east, at the end of a tunnel of red torii gates. Inside are a great gate, stone lanterns, a water basin, a bell tower, the main hall with a golden Buddha and an offering box, a five-storey pagoda, a koi pond with a red bridge, a zen garden of raked sand with a meditation mat, and a tea house with an iron kettle. Monks and pilgrims walk the paths. The temple can't be broken.
+- **Orchards** lie south: 🍑 peach trees, 🍊 mikan trees, 🫐 berry bushes and a 🍵 tea garden. Right-click a fruit to pick it. It grows back after a few minutes. Fruit can be eaten (F, +2 ♥).
+- **🧪 Potions** are brewed by right-clicking the kettle in the tea house. A **healing potion** (2 🍑 + 1 🍵) fills all your hearts. A **swift-wind potion** (2 🍊 + 1 🍵) makes you run faster for 60 s. A **crane potion** (3 🫐 + 1 🍵) lets you jump 3 blocks high for 60 s. Put them in the hotbar and click to drink. They work in every world.
+- **Spiritual quests:**
+  - bring fruit to the offering box
+  - brew a potion
+  - ring the great bell 3 times at sunset
+  - light all the stone lanterns
+  - meditate on the mat (stand completely still for 30 s)
+  - harvest fruit
+
+  Treasure, star, fishing and horse quests still come up too.
+- **The Three Sacred Treasures of Japan** are the Valley's big reward. The monks give one each after 5, 10 and 15 quests in the Valley. Valley quests you have already done count. Each treasure gives a **special move that works in every world**, which helps a lot against the hardest bosses:
+  - **📿 Magatama** (5 quests): 4 extra hearts that come back faster. **☁️ Cloud Step**: press jump again in mid-air for a double jump.
+  - **🪞 Yata mirror** (10 quests): bosses hurt you only half as much. **🪞 Mirror Guard**: press **R** (controller: d-pad left) to block every hit for 2 seconds. It is ready again after 12 seconds.
+  - **⚔️ Kusanagi** (15 quests): every weapon hits bosses 50% harder. **🌪️ Wind Slash**: the charged sword swing (hold, then let go) reaches twice as far.
+
 **🏜️ Ancient Egypt**
 - A bigger world than the sakura one: desert dunes with flat-topped acacia trees and striped rock mesas, two oases and a ruined temple. Along the Nile: papyrus reeds, green fields with irrigation canals running out from the river on both banks (about every 9 blocks), a mud-brick village with a well, and sailing boats.
 - Five **pyramids**, each different and each with **its own treasure, found only once**:
