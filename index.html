@@ -568,7 +568,7 @@ function useShaduf(k) {
   q.n++; hudCache = ""; tone("triangle", 260 + q.n * 40, 520 + q.n * 40, 0.25, 0.15); noiseBurst(0.25, 0.2, 1500);
   for (let i = 0; i < 8; i++) burst(sx - 0.5, sy + 1 + i * 0.35, sz + 0.5, 0x5ad0ff, 2, 1.2);
   if (q.n < q.goal) return;
-  setTerrace(k, true, setB); babq.wet++; saveDirty = true;
+  setTerrace(k, true, setB); babq.wet++; saveDirty = true; for (const v of villagers) if (v.role === "gardener") v.cheerT = 5;
   const t = GARD(k); for (let i = 0; i < 6; i++) setTimeout(() => burst(105.5, t.yb + 1, t.zb + 0.5, 0x5ad0ff, 14, 3), i * 150);
   completeQuest();
   if (babq.wet >= 4 && !unlocked.has("spring")) { unlock("spring"); setTimeout(() => { SFX.fanfare(); toast("⛲ All four terraces have water and the Hanging Gardens are in full bloom! The gardeners give you the <b>Gardener's Spring</b>: from now on a magic spring bubbles next to your bed in every world. Stay close to your bed to heal fast.", true); }, 9000); }
@@ -1050,6 +1050,177 @@ function updateTrader(dt) {
   if (!traderMesh) return; const dx = player.pos.x - traderMesh.position.x, dz = player.pos.z - traderMesh.position.z, d = Math.hypot(dx, dz);
   if (d < 10) traderMesh.rotation.y = Math.atan2(dx, dz); traderMesh.children[1].position.y = 1.12 + Math.sin(clock * 2) * 0.02;
   if (d < 5 && !shopTip) { shopTip = true; toast(`${SHOP.title.split(" ")[0]} "${SHOP.greet}" Right-click me to trade.`); } else if (d > 12) shopTip = false;
+}
+// ---------- Villagers: people going about their day in the ancient worlds. Right-click one: they say something about their life (small speech bubble) ----------
+const villagers = [], crowds = [];
+const VNAMES = { rome: ["Julia", "Gaius", "Livia", "Lucius", "Claudia", "Titus", "Flavia", "Quintus"], egypt: ["Nefer", "Ahmose", "Meret", "Tiye", "Senna", "Khai", "Iset", "Paneb"], babylon: ["Nanaya", "Ilu", "Amat", "Zakiti", "Belanu", "Ninsun", "Iddin", "Tabni"] };
+const VLINES = {
+  bather: ["Fires under the floor heat the hot bath. We call it a hypocaust! 🔥", "First the warm room, then the hot bath, then a jump in the cold pool! 🛁", "No soap here: we rub oil on our skin and scrape it off with a strigil 🫒", "Everyone comes to the baths, rich and poor. It costs less than a loaf of bread!"],
+  citizen_rome: ["Only Roman citizens may wear a toga. It's heavy wool and hard to put on alone!", "All roads lead to Rome! Some of our roads are still used today 🛣️", "We write numbers with letters: X is 10, V is 5, I is 1. So XVI is… 16!", "SPQR means 'the Senate and People of Rome'. You'll see it everywhere!", "Bread and circuses! The emperor gives free bread and chariot races 🍞"],
+  legion: ["A legionary marches about 30 km a day, carrying his own food and tools!", "In the 'tortoise' we hold our shields together like a shell 🐢", "Soldiers were sometimes paid in salt. That's where the word 'salary' comes from 🧂"],
+  farmer: ["Every summer the Nile floods and leaves black mud. That's why our fields are so rich 🌾", "We grow wheat and barley for bread and beer, and flax to weave linen 🌱", "We call our land Kemet, 'the black land', after the dark Nile mud"],
+  worker: ["We pyramid builders aren't slaves: we're paid in bread, beer and onions! 🧅", "We pull the big stones on wooden sleds. Wet sand makes them slide easier!", "Our team is called 'Friends of Khufu'. We paint our name on the stones!"],
+  priest: ["Hieroglyphs have over 700 little picture signs. Only a few people can read them ✍️", "Cats belong to the goddess Bastet. Hurting a cat is a terrible crime here! 🐱", "We make mummies so the dead can live on in the afterlife"],
+  camel: ["Camels can go for days without drinking water. Perfect for the desert! 🐪", "For most of Egypt's history donkeys carried everything. Camels came much later!", "We trade linen and papyrus for wood and silver from faraway lands"],
+  citizen_babylon: ["We write on wet clay with a reed: little wedges called cuneiform ✍️", "We count in 60s! That's why your hour has 60 minutes 🕐", "King Hammurabi carved 282 laws on a black stone so everyone knows the rules ⚖️", "The Ishtar Gate is covered in blue bricks with lions, bulls and dragons 🦁", "Dates are our favourite sweet. Babylon is full of date palms! 🌴"],
+  gardener_dry: ["Our terraces are so dry… if only someone would lift water with the shaduf! 💧", "Without water from the river, the flowers wilt in the hot sun ☀️"],
+  gardener_wet: ["Look at the flowers! Thank you for bringing the water back! 🌺", "The story says the king built these gardens for his queen, who missed the green hills of home"],
+  scribe: ["Scribe school is hard work: we copy signs on clay tablets all day 📜", "Clay tablets dry in the sun. Baked in a fire, they last thousands of years!", "Gilgamesh is the oldest great story in the world. We still copy it! 📖"],
+  star: ["Every year the stars come back to the same places. We write it all down ✨", "A new month starts with each new moon 🌙", "From up here you can find the Lion, the Scorpion and the Bull!"] };
+const vMats = {}, VM = c => vMats[c] || (vMats[c] = new THREE.MeshLambertMaterial({ color: c }));
+const SKINS = { rome: [0xe0b08a, 0xd0a07a, 0xc08a64], egypt: [0xa8703e, 0x9a6438, 0xb47a48], babylon: [0xb88050, 0xa87248, 0xc08a5a] };
+function villagerLook(role) { // clothes for each world and job
+  const skin = pick(SKINS[WORLD] || SKINS.rome), dark = pick([0x2a1a10, 0x1a1210, 0x4a2a18]);
+  if (role === "bather") return { skin, robe: skin, arms: skin, legs: skin, skirt: 0xf4f0e6, hair: dark };
+  if (role === "legion") return { skin, robe: 0xb02828, arms: skin, legs: skin, skirt: 0xb02828, hat: "helmet" };
+  if (role === "citizen_rome") return Math.random() < 0.5 ? { skin, robe: 0xf2eee2, arms: skin, legs: 0xf2eee2, skirt: 0xf2eee2, sash: pick([0x8a2a8a, 0xc03030, 0xf2eee2]), hair: dark }
+    : { skin, robe: pick([0x6a9ad0, 0xd08a6a, 0x9ac07a]), arms: skin, legs: 0xe8e0d0, skirt: pick([0x6a9ad0, 0xd08a6a]), hat: "veil", capCol: pick([0xe8e0d0, 0xd0b8e0]) };
+  if (role === "farmer" || role === "worker") return { skin, robe: skin, arms: skin, legs: skin, skirt: 0xf4f0e0, hair: 0x1a1210, hat: role === "worker" && Math.random() < 0.5 ? "veil" : null, capCol: 0xf4f0e0 };
+  if (role === "priest") return { skin, robe: 0xf8f4ea, arms: skin, legs: 0xf8f4ea, skirt: 0xf8f4ea, sash: 0xd8a040 };
+  if (role === "camel") return { skin, robe: 0xe8e0c8, arms: 0xe8e0c8, legs: 0xe8e0c8, hat: "veil", capCol: 0xf4f0e0 };
+  if (role === "scribe") return { skin, robe: 0xe8dcc0, arms: 0xe8dcc0, legs: 0xe8dcc0, skirt: 0xe8dcc0, beard: dark, hat: "cap", capCol: 0xe8dcc0 };
+  if (role === "star") return { skin, robe: 0x2a2a7a, arms: 0x2a2a7a, legs: 0x2a2a7a, skirt: 0x2a2a7a, beard: 0xd8d8d8, hat: "cap", capCol: 0xd8b030 };
+  if (role === "gardener") return { skin, robe: 0x6a8a3a, arms: skin, legs: skin, skirt: 0x8a6a40, beard: dark, hair: dark };
+  const c = pick([0x3060a0, 0xa03030, 0xc0902a, 0x6a4a8a]); // a Babylonian in a long fringed robe
+  return Math.random() < 0.6 ? { skin, robe: c, arms: skin, legs: c, skirt: c, beard: dark, hat: "cap", capCol: pick([c, 0xe8e0c8]) } : { skin, robe: c, arms: skin, legs: c, skirt: c, hat: "veil", capCol: pick([0xe8e0c8, c]) };
+}
+function villagerMesh(o) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const box = (p, w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), VM(c)); m.position.set(x, y, z); p.add(m); return m; };
+  const limb = (x, y, w, h, c) => { const p = new THREE.Group(); p.position.set(x, y, 0); box(p, w, h, w + 0.02, c, 0, -h / 2, 0); body.add(p); return p; };
+  const legs = [limb(-0.13, 0.75, 0.18, 0.75, o.legs), limb(0.13, 0.75, 0.18, 0.75, o.legs)];
+  box(body, 0.52, 0.75, 0.3, o.robe, 0, 1.12, 0);
+  if (o.skirt) box(body, 0.56, 0.4, 0.34, o.skirt, 0, 0.62, 0);
+  if (o.sash) { const sh = box(body, 0.1, 0.85, 0.32, o.sash, 0, 1.12, 0.005); sh.rotation.z = 0.6; }
+  const arms = [limb(-0.34, 1.45, 0.15, 0.6, o.arms), limb(0.34, 1.45, 0.15, 0.6, o.arms)];
+  const head = new THREE.Group(); head.position.y = 1.5; body.add(head);
+  box(head, 0.4, 0.4, 0.4, o.skin, 0, 0.22, 0); box(head, 0.07, 0.07, 0.02, 0x222222, -0.1, 0.26, 0.21); box(head, 0.07, 0.07, 0.02, 0x222222, 0.1, 0.26, 0.21);
+  if (o.beard) box(head, 0.36, 0.16, 0.08, o.beard, 0, 0.07, 0.19);
+  if (o.hair) { box(head, 0.42, 0.1, 0.42, o.hair, 0, 0.45, 0); box(head, 0.42, 0.28, 0.06, o.hair, 0, 0.3, -0.19); }
+  if (o.hat === "helmet") { box(head, 0.46, 0.2, 0.46, 0xc8963a, 0, 0.46, 0); box(head, 0.08, 0.16, 0.4, 0xc02a2a, 0, 0.62, 0); }
+  else if (o.hat === "cap") box(head, 0.36, 0.26, 0.36, o.capCol, 0, 0.53, 0);
+  else if (o.hat === "veil") { box(head, 0.46, 0.12, 0.46, o.capCol, 0, 0.45, 0); box(head, 0.46, 0.46, 0.08, o.capCol, 0, 0.2, -0.22); }
+  return { g, body, legs, arms, head };
+}
+function vSpot(x0, z0, r, maxY) { // somewhere to stand: dry, open ground near (x0, z0)
+  for (let k = 0; k < 40; k++) { const x = Math.floor(x0 + (Math.random() * 2 - 1) * r), z = Math.floor(z0 + (Math.random() * 2 - 1) * r); if (!inB(x, 1, z)) continue;
+    const y = surfaceY(x, z), b = get(x, y - 1, z); if (b && !LEAFY[b] && !isLog(b) && get(x, y, z) !== WATER && (!maxY || y <= maxY) && !get(x, y + 1, z)) return [x + 0.5, y, z + 0.5]; }
+  return null;
+}
+function addVillager(o) {
+  if (!o.at) return; const look = villagerLook(o.role), m = villagerMesh(look);
+  const v = Object.assign({ pos: new THREE.Vector3(...o.at), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, phase: Math.random() * 6, idleT: Math.random() * 3, target: null, stuckT: 0, talkT: 0, cheerT: 0,
+    yaw: Math.random() * 6.28, mesh: m, name: pick(VNAMES[WORLD] || VNAMES.rome), anchor: [o.at[0], o.at[2]], r: 4 }, o);
+  if (v.kind === "camel") { v.camel = makeCamelMesh(HORSE_COATS.find(c => c.camel)); scene.add(v.camel.g); v.camel.g.add(m.g); m.g.position.y = 1.15;
+    for (const l of m.legs) l.rotation.x = -1.2; m.legs[0].rotation.z = -0.3; m.legs[1].rotation.z = 0.3; v.ri = 0; }
+  else scene.add(m.g);
+  if (v.kind === "swim") m.body.rotation.x = Math.PI / 2;
+  if (v.kind === "sit" || v.kind === "soak") for (const l of m.legs) l.rotation.x = -1.5;
+  villagers.push(v); return v;
+}
+function camelRoute(x0, z0) { // a straight, gentle path across open desert for a camel rider
+  for (let k = 0; k < 80; k++) { const a = vSpot(x0, z0, 30), b = vSpot(x0, z0, 30); if (!a || !b || Math.hypot(a[0] - b[0], a[2] - b[2]) < 18) continue;
+    let ok = true, py = a[1]; const n = Math.ceil(Math.hypot(a[0] - b[0], a[2] - b[2]));
+    for (let i = 1; i <= n && ok; i++) { const x = Math.floor(a[0] + (b[0] - a[0]) * i / n), z = Math.floor(a[2] + (b[2] - a[2]) * i / n), y = surfaceY(x, z), g = get(x, y - 1, z);
+      if (Math.abs(y - py) > 1 || LEAFY[g] || isLog(g) || get(x, y, z) === WATER || get(x, y + 1, z) || get(x, y + 2, z)) ok = false; py = y; }
+    if (ok) return [a, b]; }
+  return null;
+}
+function crowd(cells) { // one merged mesh for a whole crowd of spectators (cheap to draw)
+  const pos = [], nor = [], col = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c3 = new THREE.Color();
+  const add = (w, h, d, x, y, z, c, yaw, cx, cy, cz) => { const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(); q.setFromAxisAngle(up, yaw);
+    const off = new THREE.Vector3(x, y, z).applyQuaternion(q); m4.compose(new THREE.Vector3(cx + off.x, cy + off.y, cz + off.z), q, new THREE.Vector3(1, 1, 1)); g.applyMatrix4(m4);
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); c3.setHex(c); for (let i = 0; i < g.attributes.position.count; i++) col.push(c3.r, c3.g, c3.b); g.dispose(); };
+  for (const [x, y, z, yaw] of cells) { const skin = pick(SKINS.rome), cloth = pick([0xf2eee2, 0xf2eee2, 0xc03030, 0x3a6ab0, 0xc0902a, 0x6a9a4a, 0x8a3a8a]), cheer = Math.random() < 0.35;
+    add(0.46, 0.2, 0.44, 0, 0.1, 0.16, cloth, yaw, x, y, z); add(0.48, 0.66, 0.3, 0, 0.5, -0.02, cloth, yaw, x, y, z); add(0.36, 0.36, 0.36, 0, 1.02, 0, skin, yaw, x, y, z);
+    if (cheer) { add(0.13, 0.5, 0.13, -0.32, 1.05, 0, skin, yaw, x, y, z); add(0.13, 0.5, 0.13, 0.32, 1.05, 0, skin, yaw, x, y, z); }
+    else { add(0.13, 0.5, 0.13, -0.32, 0.5, 0.04, cloth, yaw, x, y, z); add(0.13, 0.5, 0.13, 0.32, 0.5, 0.04, cloth, yaw, x, y, z); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); scene.add(mesh); crowds.push(mesh); return mesh;
+}
+function makeVillagers() {
+  for (const v of villagers) { scene.remove(v.camel ? v.camel.g : v.mesh.g); if (v.bubble) scene.remove(v.bubble); } villagers.length = 0;
+  for (const c of crowds) { scene.remove(c); c.geometry.dispose(); } crowds.length = 0;
+  if (WORLD === "rome") { const L = ROME.L, R = ROME.ROADZ, c = ROME.col, C = ROME.cir;
+    for (let i = 0; i < 3; i++) addVillager({ role: "bather", kind: "swim", at: [152 + Math.random() * 18, L + 0.9, 94.5 + i * 2.5], dir: Math.random() < 0.5 ? 1 : -1 });
+    for (let i = 0; i < 2; i++) addVillager({ role: "bather", kind: "soak", at: [154.5 + i * 9 + Math.floor(Math.random() * 4), L - 0.4, 107.5 + Math.floor(Math.random() * 2)], yaw: Math.random() * 6.28 });
+    addVillager({ role: "bather", kind: "sit", at: [158.5, L + 0.25, 92.5], yaw: 0 });
+    for (let i = 0; i < 4; i++) addVillager({ role: "citizen_rome", kind: "walk", at: vSpot(95, R, 14, L + 2), anchor: [95, R], r: 14, maxY: L + 2 });
+    for (let i = 0; i < 2; i++) addVillager({ role: "citizen_rome", kind: "walk", at: vSpot(94, 45, 5, L + 2), anchor: [94, 45], r: 5, maxY: L + 2 });
+    for (const dz of [-2.5, 2.5]) { const x = c.cx - c.ao - 2, z = R + dz; addVillager({ role: "legion", kind: "stand", at: [x + 0.5, surfaceY(x, Math.floor(z)), z], yaw: -Math.PI / 2 }); }
+    const seats = [], top = (x, z) => surfaceY(x, z);
+    for (let k = 0; k < 4000 && seats.length < 80; k++) { const x = c.cx - c.ao + Math.floor(Math.random() * 2 * c.ao), z = c.cz - c.bo + Math.floor(Math.random() * 2 * c.bo);
+      const e = Math.hypot((x - c.cx) / c.ao, (z - c.cz) / c.bo), ei = Math.hypot((x - c.cx) / c.ai, (z - c.cz) / c.bi); if (ei < 1.15 || e > 0.9 || Math.abs(x - c.cx) <= 1 || Math.abs(z - c.cz) <= 1) continue;
+      const y = top(x, z); if (get(x, y - 1, z) !== SANDSTONE || get(x, y, z)) continue; seats.push([x + 0.5, y, z + 0.5, Math.atan2(c.cx - x, c.cz - z)]); }
+    crowd(seats); const s2 = [];
+    for (let k = 0; k < 4000 && s2.length < 80; k++) { const x = C.x0 - C.r + Math.floor(Math.random() * (C.x1 - C.x0 + 2 * C.r)), z = C.cz - C.r - 4 + Math.floor(Math.random() * (2 * C.r + 8));
+      const d = Math.hypot(x - Math.max(C.x0, Math.min(C.x1, x)), z - C.cz); if (d <= C.r + 0.5 || d > C.r + 3.2 || x < C.x0 - C.r + 2 || (Math.abs(x - 100) <= 2 && z < C.cz)) continue;
+      const y = top(x, z); if (get(x, y, z)) continue; const nx = Math.max(C.x0, Math.min(C.x1, x)); s2.push([x + 0.5, y, z + 0.5, Math.atan2(nx - x, C.cz - z)]); }
+    crowd(s2); }
+  if (WORLD === "egypt") { const L = SEA + 4, fields = [];
+    for (let k = 0; k < 6000 && fields.length < 40; k++) { const x = 2 + Math.floor(Math.random() * (W - 4)), z = 2 + Math.floor(Math.random() * (D - 4)), y = surfaceY(x, z); if (get(x, y - 1, z) === FIELD) fields.push([x, z]); }
+    for (let i = 0; i < 4 && fields.length; i++) { const [fx, fz] = fields.splice(Math.floor(Math.random() * fields.length), 1)[0]; addVillager({ role: "farmer", kind: "walk", at: vSpot(fx, fz, 3), anchor: [fx, fz], r: 5 }); }
+    const p = pyramids[0]; if (p) { const ax = p.cx + (p.base >> 1) + 4; for (let i = 0; i < 3; i++) addVillager({ role: "worker", kind: "walk", at: vSpot(ax, p.cz, 4), anchor: [ax, p.cz], r: 5 });
+      for (let i = 0; i < 2; i++) { const rt = camelRoute(ax + 8, p.cz); if (rt) addVillager({ role: "camel", kind: "camel", at: rt[i % 2], route: rt, ri: (i + 1) % 2 }); } }
+    for (let i = 0; i < 2; i++) addVillager({ role: "priest", kind: "walk", at: vSpot(44, 69, 3), anchor: [44, 69], r: 3 }); }
+  if (WORLD === "babylon") { const L = BAB.L, RZ = BAB.road;
+    for (let i = 0; i < 4; i++) addVillager({ role: "citizen_babylon", kind: "walk", at: vSpot(98, RZ, 8, L + 2), anchor: [98, RZ], r: 8, maxY: L + 2 });
+    for (let i = 0; i < 3; i++) addVillager({ role: "gardener", kind: "walk", at: vSpot(100, 50, 4, L + 2), anchor: [100, 50], r: 4, maxY: L + 2 });
+    if (shop) for (let i = 0; i < 2; i++) addVillager({ role: "citizen_babylon", kind: "walk", at: vSpot(shop.x, shop.z + 4, 4, L + 2), anchor: [shop.x, shop.z + 4], r: 4, maxY: L + 2 });
+    for (let i = 0; i < 2; i++) addVillager({ role: "scribe", kind: "walk", at: vSpot(132, 118, 4, L + 2), anchor: [132, 118], r: 4, maxY: L + 2 });
+    for (const dz of [-1.5, 1.5]) addVillager({ role: "star", kind: "star", at: [BAB.zig.cx - 11.5, L + 12, RZ + 0.5 + dz], yaw: Math.PI }); }
+}
+function speechBubble(text) { // a small speech bubble: readable, not in your face
+  const words = text.split(" "), lines = []; let cur = ""; for (const w of words) { if ((cur + " " + w).trim().length > 24 && cur) { lines.push(cur); cur = w; } else cur = (cur + " " + w).trim(); } if (cur) lines.push(cur);
+  const c = document.createElement("canvas"), lh = 40, pad = 18; c.width = 512; c.height = lines.length * lh + pad * 2; const x = c.getContext("2d");
+  x.fillStyle = "rgba(255,250,238,0.93)"; if (x.roundRect) { x.beginPath(); x.roundRect(2, 2, 508, c.height - 4, 22); x.fill(); } else x.fillRect(2, 2, 508, c.height - 4);
+  x.fillStyle = "#3a2a1a"; x.font = "600 32px system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "top"; lines.forEach((l, i) => x.fillText(l, 256, pad + i * lh + 2));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(2.3, 2.3 * c.height / c.width, 1); sp.renderOrder = 10; return sp;
+}
+const vHead = v => v.kind === "swim" ? 1.0 : v.kind === "soak" || v.kind === "sit" ? 2.3 : v.kind === "camel" ? 3.9 : 2.6;
+function talkVillager(v) {
+  const key = v.role === "gardener" ? (babq && babq.wet >= 4 ? "gardener_wet" : "gardener_dry") : v.role, lines = VLINES[key];
+  if (v.bubble) scene.remove(v.bubble); v.lineN = ((v.lineN ?? Math.floor(Math.random() * lines.length)) + 1) % lines.length;
+  v.bubble = speechBubble(`${v.name}: "${lines[v.lineN]}"`); scene.add(v.bubble); v.bubbleT = 7; v.talkT = 7; tone("triangle", 520, 640, 0.08, 0.08);
+}
+function villagerAt(e, d) { let best = null;
+  for (const v of villagers) { if (!(v.camel ? v.camel.g : v.mesh.g).visible) continue; const cy = v.pos.y + (v.kind === "swim" ? 0.9 : v.kind === "camel" ? 2.6 : v.kind === "soak" ? 1.4 : 1.1);
+    const cx = v.pos.x - e.x, cz = v.pos.z - e.z, cyy = cy - e.y, t = cx * d.x + cyy * d.y + cz * d.z; if (t <= 0 || t > 6) continue;
+    if (Math.hypot(e.x + d.x * t - v.pos.x, e.y + d.y * t - cy, e.z + d.z * t - v.pos.z) < (v.kind === "camel" ? 1.0 : 0.6) && (!best || t < best.t)) best = { v, t }; }
+  return best; }
+const unseen = (x, y, z) => { const dx = x - camera.position.x, dy = y - camera.position.y, dz = z - camera.position.z, l = Math.hypot(dx, dy, dz) || 1, d = lookDir();
+  return l > 40 || (dx * d.x + dy * d.y + dz * d.z) / l < 0.45; }; // too far, or outside what you're looking at
+function updateVillagers(dt, night) {
+  for (const v of villagers) {
+    const root = v.camel ? v.camel.g : v.mesh.g, want = v.kind === "star" ? night : !night; // at night they go home, but never right in front of you
+    if (root.visible !== want && unseen(v.pos.x, v.pos.y + 1, v.pos.z)) root.visible = want; const show = root.visible;
+    if (v.bubble) { v.bubbleT -= dt; if (v.bubbleT <= 0 || !show) { scene.remove(v.bubble); v.bubble = null; } else v.bubble.position.set(v.pos.x, v.pos.y + vHead(v), v.pos.z); }
+    if (!show) continue; const dx = player.pos.x - v.pos.x, dz = player.pos.z - v.pos.z, d = Math.hypot(dx, dz); if (d > 64) continue; // far away: they wait (only the ones near you move)
+    const m = v.mesh; v.phase += dt * 5; v.talkT -= dt; let sw = 0;
+    if (v.kind === "walk") {
+      if (v.talkT > 0) { v.target = null; v.vel.x = v.vel.z = 0; v.yaw = Math.atan2(dx, dz); }
+      else { if (!v.target) { v.idleT -= dt; v.vel.x = v.vel.z = 0; if (v.idleT <= 0) v.target = vSpot(v.anchor[0], v.anchor[1], v.r, v.maxY); }
+        if (v.target) { const tx = v.target[0] - v.pos.x, tz = v.target[2] - v.pos.z, l = Math.hypot(tx, tz);
+          if (l < 0.5 || v.stuckT > 1.5) { v.target = null; v.idleT = 1.5 + Math.random() * 4; v.stuckT = 0; }
+          else { v.vel.x = tx / l * 1.3; v.vel.z = tz / l * 1.3; v.yaw = Math.atan2(tx, tz); sw = Math.sin(v.phase) * 0.6; } } }
+      v.vel.y -= 28 * dt; moveEntity(v, dt); if (v.hitWall) { v.stuckT += dt; if (v.onGround) v.vel.y = 7.5; }
+      if (v.pos.y < -5) { const s = vSpot(v.anchor[0], v.anchor[1], v.r, v.maxY); if (s) v.pos.set(...s); v.vel.set(0, 0, 0); }
+      m.legs[0].rotation.x = sw; m.legs[1].rotation.x = -sw; m.arms[0].rotation.x = -sw * 0.8; m.arms[1].rotation.x = sw * 0.8;
+      if (v.role === "gardener") { if (v.cheerT > 0) { v.cheerT -= dt; m.arms[0].rotation.x = m.arms[1].rotation.x = -2.9; m.body.position.y = Math.abs(Math.sin(v.phase * 1.4)) * 0.35; }
+        else { m.body.position.y = 0; m.head.rotation.x = babq && babq.wet < 4 && v.talkT <= 0 ? 0.35 : 0; } } }
+    else if (v.kind === "swim") { if (v.talkT <= 0) { v.pos.x += v.dir * 1.1 * dt; if (v.pos.x > 170.6 || v.pos.x < 151.4) { v.dir = -v.dir; v.pos.x = Math.max(151.4, Math.min(170.6, v.pos.x)); } }
+      v.yaw = v.dir > 0 ? Math.PI / 2 : -Math.PI / 2; m.arms[0].rotation.x = -v.phase; m.arms[1].rotation.x = -v.phase - Math.PI; m.legs[0].rotation.x = Math.sin(v.phase * 2) * 0.3; m.legs[1].rotation.x = -m.legs[0].rotation.x; }
+    else if (v.kind === "camel") { const t = v.route[v.ri], tx = t[0] - v.pos.x, tz = t[2] - v.pos.z, l = Math.hypot(tx, tz);
+      if (v.talkT > 0) sw = 0; else if (l < 0.6) v.ri = (v.ri + 1) % v.route.length; else { v.pos.x += tx / l * 1.5 * dt; v.pos.z += tz / l * 1.5 * dt; v.yaw = Math.atan2(tx, tz); sw = Math.sin(v.phase * 0.7) * 0.5; }
+      v.pos.y += (surfaceY(Math.floor(v.pos.x), Math.floor(v.pos.z)) - v.pos.y) * Math.min(1, dt * 6); const cg = v.camel; cg.legs[0].rotation.x = cg.legs[3].rotation.x = sw; cg.legs[1].rotation.x = cg.legs[2].rotation.x = -sw;
+      cg.g.position.copy(v.pos); cg.g.rotation.y = v.yaw; continue; }
+    else if (v.kind === "star") { m.arms[1].rotation.x = -2.7 + Math.sin(clock * 0.7 + v.phase) * 0.15; m.arms[1].rotation.z = Math.sin(clock * 0.5) * 0.2; m.head.rotation.x = -0.5; }
+    else if (v.kind === "stand" || v.kind === "sit" || v.kind === "soak") m.body.position.y = Math.sin(clock * 1.5 + v.phase) * 0.012; // breathing
+    if (v.kind !== "walk" && d < 6) m.head.rotation.y = Math.max(-1, Math.min(1, Math.atan2(dx, dz) - v.yaw)); else if (v.kind !== "walk") m.head.rotation.y *= 0.95;
+    m.g.position.copy(v.pos); m.g.rotation.y = v.yaw;
+  }
+  for (const c of crowds) { if (!c.geometry.boundingSphere) c.geometry.computeBoundingSphere(); const b = c.geometry.boundingSphere.center;
+    if (c.visible === night && (Math.hypot(b.x - camera.position.x, b.z - camera.position.z) > 70 || unseen(b.x, b.y, b.z))) c.visible = !night; }
 }
 const SPECIAL = { // one-of-a-kind things a trader sells
   jarsight: { icon: "🔮", name: "Crystal of Seeing", desc: "Shows where the Pharaoh's canopic jars are: golden beams you can see through the labyrinth walls", ok: () => WORLD === "sakura" && !!tomb, owned: () => !!tomb.sight,
@@ -2990,6 +3161,7 @@ function secondary() {
   const d = lookDir(), hit = raycastBlock(eye(), d, 6);
   if (cat) { const e = eye(), cx = cat.pos.x - e.x, cz = cat.pos.z - e.z, t = cx * d.x + cz * d.z + (cat.pos.y + 0.4 - e.y) * d.y;
     if (t > 0 && t < 4 && Math.hypot(e.x + d.x * t - cat.pos.x, e.z + d.z * t - cat.pos.z, e.y + d.y * t - cat.pos.y - 0.4) < 0.5 && (!hit || hit.t >= t - 0.3)) { petCat(); return; } }
+  { const vt = villagerAt(eye(), d); if (vt && (!hit || hit.t >= vt.t - 0.3)) { talkVillager(vt.v); cool = 0.3; return; } }
   const ht = targetHorse(eye(), d, 3.5); if (ht && (!hit || ht.t < hit.t)) { mountHorse(ht.h); cool = 0.4; return; }
   if (shop) { // right-click the trader, or any part of the stall, to trade
     const e = eye(), tx = shop.x + 0.5 - e.x, tz = shop.z - 0.5 - e.z, t = tx * d.x + tz * d.z;
@@ -3885,7 +4057,7 @@ function newWorld() {
   for (const f of [...fishes]) removeFish(f);
   for (const h of [...horses]) removeHorse(h);
   clearQuest(); quest = null; chests = {}; player.spawn = null; regrow = [];
-  portals = []; pyramids = []; genWorldFor(Math.floor(Math.random() * 1e9)); if (!portals.length) addPortals(); if (WORLD === "sakura") addValleyPortal(); shop = null; addShop(); makeTrader(); hawara = null; if (WORLD === "egypt") addHawara(); tod = 0.08; dayNum = 1; kills = 0; respawn(); buildAll(); spawnHerd(); newQuest(); save();
+  portals = []; pyramids = []; genWorldFor(Math.floor(Math.random() * 1e9)); if (!portals.length) addPortals(); if (WORLD === "sakura") addValleyPortal(); shop = null; addShop(); makeTrader(); makeVillagers(); hawara = null; if (WORLD === "egypt") addHawara(); tod = 0.08; dayNum = 1; kills = 0; respawn(); buildAll(); spawnHerd(); newQuest(); save();
 }
 
 // ---------- Main loop ----------
@@ -4009,7 +4181,7 @@ function step(dt) {
   updateFish(dt);
   updateBirds(dt, night);
   updateTomb(dt); updateHawara(dt); updateCat(dt); drawMazeMini();
-  updateCampfires(dt); updateTrader(dt);
+  updateCampfires(dt); updateTrader(dt); updateVillagers(dt, night);
   updateQuestObjs(dt, clock);
   // arrows
   for (const a of [...arrows]) {
@@ -4099,7 +4271,7 @@ if (WORLD === "rome" && fresh) setTimeout(() => toast("🏛️ Welcome to Ancien
     $("backTitle").textContent = `Welcome back to ${WORLDS[WORLD].icon} ${WORLDS[WORLD].name}!`; $("backInfo").textContent = `You've completed ${questsDone} quests here.`; menu = "back"; show("back"); } }
 if (WORLD === "babylon" && fresh) setTimeout(() => toast("🦁 Welcome to Babylon, the greatest city of the ancient world! Follow the road to the blue Ishtar Gate. The great ziggurat waits at the end of the Processional Way. Ghost warriors roam at night!", true), 1500);
 if (WORLD === "egypt" && fresh) setTimeout(() => toast("🏜️ Welcome to Ancient Egypt! Camels roam the desert, pyramids hide treasure, and mummies walk at night. The portal home is right next to you.", true), 1500);
-if (!shop) addShop(); makeTrader();
+if (!shop) addShop(); makeTrader(); makeVillagers();
 if (WORLD === "egypt" && !hawara && addHawara()) setTimeout(() => toast("🏛️ Rumours say a great labyrinth lies under the desert… Look for 🏛️ on your map (M)!", true), 9000);
 makeCat();
 buildAll(); buildHotbar(); buildHeld();
