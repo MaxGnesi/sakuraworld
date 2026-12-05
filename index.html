@@ -1000,7 +1000,7 @@ let shopTip = false;
 function updateTrader(dt) {
   if (!traderMesh) return; const dx = player.pos.x - traderMesh.position.x, dz = player.pos.z - traderMesh.position.z, d = Math.hypot(dx, dz);
   if (d < 10) traderMesh.rotation.y = Math.atan2(dx, dz); traderMesh.children[1].position.y = 1.12 + Math.sin(clock * 2) * 0.02;
-  if (d < 5 && !shopTip) { shopTip = true; toast(`${SHOP.title.split(" ")[0]} "${SHOP.greet}" Right-click the counter to trade.`); } else if (d > 12) shopTip = false;
+  if (d < 5 && !shopTip) { shopTip = true; toast(`${SHOP.title.split(" ")[0]} "${SHOP.greet}" Right-click me to trade.`); } else if (d > 12) shopTip = false;
 }
 function renderShop() {
   $("shopTitle").textContent = SHOP.title; $("shopGreet").textContent = SHOP.greet; $("shopMats").innerHTML = matsHTML();
@@ -2709,6 +2709,12 @@ function secondary() {
   if (player.dead || cool > 0) return;
   const d = lookDir(), hit = raycastBlock(eye(), d, 6);
   const ht = targetHorse(eye(), d, 3.5); if (ht && (!hit || ht.t < hit.t)) { mountHorse(ht.h); cool = 0.4; return; }
+  if (shop) { // right-click the trader, or any part of the stall, to trade
+    const e = eye(), tx = shop.x + 0.5 - e.x, tz = shop.z - 0.5 - e.z, t = tx * d.x + tz * d.z;
+    if (t > 0 && t < 6) { const px = e.x + d.x * t - (shop.x + 0.5), pz = e.z + d.z * t - (shop.z - 0.5), py = e.y + d.y * t - shop.y;
+      if (Math.hypot(px, pz) < 0.7 && py > -0.2 && py < 2.3 && (!hit || hit.t >= t - 0.6)) { openMenu("shop"); return; } }
+    if (hit && hit.t <= 5.5 && Math.abs(hit.x - shop.x) <= 2 && hit.z - shop.z >= -2 && hit.z - shop.z <= 1 && hit.y >= shop.y && hit.y <= shop.y + 3) { openMenu("shop"); return; }
+  }
   if (hit && hit.t <= 5.5) { // using a block comes before placing one
     const hb = world[I(hit.x, hit.y, hit.z)];
     if (isDoor(hb)) { toggleDoor(hit.x, hit.y, hit.z); return; }
