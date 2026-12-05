@@ -1852,7 +1852,7 @@ function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and t
   if (zb.boss === "dragon") { if (!src) { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xfff2a0, 8, 3); bossTip("🐉 Clang! Blades bounce off its golden scales… In the old story, Marduk beat a dragon with his bow."); return; }
     if (src === "marduk") dmg *= 2; }
   if (zb.pharaoh && jarsLeft()) { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xf2c440, 10, 3);
-    bossTip(`👑 A golden glow protects the Pharaoh! In old Egypt, canopic jars kept a mummy safe. Four jars hold his power: find them in the labyrinth and smash them! (${jarsLeft()} left)`); return; }
+    bossTip(`👑 A golden glow protects the Pharaoh! In old Egypt, canopic jars kept a mummy safe. Four jars hold his power: find them in the corners of the labyrinth and smash them! (${jarsLeft()} left: ${jarWhere()} corner, as you face in from the entrance)`); return; }
   if (zb.pharaoh && src !== "fire") { tone("square", 700, 400, 0.1, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xd9cfae, 8, 3);
     bossTip("👑 His wrappings soak up every hit! Old dry linen burns like paper… 🔥 FIRE ARROWS! Place a campfire, hold your bow and right-click the fire (1 coal = 8 arrows)."); return; }
   if (zb.boss === "scorpion" && !zb.open) { tone("square", 900, 600, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, 0xfff2a0, 6, 3); bossTip("🦂 Clang! The shell is too hard. Wait until it raises its tail, then hit its glowing belly!"); return; }
@@ -2222,15 +2222,17 @@ function spawnMummy(pharaoh, ax, az) {
 function addJars() { // four canopic jars in corners of the labyrinth: while one is whole, the Pharaoh can't be hurt
   const t = tomb, N = 8; t.jars = [[0, 0], [N - 1, 0], [N - 1, N - 1], [0, N - 1]].map(([i, j]) => [t.x0 + 3 * i + 1 + (i ? 1 : 0), t.y + 1, t.z0 + 3 * j + 1 + (j ? 1 : 0)]);
   if (!t.pharaohDown) for (const j of t.jars) setB(...j, CANOPIC); }
+const jarWhere = () => tomb && tomb.jars ? tomb.jars.filter(j => get(...j) === CANOPIC).map(([x, , z]) => (x - tomb.x0 < 12 ? "near" : "far") + " " + (z - tomb.z0 < 12 ? "left" : "right")).join(", ") : ""; // seen from the entrance
 const jarsLeft = () => tomb && tomb.jars ? tomb.jars.filter(j => get(...j) === CANOPIC).length : 0;
 function smashJar(x, y, z) {
   setB(x, y, z, AIR); burst(x + 0.5, y + 0.6, z + 0.5, 0xf2c440, 24, 4); noiseBurst(0.25, 0.4, 2500); tone("triangle", 900, 300, 0.4, 0.15); cool = 0.3; hudCache = "";
   const n = jarsLeft(); spawnMummy(false, x + 0.5, z + 0.5);
-  if (n) toast(`🏺 Smash! A canopic jar breaks and a guard jumps out! ${n} more to go.`); else { SFX.fanfare(); toast("🏺 The last jar is smashed! His golden glow fades… but swords can't cut his thick linen wrappings. Old dry linen burns: shoot him with 🔥 fire arrows! (Hold a bow, right-click a campfire.)", true); }
+  if (n) toast(`🏺 Smash! A canopic jar breaks and a guard jumps out! ${n} more to go. They sit in the corners of the labyrinth: still a jar in the ${jarWhere()} corner${n > 1 ? "s" : ""} (as you face in from the entrance). Follow the golden sparkles!`, true); else { SFX.fanfare(); toast("🏺 The last jar is smashed! His golden glow fades… but swords can't cut his thick linen wrappings. Old dry linen burns: shoot him with 🔥 fire arrows! (Hold a bow, right-click a campfire.)", true); }
 }
 function updateTomb(dt) {
   if (!tomb) return;
   const mums = zombies.filter(z => z.mummy);
+  if (inTomb(player.pos) && tomb.jars && !tomb.pharaohDown && Math.random() < dt * 6) for (const j of tomb.jars) if (get(...j) === CANOPIC) burst(j[0] + 0.2 + Math.random() * 0.6, j[1] + 1 + Math.random() * 1.5, j[2] + 0.2 + Math.random() * 0.6, 0xffd54a, 1, 0.5); // golden sparkles rise from every whole jar
   if (!inTomb(player.pos)) { if (Math.hypot(player.pos.x - tomb.x0 - 12, player.pos.z - tomb.z0 - 12) > 40) for (const m of mums) removeZombie(m); return; }
   if (!tomb.pharaohDown && !mums.some(m => m.pharaoh)) spawnMummy(true);
   mummyT -= dt; if (mummyT <= 0 && mums.filter(m => !m.pharaoh).length < 3) { mummyT = 12; spawnMummy(false); }
