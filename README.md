@@ -1,6 +1,6 @@
-# 🌸 SakuraWorld
+# 🌸 Sakura Ancient World
 
-A block-building adventure in a world of cherry blossoms. Build by day, survive the night, and every morning brings a new quest with a prize.
+A block-building adventure that starts in a world of cherry blossoms and travels back in time to Ancient Egypt, Babylon and Rome. Build by day, survive the night, and every morning brings a new quest with a prize. Along the way you pick up real history, a fun fact at a time.
 
 ![The Sakura-maru katana](screenshots/pic_slash.png)
 
@@ -71,6 +71,18 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 
 The portal home is next to where you arrive. The other portal opens after **25 quests in Egypt** and beating the Scorpion King, and leads to:
 
+**🦁 Babylon**
+- The greatest city of the ancient world, about 2600 years ago, in today's Iraq, on the river Euphrates.
+- Walk in through the blue **Ishtar Gate**, covered in lions and dragons, and follow the **Processional Way** between walls of glazed lions.
+- **Etemenanki**, the great ziggurat, with a grand staircase up the front. Some think it was the "Tower of Babel".
+- The **Hanging Gardens**: terraces with flowers, palms and waterfalls. On garden days you plant them even greener.
+- Marduk's temple with Hammurabi's black stone of laws, the basalt **Lion of Babylon**, and mud-brick houses around open courtyards, along straight streets.
+- **Ghost warriors** roam at night.
+- **Clay tablets:** on trail days, find 5 clay tablets in order. Each one tells you a secret of Babylon.
+- **Boss: Marduk's dragon (the mušḫuššu).** After 15 quests in Babylon, the golden gate at the top of the ziggurat opens. Up there waits the dragon from the Ishtar Gate… its scales are very hard. Remember how Marduk beat the dragon Tiamat in the old story? A 🔑 clay-tablet quest wins you the **Bow of Marduk**. Beat the dragon for the **Tablet of Destinies** (5 more hearts).
+
+The portal onward opens after **25 quests in Babylon** and beating Marduk's dragon, and leads to:
+
 **🏛️ Ancient Rome**
 - Green hills, the river Tiber with a stone bridge, cypresses and umbrella pines, villas with red roofs, a brick aqueduct, the temple of Jupiter and the Pantheon.
 - **The Colosseum:** on arena days, walk into the arena and fight **gladiators** or **lions** while the crowd cheers. A bar shows how much strength they have left. Gladiators sometimes block with their shields (a charged slash breaks through), and lions crouch before they pounce: get out of the way! Your first win earns a Roman **Scutum** shield, so everything hurts you less.
@@ -78,20 +90,23 @@ The portal home is next to where you arrive. The other portal opens after **25 q
 - **Ghost legionaries** march at night.
 - **Cobbled streets**, a forum with a fountain, and the **Roman baths**: a cold pool in a courtyard with columns, and a steaming hot bath that slowly fills your hearts.
 - **Boss: the Iron Centurion.** After 20 quests in Rome, walk into the Colosseum and his **war elephant** charges in first. Then the Centurion himself, behind a tower shield…
-- Portals take you back to Egypt or straight home.
+- Portals take you back to Babylon or straight home.
 - **The end:** beat the Iron Centurion and win **25 quests in Rome** to become the **Champion of Rome**. You get the 🌿 Golden Laurel (5 more hearts) and a fireworks finale. After that the worlds are still yours to play.
 
 **Going back:** when you return to a world you've played before, you can carry on or start its quests again. Your buildings stay, and an opened portal stays open.
 
-**What travels:** what you wear (armour, the Pharaoh's crown, Sun Shield, Scutum, glider, boots, laurel), your fossils, boss wins and records. **What stays:** weapons, tools, materials and blocks stay in the world where you got them, waiting for you when you come back. In a new world you start with a starter kit and rebuild with that world's own weapons:
+**What travels:** what you wear (armour, the Pharaoh's crown, Sun Shield, Tablet of Destinies, Scutum, glider, boots, laurel), your fossils, boss wins and records. **What stays:** weapons, tools, materials and blocks stay in the world where you got them, waiting for you when you come back. In a new world you start with a starter kit and rebuild with that world's own weapons:
 
 | | Starter | At the forge |
 |---|---|---|
 | 🌸 Sakura | Bokken, yumi | Tetsu, Kin, Kongō, Suishō katanas, Raijin Yumi, shuriken |
 | 🏜️ Egypt | Copper khopesh, sling | Iron, gold and lapis khopesh, Spear of Horus (long reach), Golden Bow of Ra |
+| 🦁 Babylon | Wooden mace, Babylonian bow | Iron sickle-sword (sapara), golden mace, lapis sickle-sword, composite bow |
 | 🏛️ Rome | Rudis (wooden gladius), Roman bow | Iron gladius, gold spatha (long reach), imperial gladius, crossbow, pilum javelins (1 iron = 4, pick them up again) |
 
 Each world also keeps its own buildings, animals and quest count. The pause screen shows how close you are to the next portal.
+
+**Learning by doing:** in the ancient worlds the star trail becomes a trail of things to collect: 📜 papyrus scrolls in Egypt, 📜 clay tablets in Babylon and 🪙 Roman coins in Rome. Each one you pick up tells you a short, true "Did you know?" fact. Many quests also end with a fact about what you just did: a Colosseum fact after the arena, a Nile fact after fishing in Egypt, a Hanging Gardens fact after planting them.
 
 ![Ancient Egypt](screenshots/egypt_overview.png)
 
@@ -108,6 +123,12 @@ Each world also keeps its own buildings, animals and quest count. The pause scre
 | ![The temple of Jupiter](screenshots/rome_temple.png) | ![Ghost legionaries at night](screenshots/rome_night.png) |
 | ![The Roman baths](screenshots/rome_baths.png) | ![The race arches](screenshots/rome_race_arches.png) |
 | ![The Scorpion King](screenshots/egypt_scorpion_king.png) | |
+
+| | |
+|---|---|
+| ![The Ishtar Gate](screenshots/babylon_gate.png) | ![The Processional Way](screenshots/babylon_way.png) |
+| ![The great ziggurat](screenshots/babylon_ziggurat.png) | ![The Hanging Gardens](screenshots/babylon_gardens.png) |
+| ![Marduk's dragon](screenshots/babylon_dragon.png) | ![Courtyard houses and streets](screenshots/babylon_houses.png) |
 
 ## Pictures
 
