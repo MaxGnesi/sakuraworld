@@ -1946,14 +1946,16 @@ const maxHp = () => 20 + (unlocked.has("crown") ? 10 : 0) + (unlocked.has("laure
 
 // ---------- Birds (day only; shoot them for feathers) ----------
 let birdT = 0;
+const onMountain = () => WORLD === "sakura" && player.pos.x > OLD.W && player.pos.y >= 17; // up on the sakura world's mountain
 function spawnBird() {
   const g = new THREE.Group(), col = [0xffffff, 0x3a6fd8, 0xd83a3a, 0x2a2a2a, 0xf0c030][Math.floor(Math.random() * 5)], mat = new THREE.MeshLambertMaterial({ color: col });
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.18, 0.42), mat); g.add(body);
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), mat); head.position.set(0, 0.06, 0.26); g.add(head);
   const beak = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.09), new THREE.MeshLambertMaterial({ color: 0xffa020 })); beak.position.set(0, 0.04, 0.37); g.add(beak);
   const wing = sx => { const piv = new THREE.Group(); const w = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.22), mat); w.position.x = sx * 0.23; piv.add(w); piv.position.x = sx * 0.09; g.add(piv); return piv; };
-  const r = 6 + Math.random() * 14, cx = r + Math.random() * (W - 2 * r), cz = r + Math.random() * (D - 2 * r);
-  const b = { g, wl: wing(-1), wr: wing(1), cx, cz, r, a: Math.random() * 6.28, w: (2.5 + Math.random() * 2) / r * (Math.random() < 0.5 ? -1 : 1), alt: 30, t: Math.random() * 10, retarget: 10 + Math.random() * 20, leaving: false, pos: g.position };
+  const close = onMountain() && Math.random() < 0.5, r = close ? 4 + Math.random() * 6 : 6 + Math.random() * 14, // up on the mountain some birds circle near you; elsewhere they roam the land
+    cx = close ? Math.max(r, Math.min(W - r, player.pos.x + (Math.random() - 0.5) * 30)) : r + Math.random() * (W - 2 * r), cz = close ? Math.max(r, Math.min(D - r, player.pos.z + (Math.random() - 0.5) * 30)) : r + Math.random() * (D - 2 * r);
+  const b = { g, wl: wing(-1), wr: wing(1), cx, cz, r, a: Math.random() * 6.28, w: (2.5 + Math.random() * 2) / r * (Math.random() < 0.5 ? -1 : 1), alt: 30, t: Math.random() * 10, retarget: 10 + Math.random() * 20, leaving: false, close, pos: g.position };
   g.scale.setScalar(1.6); scene.add(g); birds.push(b);
 }
 function removeBird(b) { scene.remove(b.g); b.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); birds.splice(birds.indexOf(b), 1); }
@@ -1961,11 +1963,11 @@ function updateBirds(dt, night) {
   birdT -= dt; if (!night && birdT <= 0) { birdT = 3; if (birds.length < 9) spawnBird(); }
   for (const b of [...birds]) {
     b.t += dt; b.a += b.w * dt; b.retarget -= dt;
-    if (b.retarget <= 0) { b.retarget = 10 + Math.random() * 20; b.cx = Math.max(b.r, Math.min(W - b.r, b.cx + (Math.random() - 0.5) * 30)); b.cz = Math.max(b.r, Math.min(D - b.r, b.cz + (Math.random() - 0.5) * 30)); }
+    if (b.retarget <= 0) { b.retarget = 10 + Math.random() * 15; b.close = onMountain() && Math.random() < 0.5; if (b.close) b.r = Math.min(b.r, 10); const ox = b.close ? player.pos.x : b.cx, oz = b.close ? player.pos.z : b.cz; b.cx = Math.max(b.r, Math.min(W - b.r, ox + (Math.random() - 0.5) * 30)); b.cz = Math.max(b.r, Math.min(D - b.r, oz + (Math.random() - 0.5) * 30)); }
     const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r;
     const ground = surfaceY(Math.max(0, Math.min(W - 1, Math.floor(x))), Math.max(0, Math.min(D - 1, Math.floor(z))));
     if (night) b.leaving = true; // at dusk they fly away
-    const want = b.leaving ? 80 : Math.max(ground + 7, 22) + Math.sin(b.t * 0.7) * 2;
+    const want = b.leaving ? 80 : (b.close ? ground + 5 : Math.max(ground + 7, 22)) + Math.sin(b.t * 0.7) * 1.5;
     b.alt += (want - b.alt) * Math.min(1, dt * (b.leaving ? 0.3 : 0.8));
     if (b.leaving && b.alt > 65) { removeBird(b); continue; }
     b.pos.set(x, b.alt, z); b.g.rotation.y = Math.atan2(-Math.sin(b.a) * Math.sign(b.w), Math.cos(b.a) * Math.sign(b.w));
