@@ -2759,14 +2759,18 @@ function buildHeld() {
   } else if (it.tool === "sword") { // a katana: long, gently curved blade, round tsuba guard, wrapped handle
     const g = new THREE.Group(), bladeMat = new THREE.MeshLambertMaterial({ color: it.color, emissive: it.key === "sword_sakura" ? 0x662244 : it.key === "sword_crystal" ? 0x301050 : it.key === "khopesh" ? 0x553a00 : 0 });
     heldBlade = bladeMat;
-    let bx = 0, by = 0.035; // build the curved blade from short pieces, each tilted a little more
-    for (let i = 0; i < 7; i++) { const a = i * 0.04, ux = -Math.sin(a), uy = Math.cos(a);
-      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.1, 0.016), bladeMat); seg.position.set(bx + ux * 0.05, by + uy * 0.05, 0); seg.rotation.z = a; g.add(seg);
+    const style = swordStyle(it), n = style === "gladius" ? 5 : 7, bw = style === "gladius" ? 0.07 : 0.045;
+    let bx = 0, by = 0.035; // build the blade from short pieces: a katana curves gently, a khopesh ends in a hook, a sickle-sword bends forward, a gladius is short and straight
+    for (let i = 0; i < n; i++) { const a = style === "khopesh" ? (i < 3 ? 0 : (i - 2) * 0.5) : style === "sapara" ? (i < 2 ? 0 : (i - 1) * 0.32) : style === "gladius" ? 0 : i * 0.04, ux = -Math.sin(a), uy = Math.cos(a);
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(style === "gladius" && i === n - 1 ? bw * 0.55 : bw, 0.1, 0.016), bladeMat); seg.position.set(bx + ux * 0.05, by + uy * 0.05, 0); seg.rotation.z = a; g.add(seg);
       if (!it.wood) { const edge = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.1, 0.018), new THREE.MeshBasicMaterial({ color: 0xffffff })); edge.position.x = 0.022; seg.add(edge); }
       bx += ux * 0.098; by += uy * 0.098; }
-    const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.025, 12), new THREE.MeshLambertMaterial({ color: it.wood ? 0x8a6040 : it.key === "sword_sakura" ? 0xffd34a : 0x2a2a30 })); tsuba.position.y = 0.02; g.add(tsuba);
+    if (style === "gladius") { const gold = new THREE.MeshLambertMaterial({ color: it.wood ? 0x8a6040 : 0xc8963a });
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.035, 0.05), gold); guard.position.y = 0.02; g.add(guard);
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), gold); pom.position.y = -0.24; g.add(pom); }
+    const tsuba = style !== "katana" ? new THREE.Group() : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.025, 12), new THREE.MeshLambertMaterial({ color: it.wood ? 0x8a6040 : it.key === "sword_sakura" ? 0xffd34a : 0x2a2a30 })); tsuba.position.y = 0.02; g.add(tsuba);
     const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.05), new THREE.MeshLambertMaterial({ color: it.wood ? 0xa07a50 : it.key === "sword_sakura" ? 0xd04a8a : 0x1d2240 })); grip.position.y = -0.11; g.add(grip);
-    if (!it.wood) for (let i = 0; i < 4; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.018, 0.056), new THREE.MeshLambertMaterial({ color: 0xeeeeee })); w.position.y = -0.02 - i * 0.06; w.rotation.y = 0.785; g.add(w); }
+    if (!it.wood && style === "katana") for (let i = 0; i < 4; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.018, 0.056), new THREE.MeshLambertMaterial({ color: 0xeeeeee })); w.position.y = -0.02 - i * 0.06; w.rotation.y = 0.785; g.add(w); }
     g.rotation.set(-0.3, 0, -0.35); held.add(g);
   } else if (it.tool === "shuriken") {
     const m = shurikenMesh(0.17); m.rotation.set(-0.35, 0.45, 0.3); m.position.set(-0.05, 0.05, 0); held.add(m);
@@ -2782,8 +2786,15 @@ function buildHeld() {
 // ---------- HUD ----------
 const iconCache = {};
 const hex = c => "#" + c.toString(16).padStart(6, "0");
-function swordCanvas(it) { // a katana: curved blade, round guard, wrapped handle
-  const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.lineCap = "round";
+const swordStyle = it => it.world === "egypt" ? "khopesh" : it.world === "babylon" ? "sapara" : it.world === "rome" ? "gladius" : "katana"; // each world's own sword shape
+function swordCanvas(it) { // a katana: curved blade, round guard, wrapped handle (other worlds: their own shapes)
+  const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.lineCap = "round"; const st = swordStyle(it);
+  if (it.mace) { x.lineWidth = 3; x.strokeStyle = "#7a5530"; x.beginPath(); x.moveTo(5, 28); x.lineTo(20, 13); x.stroke(); x.fillStyle = hex(it.color); x.fillRect(17, 4, 11, 11); x.strokeStyle = "#00000055"; x.lineWidth = 1; x.strokeRect(17, 4, 11, 11); return c; }
+  if (st !== "katana") { const grip = it.wood ? "#a07a50" : "#5a3a1a";
+    x.lineWidth = st === "gladius" ? 6 : 4; x.strokeStyle = hex(it.color); x.beginPath();
+    if (st === "gladius") { x.moveTo(12, 20); x.lineTo(27, 5); } else if (st === "khopesh") { x.moveTo(12, 20); x.lineTo(20, 12); x.quadraticCurveTo(28, 2, 30, 12); } else { x.moveTo(12, 20); x.lineTo(17, 15); x.quadraticCurveTo(26, 4, 30, 9); }
+    x.stroke(); x.lineWidth = 4; x.strokeStyle = st === "gladius" && !it.wood ? "#c8963a" : grip; x.beginPath(); x.moveTo(8, 16); x.lineTo(16, 24); x.stroke();
+    x.strokeStyle = grip; x.beginPath(); x.moveTo(11, 21); x.lineTo(4, 28); x.stroke(); if (st === "gladius") { x.fillStyle = it.wood ? "#a07a50" : "#c8963a"; x.beginPath(); x.arc(4, 28, 3, 0, 7); x.fill(); } return c; }
   x.lineWidth = 4; x.strokeStyle = hex(it.color); x.beginPath(); x.moveTo(12, 20); x.quadraticCurveTo(24, 14, 30, 2); x.stroke();
   if (!it.wood) { x.lineWidth = 1; x.strokeStyle = "#fff"; x.beginPath(); x.moveTo(13, 21); x.quadraticCurveTo(25, 16, 30, 3); x.stroke(); }
   x.fillStyle = it.wood ? "#7a5530" : it.key === "sword_sakura" ? "#ffd34a" : "#33333a"; x.beginPath(); x.arc(11, 21, 3.6, 0, Math.PI * 2); x.fill();
