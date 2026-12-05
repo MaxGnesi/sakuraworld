@@ -1335,7 +1335,7 @@ function hurtZombie(zb, dmg, dir, pierce) {
   if (zb.arena && !zb.lion && !zb.boss && !pierce && (zb.blockT || 0) <= 0 && Math.random() < 0.3) { // gladiators sometimes catch a hit on their shield
     zb.blockT = 1.2; tone("square", 1100, 800, 0.08, 0.12); noiseBurst(0.04, 0.2, 2500); burst(zb.pos.x, zb.pos.y + 1.2, zb.pos.z, 0xfff2a0, 8, 3); zb.vel.x += dir.x * 2; zb.vel.z += dir.z * 2;
     if (!shieldTip) { shieldTip = true; toast("🛡 Blocked by the shield! Hold the attack button and let go for a charged slash: it breaks through."); } return; }
-  zb.hp -= dmg; zb.hurtT = 0.25; zb.vel.x += dir.x * 6; zb.vel.z += dir.z * 6; zb.vel.y = 4; SFX.hit();
+  zb.hp -= dmg * (peaceful ? 2 : 1); // peaceful: enemies and bosses go down twice as fast zb.hurtT = 0.25; zb.vel.x += dir.x * 6; zb.vel.z += dir.z * 6; zb.vel.y = 4; SFX.hit();
   if (zb.hp <= 0) { kills++; burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, zb.lion ? 0xd6a04a : zb.arena ? 0xc8963a : zb.mummy ? 0xd9cfae : 0x5c9a48, 16, 4); SFX.die(); removeZombie(zb); if (!zb.boss) questEvent(zb.arena ? "arena" : "kill");
     if (zb.boss) bossDown(zb);
     if (zb.pharaoh && tomb) { tomb.pharaohDown = true; saveDirty = true; SFX.fanfare(); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xf2c440, 30, 5); toast("👑 The Pharaoh is defeated! Now open his treasure chest.", true); } }
@@ -2050,7 +2050,7 @@ function secondary() {
 const armour = () => unlocked.has("armor_diamond") ? 0.45 : unlocked.has("armor_iron") ? 0.7 : 1;
 function hurtPlayer(n, kx, kz) {
   if (player.dead) return;
-  player.hp -= n * armour() * (unlocked.has("scutum") ? 0.8 : 1); player.hurtT = 5; SFX.hurt();
+  player.hp -= n * armour() * (unlocked.has("scutum") ? 0.8 : 1) * (peaceful ? 0.5 : 1); // peaceful: everything hurts half as much player.hurtT = 5; SFX.hurt();
   player.vel.x += kx * 7; player.vel.z += kz * 7; player.vel.y = Math.max(player.vel.y, 4);
   const h = $("hurt"); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 180);
   if (player.hp <= 0.01) { player.hp = 0; player.dead = true; if (riding) dismount(); if (quest && quest.type === "survive" && !quest.done) { quest.failed = true; hudCache = ""; } document.exitPointerLock && document.exitPointerLock(); if (padPlay) leaveGame();
