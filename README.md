@@ -128,6 +128,8 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
 
 Each world also keeps its own buildings, animals and quest count. The pause screen shows how close you are to the next portal.
 
+**Starting a world again:** the pause screen has a **Reset this world** button (it asks twice). It deletes everything in the world you're in (buildings, items, quests and treasures) and starts it again from scratch, so you have to do the quests again before its portal to the next world opens. Your other worlds stay exactly as they are.
+
 **Learning by doing:** in the ancient worlds the star trail becomes a trail of things to collect: 📜 papyrus scrolls in Egypt, 📜 clay tablets in Babylon and 🪙 Roman coins in Rome. Each one you pick up tells you a short, true "Did you know?" fact. Many quests also end with a fact about what you just did: a Colosseum fact after the arena, a Nile fact after fishing in Egypt, a Hanging Gardens fact after planting them.
 
 ![Ancient Egypt](screenshots/egypt_overview.png)

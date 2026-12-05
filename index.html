@@ -131,7 +131,7 @@
   <div class="row"><button class="btn hidden" id="bonusQ">🎯 One more quest today</button> <button class="btn hidden" id="swapQ">🎲 Swap today's quest</button></div>
   <div class="row"><button class="btn peaceBtn"></button> <button class="btn jumpPick">🎮 Choose jump button</button></div>
   <div class="row"><button class="btn alt" id="exportWorld">💾 Save world to a file</button> <button class="btn alt" id="importWorld">📂 Load world from a file</button>
-    <button class="btn alt" id="showHelp">Controls (H)</button> <button class="btn alt" id="newworld">New world</button></div>
+    <button class="btn alt" id="showHelp">Controls (H)</button> <button class="btn alt" id="newworld">Reset this world</button></div>
   <input type="file" id="importFile" accept=".json,application/json" style="display:none">
   <div class="keys">
     <b>Tip</b><span>Zombies can't break blocks, open doors or climb walls 2 blocks high.</span>
@@ -4013,7 +4013,10 @@ $("bonusQ").onclick = () => { if (!quest || !quest.done || quest.bonus) return; 
 $("finaleOk").onclick = closeMenu; $("backGo").onclick = closeMenu;
 $("backReset").onclick = () => { questsDone = 0; newQuest(); saveDirty = true; save(); closeMenu(); };
 $("respawn").onclick = () => { respawn(); resume(); };
-$("newworld").onclick = () => { if (!confirm("Start a new world? Your buildings will be lost (you keep your items).")) return; newWorld(); lock(); };
+$("newworld").onclick = () => { const nm = WORLDS[WORLD].name; // start this world again from scratch; the other worlds stay as they are
+  if (!confirm(`Reset ${nm} and start it again from the very beginning?\n\nEverything in ${nm} is deleted: buildings, items, quests and treasures. Your other worlds stay as they are.`)) return;
+  if (!confirm(`Really reset ${nm}? This can't be undone.`)) return;
+  noSave = true; localStorage.removeItem(SAVE_KEY); location.reload(); };
 if (matchMedia("(pointer: coarse)").matches) $("note").textContent = "SakuraWorld needs a keyboard and mouse: play it on a laptop or computer.";
 
 // ---------- Save / load (in this browser) ----------
