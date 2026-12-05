@@ -109,7 +109,7 @@
     <b>Right click a horse</b><span>climb on and tame it (wild horses throw you off at first: keep trying!) · <b>Shift</b> get off</span>
     <b>1 – 9 / wheel</b><span>choose tool or block</span>
     <b>E</b><span>inventory (drag items into your hotbar)</span>
-    <b>M</b><span>treasure map (on treasure-hunt days)</span>
+    <b>M</b><span>map: the portals, your bed and where you are (on treasure-hunt days also the search circle)</span>
     <b>Q</b><span>dodge (dodge just as a boss attacks: ⚡ slow motion, double damage!)</span>
     <b>F</b><span>eat a fish (cook it on a campfire first: it heals twice as much)</span>
     <b>H</b><span>pause and show these controls</span>
@@ -2781,13 +2781,11 @@ function mapTarget() {
   return null;
 }
 function toggleMap() {
-  if (!mapTarget()) { toast("No treasure map today. Read your quest at the top of the screen."); return; }
   mapOpen = !mapOpen; $("mapWrap").classList.toggle("hidden", !mapOpen);
   if (mapOpen) { buildMapBase(); drawMap(); tone("triangle", 300, 500, 0.12, 0.12); }
 }
 function drawMap() {
   const cv = $("map"), c = cv.getContext("2d"), S = cv.width, M = 40, s = (S - 2 * M) / W, oy = (S - D * s) / 2, tg = mapTarget();
-  if (!tg) { mapOpen = false; $("mapWrap").classList.add("hidden"); return; }
   // torn parchment
   c.clearRect(0, 0, S, S); c.fillStyle = "#d9bf8c"; c.beginPath();
   const R = rng(3); for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, r = S / 2 - 6 - R() * 8, k = Math.SQRT2 * 0.98; c.lineTo(S / 2 + Math.max(-1, Math.min(1, Math.cos(a) * k)) * r, S / 2 + Math.max(-1, Math.min(1, Math.sin(a) * k)) * r); }
@@ -2795,17 +2793,26 @@ function drawMap() {
   c.imageSmoothingEnabled = false; c.globalAlpha = 0.9; c.drawImage(mapBase, M, oy, W * s, D * s); c.globalAlpha = 1;
   c.strokeStyle = "#6b4a22"; c.lineWidth = 2; c.strokeRect(M, oy, W * s, D * s);
   c.fillStyle = "#5a3a14"; c.font = "bold 20px Georgia, serif"; c.textAlign = "center";
-  c.fillText(quest.type === "treasure" ? "~ Treasure Map ~" : quest.type === "cave" ? "~ Map of the Mountain Caves ~" : quest.type === "tomb" ? "~ Map to the Mummy's Tomb ~" : quest.type === "pyramid" ? "~ Map to the Pyramid ~" : quest.type === "fossil" ? `~ Where the ${FOSSILS[quest.kind].name} lies ~` : `~ Star ${tg.n} of 5 ~`, S / 2, oy - 14);
+  c.fillText(!tg ? `~ Map of ${WORLDS[WORLD].name} ~` : quest.type === "treasure" ? "~ Treasure Map ~" : quest.type === "cave" ? "~ Map of the Mountain Caves ~" : quest.type === "tomb" ? "~ Map to the Mummy's Tomb ~" : quest.type === "pyramid" ? "~ Map to the Pyramid ~" : quest.type === "fossil" ? `~ Where the ${FOSSILS[quest.kind].name} lies ~` : `~ Star ${tg.n} of 5 ~`, S / 2, oy - 14);
   // compass rose (north is -z)
   const cx = M + 34, cy = oy + D * s + 48; // compass rose in the margin below the map
   c.fillStyle = "#6b4a22"; c.beginPath(); c.moveTo(cx, cy - 22); c.lineTo(cx + 7, cy); c.lineTo(cx, cy + 22); c.lineTo(cx - 7, cy); c.closePath(); c.fill();
   c.beginPath(); c.moveTo(cx - 22, cy); c.lineTo(cx, cy + 5); c.lineTo(cx + 22, cy); c.lineTo(cx, cy - 5); c.closePath(); c.fill();
   c.font = "bold 14px Georgia, serif"; c.fillText("N", cx, cy - 26);
-  // the red search circle with an X
+  // portals (where they lead, and whether they're open yet) and your bed
+  c.textAlign = "left"; c.font = "bold 13px Georgia, serif";
+  for (const p of portals) { const px = M + (p.x + 0.5) * s, pz = oy + (p.z + 0.5) * s, open = p.opened, to = WORLDS[p.to];
+    c.fillStyle = open ? (p.to === "valley" || WORLD === "valley" ? "#e0559a" : "#7a2fc0") : "#8a8378"; c.beginPath(); c.arc(px, pz, 7, 0, Math.PI * 2); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke();
+    c.fillStyle = "#fff"; c.beginPath(); c.arc(px, pz, 2.5, 0, Math.PI * 2); c.fill();
+    const label = `${open ? "" : "🔒 "}${to ? to.icon + " " + to.name : "?"}`; c.lineWidth = 3; c.strokeStyle = "rgba(217,191,140,.9)"; c.strokeText(label, px + 10, pz + 4);
+    c.fillStyle = open ? "#3a1a5a" : "#5a5248"; c.fillText(label, px + 10, pz + 4); }
+  const bed = player.spawn; if (bed && get(bed[0], bed[1], bed[2]) === BED) { const bx = M + (bed[0] + 0.5) * s, bz = oy + (bed[2] + 0.5) * s; c.font = "16px sans-serif"; c.fillText("🛏️", bx - 9, bz + 6); }
+  c.textAlign = "center";
+  if (tg) { // the red search circle with an X
   const tx = M + tg.x * s, tz = oy + tg.z * s;
   c.save(); c.beginPath(); c.rect(M, oy, W * s, D * s); c.clip(); // keep the circle on the map
   c.setLineDash([7, 5]); c.lineWidth = 3; c.strokeStyle = "#b3201a"; c.beginPath(); c.arc(tx, tz, tg.r * s, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); c.restore();
-  c.lineWidth = 4; c.beginPath(); c.moveTo(tx - 8, tz - 8); c.lineTo(tx + 8, tz + 8); c.moveTo(tx + 8, tz - 8); c.lineTo(tx - 8, tz + 8); c.stroke();
+  c.strokeStyle = "#8a1a12"; c.lineWidth = 4; c.beginPath(); c.moveTo(tx - 8, tz - 8); c.lineTo(tx + 8, tz + 8); c.moveTo(tx + 8, tz - 8); c.lineTo(tx - 8, tz + 8); c.stroke(); }
   // "you are here": a little footprint dot, no arrow
   const ux = M + player.pos.x * s, uz = oy + player.pos.z * s;
   c.fillStyle = "#1d3c8a"; c.beginPath(); c.arc(ux, uz, 5, 0, Math.PI * 2); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke();
