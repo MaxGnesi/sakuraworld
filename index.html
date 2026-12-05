@@ -47,7 +47,8 @@
   #map { width: min(460px, 80vh); height: min(460px, 80vh); image-rendering: pixelated; filter: drop-shadow(0 6px 12px #000a); }
   #padCursor { position: fixed; z-index: 100; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid #fff; border-radius: 50%; background: rgba(255,120,180,.55); box-shadow: 0 0 0 2px #000; pointer-events: none; display: none; }
   .padHover { outline: 3px solid #ff8cc6 !important; outline-offset: 1px; }
-  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(5,10,25,.78); text-align: center; padding: 16px; box-sizing: border-box; }
+  .screen .row .btn { font-size: 16px; padding: 8px 16px; margin: 4px; }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; background: rgba(5,10,25,.78); text-align: center; padding: 16px; box-sizing: border-box; }
   .screen h1 { font-size: clamp(40px, 8vw, 72px); margin: 0 0 4px; letter-spacing: 3px; color: #ffb7d5; text-shadow: 0 4px 0 #8a2f5a; }
   .screen h2 { font-size: 18px; margin: 0 0 16px; font-weight: 500; color: #cde; }
   .screen h3 { font-size: 14px; margin: 6px 0 6px; color: #ffb7d5; letter-spacing: 1px; }
@@ -95,6 +96,8 @@
 <div id="title" class="screen">
   <h1>SAKURA ANCIENT WORLD</h1>
   <h2>Build by day. Survive the night. A new quest every morning.</h2>
+  <button class="btn" id="play">Click to play (🎮 or press +)</button>
+  <div><button class="btn peaceBtn" style="font-size:16px;padding:8px 16px"></button> <button class="btn jumpPick" style="font-size:16px;padding:8px 16px">🎮 Choose jump button</button></div>
   <div class="keys" id="controls">
     <b>W A S D</b><span>walk · double-tap <b>W</b> run · <b>Space</b> jump / swim up</span>
     <b>Shift</b><span>crouch (you can't fall off edges)</span>
@@ -110,20 +113,23 @@
     <b>N</b><span>sound on / off · <b>Esc</b> pause</span>
     <b>🎮 Controller</b><span>left stick walk (press it: run) · right stick look (press it: crouch / get off a horse) · <b class="jumpName">B</b> jump · <b>ZR</b> hit / hold to break · <b>ZL</b> or <b>A</b> place / use · <b>L R</b> choose · <b>X</b> inventory · <b>Y</b> map · ↓ eat fish · <b>−</b> controls · <b>+</b> pause / play. In menus: stick moves the pointer, <b>A</b> clicks, <b>B</b> goes back.</span>
   </div>
-  <button class="btn" id="play">Click to play (🎮 or press +)</button>
-  <button class="btn peaceBtn" style="font-size:16px;padding:8px 16px;margin-top:8px"></button>
-  <button class="btn jumpPick" style="font-size:16px;padding:8px 16px">🎮 Choose jump button</button>
   <div id="note"></div>
 </div>
 <div id="pause" class="screen hidden">
   <h1>PAUSED</h1>
   <h2 id="pauseInfo"></h2>
+  <button class="btn" id="resume">Resume</button>
+  <div class="row"><button class="btn hidden" id="bonusQ">🎯 One more quest today</button> <button class="btn hidden" id="swapQ">🎲 Swap today's quest</button></div>
+  <div class="row"><button class="btn peaceBtn"></button> <button class="btn jumpPick">🎮 Choose jump button</button></div>
+  <div class="row"><button class="btn alt" id="exportWorld">💾 Save world to a file</button> <button class="btn alt" id="importWorld">📂 Load world from a file</button>
+    <button class="btn alt" id="showHelp">Controls (H)</button> <button class="btn alt" id="newworld">New world</button></div>
+  <input type="file" id="importFile" accept=".json,application/json" style="display:none">
   <div class="keys">
     <b>Tip</b><span>Zombies can't break blocks, open doors or climb walls 2 blocks high.</span>
     <b>Tip</b><span>Dig down for ores: coal and iron near the top, gold and diamonds deep down.</span>
     <b>Tip</b><span>Build a forge and turn your ores into katanas, shuriken and samurai armour.</span>
-    <b>Tip</b><span>The magic portal near the start opens after 20 quests and beating the Pharaoh in the mountain's tomb. It takes you to Ancient Egypt, and your things come with you!</span>
-    <b>Tip</b><span>In Egypt, 25 quests and beating the Scorpion King (under the great pyramid, his door opens at 15 quests) open the portal to Rome. In Rome, beat the Iron Centurion in the Colosseum (from 20 quests) and win 25 quests to become the Champion!</span>
+    <b>Tip</b><span>The magic portal near the start opens after 20 quests and beating the Pharaoh in the mountain's tomb. It takes you to Ancient Egypt, and what you wear comes with you!</span>
+    <b>Tip</b><span>In Egypt, 25 quests and beating the Scorpion King (under the great pyramid, his door opens at 15 quests) open the portal to Babylon. In Babylon, 25 quests and Marduk's dragon (on top of the ziggurat, its gate opens at 15 quests) open the portal to Rome. In Rome, beat the Iron Centurion in the Colosseum (from 20 quests) and win 25 quests to become the Champion!</span>
     <b>Tip</b><span>Build a paddock for your horses: fences are too tall to jump over. Use a fence gate to get in and out.</span>
     <b>Tip</b><span>Katanas and pickaxes wear out and go blunt. Repair them at the forge with 1 of their metal and 1 coal.</span>
     <b>Tip</b><span>Sleep in a bed to skip the night (not with enemies close by). Quest done quickly? Take a bonus quest from this menu.</span>
@@ -133,16 +139,6 @@
     <b>Tip</b><span>The mountain's outside is granite: you need an iron pickaxe, and it grows back every morning.</span>
     <b>Tip</b><span>The mountain in the east has caves with glowing crystals. Shoot birds for feathers.</span>
   </div>
-  <button class="btn hidden" id="bonusQ">🎯 One more quest today</button>
-  <button class="btn hidden" id="swapQ">🎲 Swap today's quest</button>
-  <button class="btn peaceBtn" style="font-size:16px;padding:8px 16px"></button>
-  <button class="btn jumpPick" style="font-size:16px;padding:8px 16px">🎮 Choose jump button</button>
-  <button class="btn" id="resume">Resume</button>
-  <button class="btn alt" id="showHelp">Controls (H)</button>
-  <button class="btn alt" id="exportWorld">💾 Save world to a file</button>
-  <button class="btn alt" id="importWorld">📂 Load world from a file</button>
-  <input type="file" id="importFile" accept=".json,application/json" style="display:none">
-  <button class="btn alt" id="newworld">New world</button>
 </div>
 <div id="inv" class="screen menu hidden">
   <h1>INVENTORY</h1>
