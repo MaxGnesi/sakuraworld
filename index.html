@@ -3094,6 +3094,9 @@ addEventListener("keydown", e => {
   if (e.code === "KeyN") muted = !muted;
   if (e.code === "Space" || e.code.startsWith("Shift") || e.code.startsWith("Arrow")) e.preventDefault(); });
 addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "KeyW") sprinting = false; });
+const releaseKeys = () => { for (const k in keys) keys[k] = false; sprinting = false; lmb = false; mining = null; }; // the window lost focus: a key let go meanwhile would otherwise keep you walking
+addEventListener("blur", releaseKeys); document.addEventListener("visibilitychange", () => { if (document.hidden) releaseKeys(); });
+document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement) releaseKeys(); });
 addEventListener("wheel", e => { if (playing) selectSlot(sel + Math.sign(e.deltaY)); }, { passive: true });
 addEventListener("mousemove", e => { if (document.pointerLockElement !== renderer.domElement) return;
   yaw -= e.movementX * 0.0024; pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * 0.0024)); });
