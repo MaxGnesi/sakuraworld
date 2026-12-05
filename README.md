@@ -34,7 +34,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 
 - **Daily quest:** every morning there's a new quest, shown at the top of the screen. It might be a treasure hunt, a tower to build, fish to catch or a fossil to dig up. Win it and you get a prize. If you don't finish, nothing bad happens.
 - **Treasure map:** on hunt days, press `M` (or Y) to see a pirate map with a red circle. The treasure is somewhere inside the circle.
-- **Night:** a day lasts 20 minutes and a night 10. Zombies come out at night. Sleep in a bed to skip the night, or to skip straight to the next morning (and the next quest) as soon as today's quest is done. Done quickly? Pause the game and pick **One more quest today** for a bonus quest (one per day). The bed also becomes your home spawn point.
+- **Night:** a day lasts 20 minutes and a night 10. Zombies come out at night. Sleep in a bed to skip the night. Done with the quest quickly? Pause the game and pick **One more quest today** for a bonus quest (one per day). The bed also becomes your home spawn point.
 - **Forge:** put a forge down and right-click it. It turns coal, iron, gold, diamonds, crystals and feathers into katanas, shuriken, samurai armour, pickaxes and more.
 - **Falling:** falls of up to 3 blocks are safe. Each block more costs half a heart, so build stairs! Water, the Tengu Wings and the Spring boots keep you safe.
 - **Precious blocks:** iron, gold, diamond, crystal and rainbow blocks are counted (the number shows on the hotbar). The forge makes them one at a time, rainbow blocks come 16 at a time from quests, and breaking one you placed gives it back. All other blocks are unlimited.

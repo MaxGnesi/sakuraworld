@@ -124,7 +124,7 @@
     <b>Tip</b><span>In Egypt, 25 quests open the portal to Ancient Rome. Win 25 quests in Rome to become the Champion!</span>
     <b>Tip</b><span>Build a paddock for your horses: fences are too tall to jump over. Use a fence gate to get in and out.</span>
     <b>Tip</b><span>Katanas and pickaxes wear out and go blunt. Repair them at the forge with 1 of their metal and 1 coal.</span>
-    <b>Tip</b><span>Sleep in a bed to skip the night (not with zombies close by), or any time once today's quest is done. Quick? Take a bonus quest from this menu.</span>
+    <b>Tip</b><span>Sleep in a bed to skip the night (not with zombies close by). Quest done quickly? Take a bonus quest from this menu.</span>
     <b>Tip</b><span>Lakes can't be filled in, but you can build bridges and docks on the water.</span>
     <b>Tip</b><span>Fossils are rare and deep. Some only turn up on fossil map days. Collect all six animals!</span>
     <b>Tip</b><span>A labyrinth with a mummy's tomb is hidden deep in the mountain. The Pharaoh guards a crown!</span>
@@ -1678,7 +1678,7 @@ function targetFish(o, d, max) { let best = null, bt = max; for (const f of fish
 function useBed(x, y, z) {
   player.spawn = [x, y, z]; saveDirty = true;
   const night = tod > NIGHT_START && tod < NIGHT_END;
-  if (!night && !(quest && quest.done)) { toast("🛏️ Home set! You'll wake up here. You can sleep at night, or as soon as today's quest is done."); return; }
+  if (!night) { toast("🛏️ Home set! You'll wake up here. Sleep works at night."); return; }
   if (zombies.some(zb => !zb.burn && zb.pos.distanceTo(player.pos) < 10)) { toast("😱 You can't sleep, zombies are close by!"); return; }
   const s = $("sleep"); s.style.opacity = 1; playing = false;
   setTimeout(() => { tod = 0; toast("☀️ Good morning!"); newDay(); s.style.opacity = 0; playing = padPlay || document.pointerLockElement === renderer.domElement; }, 1100);
@@ -2255,7 +2255,7 @@ function updateHud(night) {
   const mh = matsHTML(); if ($("mats").innerHTML !== mh) $("mats").innerHTML = mh;
   if (quest) {
     const qt = questText(quest);
-    const html = quest.done ? `<b>✅ Quest done!</b><div>You won ${prizeText(quest.prize)}. A new quest comes at sunrise${quest.bonus ? "" : ", or pause the game for a bonus quest"}. You can also sleep in your bed now.</div>`
+    const html = quest.done ? `<b>✅ Quest done!</b><div>You won ${prizeText(quest.prize)}. A new quest comes at sunrise${quest.bonus ? "" : ", or pause the game for a bonus quest"}.</div>`
       : `<b>${qt.title}</b><div>${qt.desc}</div>${qt.prog ? `<div class="prog">${qt.prog}</div>` : ""}<div class="prize">🎁 Prize: ${prizeText(quest.prize)}</div>`;
     if (html !== hudCache) { $("quest").innerHTML = html; hudCache = html; }
   }
