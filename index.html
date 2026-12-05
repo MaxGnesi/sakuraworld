@@ -100,6 +100,7 @@
   <h2>Build by day. Survive the night. A new quest every morning.</h2>
   <button class="btn" id="play">Click to play (🎮 or press +)</button>
   <div><button class="btn peaceBtn" style="font-size:16px;padding:8px 16px"></button> <button class="btn jumpPick" style="font-size:16px;padding:8px 16px">🎮 Choose jump button</button></div>
+  <div id="padHint" style="font-size:15px;margin:6px 0;color:#ffe9a8">🎮 Using a controller? Turn it on, click the game once, then press A or + (the Home button alone doesn't wake it up in a browser).</div>
   <div class="keys" id="controls">
     <b>W A S D</b><span>walk · double-tap <b>W</b> run · <b>Space</b> jump / swim up</span>
     <b>Shift</b><span>crouch (you can't fall off edges)</span>
@@ -3248,6 +3249,11 @@ const pad = { jump: false, sneak: false, mx: 0, mz: 0 }, cursor = { x: innerWidt
 addEventListener("mousedown", () => { lastInput = "mouse"; }, true);
 addEventListener("keydown", () => { lastInput = "mouse"; }, true);
 addEventListener("gamepadconnected", () => toast("🎮 Controller connected! Press + to play.", true));
+try { window.focus(); } catch (_) {} // inside a web page frame (like itch.io) the browser only shares the controller with the game once it has focus
+addEventListener("pointerdown", () => { try { window.focus(); } catch (_) {} });
+let padSeen = null;
+function padHint(found) { if (padSeen === found) return; padSeen = found;
+  $("padHint").textContent = found ? "🎮 Controller found! Press + to play (or move the pointer to Play and press A)." : "🎮 Using a controller? Turn it on, click the game once, then press A or + (the Home button alone doesn't wake it up in a browser)."; }
 function resume() { if (lastInput === "pad") padStart(); else lock(); }
 function padStart() { audio(); if (player.dead) return; padPlay = true; playing = true; menu = null; chestKey = null; show(null); }
 function leaveGame() { padPlay = false; playing = false; sprinting = false; lmb = false; mining = null; save(); }
@@ -3258,6 +3264,7 @@ let jumpBtn = +(localStorage.getItem("sakuraworld_jumpbtn2") || 1), pickJump = f
 jumpLabel();
 function pollPad(dt) {
   const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
+  padHint(!!gp);
   if (!gp) { pad.jump = false; pad.mx = pad.mz = 0; $("padCursor").style.display = "none"; return; }
   const raw = gp.buttons.map(b => !!(b && b.pressed)), now = raw.slice(); if (jumpBtn !== 1) { now[1] = raw[jumpBtn]; now[jumpBtn] = raw[1]; } // the chosen jump button swaps places with A
   const wasPrev = padPrev, down = i => now[i] && !wasPrev[i], up = i => !now[i] && wasPrev[i];
