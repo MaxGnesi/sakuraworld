@@ -149,6 +149,8 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
 
 Each world also keeps its own buildings, animals and quest count. The pause screen shows how close you are to the next portal.
 
+**The story: the Silk Road through time.** Why is there a pharaoh's tomb inside a Japanese mountain? Long ago a gate opened in time, and a whole tomb from Egypt fell through it, mummy and all. Beat the Pharaoh and the gate wakes up and carries you back to Egypt (about 2500 BC), then forward to Babylon (about 600 BC) and Rome (about 100 AD). Japan really was the far end of the Silk Road: a treasure house in Nara still keeps glass from Persia. The first time you enter each world, a scroll tells its part of the story. The pause screen shows a **journey map**, with each world you've visited lit up in gold. Kenji the trader and the villagers tell bits of the story too.
+
 **Starting a world again:** the pause screen has a **Reset this world** button (it asks twice). It deletes everything in the world you're in (buildings, items, quests and treasures) and starts it again from scratch, so you have to do the quests again before its portal to the next world opens. Your other worlds stay exactly as they are.
 
 **Learning by doing:** in the ancient worlds the star trail becomes a trail of things to collect: 📜 papyrus scrolls in Egypt, 📜 clay tablets in Babylon and 🪙 Roman coins in Rome. Each one you pick up tells you a short, true "Did you know?" fact. Many quests also end with a fact about what you just did: a Colosseum fact after the arena, a Nile fact after fishing in Egypt, a Hanging Gardens fact after planting them.
