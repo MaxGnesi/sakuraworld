@@ -1080,7 +1080,7 @@ let saveDirty = false, playing = false;
 // things you own: materials (counted) and unlocked special items (swords, armour, metal blocks...)
 const MAT = { coal: { icon: "⚫", name: "Coal" }, iron: { icon: "🔩", name: "Iron" }, gold: { icon: "🪙", name: "Gold" }, diamond: { icon: "💎", name: "Diamond" }, fish: { icon: "🐟", name: "Fish" },
   feather: { icon: "🪶", name: "Feather" }, crystal: { icon: "🔮", name: "Crystal" } };
-const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0 }; // shuriken: how many throwing stars you carry
+const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0, pilum: 0 }; // shuriken: how many throwing stars you carry
 let blocksV1 = false; // precious blocks are counted (older saves get a starter stock once)
 const unlocked = new Set();
 // wear: how many times each katana / pickaxe has been used. When it reaches the item's "dur" it goes blunt (never disappears).
@@ -1821,19 +1821,33 @@ const FOE = { sakura: { one: "zombie", many: "zombies", Many: "Zombies", icon: "
   rome: { one: "ghost legionary", many: "ghost legionaries", Many: "Ghost legionaries", icon: "👻", hunter: "Ghost hunter" } }[WORLD] || { one: "zombie", many: "zombies", Many: "Zombies", icon: "🧟", hunter: "Zombie hunter" }; // who comes out at night in this world
 const ITEMS = {}, INV_ORDER = [], GEAR_ORDER = [];
 function addItem(key, o) { ITEMS[key] = Object.assign({ key }, o); (o.gear ? GEAR_ORDER : INV_ORDER).push(key); }
-addItem("sword", { tool: "sword", dmg: 3, color: 0xc49a6c, wood: true, name: "Bokken (wooden katana)" });
-addItem("sword_iron", { tool: "sword", dmg: 4.5, color: 0xc8d0da, name: "Tetsu Katana (iron)", dur: 120, fixMat: "iron", need: "forge", desc: "Tetsu means iron. Hits harder" });
-addItem("sword_gold", { tool: "sword", dmg: 5.5, color: 0xffd34a, name: "Kin Katana (gold)", dur: 180, fixMat: "gold", need: "forge", desc: "Kin means gold. Hits even harder" });
-addItem("sword_diamond", { tool: "sword", dmg: 7, color: 0x5ff0e8, name: "Kongō Katana (diamond)", dur: 360, fixMat: "diamond", need: "forge", desc: `Kongō means diamond. Beats a ${FOE.one} in one hit` });
-addItem("sword_crystal", { tool: "sword", dmg: 8, color: 0xc07cff, name: "Suishō Katana (crystal)", dur: 450, fixMat: "crystal", need: "forge", desc: "Suishō means crystal. Made from cave crystals" });
-addItem("sword_sakura", { tool: "sword", dmg: 10, color: 0xff8fc6, name: "Sakura-maru", need: "quest", desc: "The legendary cherry-blossom katana. The strongest of all. Only from quests!" });
-addItem("khopesh", { tool: "sword", dmg: 9, cleave: true, color: 0xe8b84a, name: "Khopesh of Anubis", need: "sphinx", desc: "A golden Egyptian sword. Every swing hits all enemies in front of you. Never wears out" });
+addItem("sword", { world: "sakura", tool: "sword", dmg: 3, color: 0xc49a6c, wood: true, name: "Bokken (wooden katana)" });
+addItem("sword_iron", { world: "sakura", tool: "sword", dmg: 4.5, color: 0xc8d0da, name: "Tetsu Katana (iron)", dur: 120, fixMat: "iron", need: "forge", desc: "Tetsu means iron. Hits harder" });
+addItem("sword_gold", { world: "sakura", tool: "sword", dmg: 5.5, color: 0xffd34a, name: "Kin Katana (gold)", dur: 180, fixMat: "gold", need: "forge", desc: "Kin means gold. Hits even harder" });
+addItem("sword_diamond", { world: "sakura", tool: "sword", dmg: 7, color: 0x5ff0e8, name: "Kongō Katana (diamond)", dur: 360, fixMat: "diamond", need: "forge", desc: `Kongō means diamond. Beats a ${FOE.one} in one hit` });
+addItem("sword_crystal", { world: "sakura", tool: "sword", dmg: 8, color: 0xc07cff, name: "Suishō Katana (crystal)", dur: 450, fixMat: "crystal", need: "forge", desc: "Suishō means crystal. Made from cave crystals" });
+addItem("sword_sakura", { world: "sakura", tool: "sword", dmg: 10, color: 0xff8fc6, name: "Sakura-maru", need: "quest", desc: "The legendary cherry-blossom katana. The strongest of all. Only from quests!" });
+addItem("khopesh", { world: "egypt", tool: "sword", dmg: 9, cleave: true, color: 0xe8b84a, name: "Khopesh of Anubis", need: "sphinx", desc: "A golden Egyptian sword. Every swing hits all enemies in front of you. Never wears out" });
+addItem("kh_copper", { world: "egypt", tool: "sword", dmg: 3, color: 0xc87533, wood: true, name: "Copper khopesh" });
+addItem("kh_iron", { world: "egypt", tool: "sword", dmg: 4.5, color: 0xc8d0da, name: "Iron khopesh", dur: 120, fixMat: "iron", need: "forge", desc: "A curved Egyptian sword. Hits harder" });
+addItem("kh_gold", { world: "egypt", tool: "sword", dmg: 5.5, color: 0xffd34a, name: "Gold khopesh", dur: 180, fixMat: "gold", need: "forge", desc: "A pharaoh's sword. Hits even harder" });
+addItem("kh_lapis", { world: "egypt", tool: "sword", dmg: 7, color: 0x3a5ad8, name: "Lapis khopesh (diamond)", dur: 360, fixMat: "diamond", need: "forge", desc: "Blue as the Nile at night. Very strong" });
+addItem("spear_horus", { world: "egypt", tool: "sword", spear: true, reach: 4.8, dmg: 6, color: 0xe8c860, name: "Spear of Horus", dur: 250, fixMat: "iron", need: "forge", desc: "A long spear: hit enemies from further away" });
+addItem("sling", { world: "egypt", tool: "bow", proj: "stone", dmg: 3, speed: 26, color: 0x8a6a3a, name: "Sling (shoots stones)" });
+addItem("bow_ra", { world: "egypt", tool: "bow", dmg: 6.5, speed: 44, color: 0xf2c440, glow: true, name: "Golden Bow of Ra", need: "forge", desc: "Ra is the sun god. Its arrows fly far and hit hard" });
+addItem("rudis", { world: "rome", tool: "sword", dmg: 3, color: 0xa07a50, wood: true, name: "Rudis (wooden gladius)" });
+addItem("gladius", { world: "rome", tool: "sword", dmg: 4.5, color: 0xc8d0da, name: "Iron gladius", dur: 120, fixMat: "iron", need: "forge", desc: "The short sword of the legions. Hits harder" });
+addItem("spatha", { world: "rome", tool: "sword", reach: 4, dmg: 5.5, color: 0xffd34a, name: "Gold spatha (long sword)", dur: 180, fixMat: "gold", need: "forge", desc: "A long cavalry sword: great on horseback, reaches further" });
+addItem("gladius_imp", { world: "rome", tool: "sword", dmg: 7, color: 0x5ff0e8, name: "Imperial gladius (diamond)", dur: 360, fixMat: "diamond", need: "forge", desc: "Fit for an emperor. Very strong" });
+addItem("bow_roman", { world: "rome", tool: "bow", dmg: 4, speed: 32, color: 0x8a5a2a, name: "Roman bow" });
+addItem("crossbow", { world: "rome", tool: "bow", proj: "bolt", dmg: 7.5, speed: 48, color: 0x6a4a2a, name: "Manuballista (crossbow)", need: "forge", desc: "A Roman crossbow. Its bolts hit very hard" });
+addItem("pilum", { world: "rome", tool: "shuriken", javelin: true, dmg: 6, speed: 30, ammo: "pilum", name: "Pilum (javelins)", need: "forge", desc: "Roman throwing spears. 1 iron makes 4. Pick them up again where they land!" });
 addItem("pick_stone", { tool: "pick", speed: 2, tier: 1, color: 0x9a9a9a, name: "Stone pickaxe", dur: 250 });
 addItem("pick_iron", { tool: "pick", speed: 3, tier: 2, color: 0xc8ced8, name: "Iron pickaxe", dur: 400, fixMat: "iron", need: "forge", desc: "Mines faster. Can break the mountain's granite" });
 addItem("pick_diamond", { tool: "pick", speed: 7, tier: 3, color: 0x5ff0e8, name: "Diamond pickaxe", dur: 1000, fixMat: "diamond", need: "forge", desc: "Mines super fast" });
-addItem("bow", { tool: "bow", dmg: 4, speed: 32, color: 0xb5853f, name: "Yumi (bow)" });
-addItem("bow_power", { tool: "bow", dmg: 7, speed: 46, color: 0xe0a82a, glow: true, name: "Raijin Yumi (thunder bow)", need: "forge", desc: "Raijin is the thunder god. Arrows fly further and hit harder" });
-addItem("shuriken", { tool: "shuriken", dmg: 5, speed: 38, ammo: "shuriken", name: "Shuriken (throwing stars)", need: "forge", desc: "1 iron makes 8. They fly fast and straight. Pick them up again where they land!" });
+addItem("bow", { world: "sakura", tool: "bow", dmg: 4, speed: 32, color: 0xb5853f, name: "Yumi (bow)" });
+addItem("bow_power", { world: "sakura", tool: "bow", dmg: 7, speed: 46, color: 0xe0a82a, glow: true, name: "Raijin Yumi (thunder bow)", need: "forge", desc: "Raijin is the thunder god. Arrows fly further and hit harder" });
+addItem("shuriken", { world: "sakura", tool: "shuriken", dmg: 5, speed: 38, ammo: "shuriken", name: "Shuriken (throwing stars)", need: "forge", desc: "1 iron makes 8. They fly fast and straight. Pick them up again where they land!" });
 for (const [b, name] of [[GRASS, "Grass"], [PETALGRASS, "Petal grass"], [DIRT, "Dirt"], [SAND, "Sand"], [STONE, "Stone"], [COBBLE, "Cobblestone"], [BRICK, "Bricks"], [PLANKS, "Planks"],
   [LOG, "Oak log"], [CHERRY, "Cherry log"], [BIRCH, "Birch log"], [PINE, "Pine log"], [LEAVES, "Oak leaves"], [BLOSSOM, "Blossom"], [BIRCH_LEAVES, "Birch leaves"], [PINE_LEAVES, "Pine needles"],
   [MAPLE_LEAVES, "Maple leaves"], [GLASS, "Glass"], [WATER, "Water"], [SNOW, "Snow"], [SANDSTONE, "Sandstone"], [PALM, "Palm log"], [PALM_LEAVES, "Palm leaves"], [MARBLE, "Marble"], [ROOF, "Roof tiles"], [GRANITE, "Granite (very hard)"]]) addItem("b" + b, { block: b, name });
@@ -1868,10 +1882,18 @@ const RECIPES = [
   ["pick_iron", { iron: 3, coal: 1 }], ["pick_diamond", { diamond: 3, iron: 1, coal: 1 }],
   ["sword_iron", { iron: 3, coal: 1 }], ["sword_gold", { gold: 3, coal: 1 }], ["sword_diamond", { diamond: 3, iron: 1, coal: 1 }], ["sword_crystal", { crystal: 4, diamond: 1, coal: 1 }], ["bow_power", { iron: 2, gold: 1, feather: 3, coal: 1 }], ["glider", { feather: 6, gold: 2 }],
   ["shuriken", { iron: 1 }, 8],
+  ["kh_iron", { iron: 3, coal: 1 }], ["kh_gold", { gold: 3, coal: 1 }], ["kh_lapis", { diamond: 3, iron: 1, coal: 1 }], ["spear_horus", { iron: 3, gold: 1, coal: 1 }], ["bow_ra", { gold: 2, iron: 1, feather: 3, coal: 1 }],
+  ["gladius", { iron: 3, coal: 1 }], ["spatha", { gold: 3, coal: 1 }], ["gladius_imp", { diamond: 3, iron: 1, coal: 1 }], ["crossbow", { iron: 3, gold: 1, coal: 1 }], ["pilum", { iron: 1 }, 4],
   ["armor_iron", { iron: 5, coal: 2 }], ["armor_diamond", { diamond: 5, coal: 2 }],
   ["b" + IRON_BLOCK, { iron: 2 }, 1], ["b" + GOLD_BLOCK, { gold: 2 }, 1], ["b" + DIAMOND_BLOCK, { diamond: 2 }, 1], ["b" + CRYSTAL, { crystal: 2 }, 1],
 ];
-const HOTBAR = ["sword", "pick_stone", "bow", "b" + PLANKS, "b" + COBBLE, "door", "b" + CHEST, "b" + BED, "b" + FORGE];
+const STARTER = { sakura: ["sword", "pick_stone", "bow", "b" + PLANKS, "b" + COBBLE, "door", "b" + CHEST, "b" + BED, "b" + FORGE],
+  egypt: ["kh_copper", "pick_stone", "sling", "b" + SANDSTONE, "b" + PLANKS, "door", "b" + CHEST, "b" + BED, "b" + FORGE],
+  rome: ["rudis", "pick_stone", "bow_roman", "b" + MARBLE, "b" + BRICK, "door", "b" + CHEST, "b" + BED, "b" + FORGE] }; // what you have when you first arrive in a world
+const HOTBAR = [...(STARTER[WORLD] || STARTER.sakura)];
+function fixHotbar() { // weapons from another world don't work here: swap them for this world's own
+  const st = STARTER[WORLD] || STARTER.sakura;
+  HOTBAR.forEach((k, i) => { const it = ITEMS[k]; if (it.world && it.world !== WORLD) HOTBAR[i] = st.find(s => ITEMS[s].tool && ITEMS[s].tool === it.tool && !HOTBAR.includes(s)) || st.find(s => !HOTBAR.includes(s)) || st[i]; }); }
 const item = () => ITEMS[HOTBAR[sel]];
 let sel = 0, cool = 0, swingT = 0;
 function unlock(k) {
@@ -1964,19 +1986,20 @@ function primary() {
   const o = eye(), d = lookDir(), it = item(), hit = raycastBlock(o, d, 6);
   if (it.tool === "bow") {
     cool = 0.55; SFX.bow();
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.7), new THREE.MeshLambertMaterial({ color: it.glow ? 0xffd54a : 0xd9c7a0 }));
+    const m = it.proj === "stone" ? new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), new THREE.MeshLambertMaterial({ color: 0x8a8580 }))
+      : new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, it.proj === "bolt" ? 0.45 : 0.7), new THREE.MeshLambertMaterial({ color: it.glow ? 0xffd54a : it.proj === "bolt" ? 0x5a4a3a : 0xd9c7a0 }));
     m.position.copy(o).addScaledVector(d, 0.6); scene.add(m);
     arrows.push({ m, pos: m.position, vel: d.clone().multiplyScalar(it.speed), life: 6, stuck: false, dmg: it.dmg });
     return;
   }
   if (it.tool === "shuriken") {
-    if (!mats.shuriken) { toast("No shuriken left! Make more at the forge: 1 iron = 8."); cool = 0.4; return; }
-    mats.shuriken--; saveDirty = true; buildHotbar(); cool = 0.28; SFX.swing();
-    const m = shurikenMesh(0.16); m.position.copy(o).addScaledVector(d, 0.6); m.lookAt(m.position.clone().add(d)); scene.add(m);
-    arrows.push({ m, pos: m.position, vel: d.clone().multiplyScalar(it.speed), life: 6, stuck: false, dmg: it.dmg, star: true });
+    if (!mats[it.ammo]) { toast(it.javelin ? "No pilum left! Make more at the forge: 1 iron = 4." : "No shuriken left! Make more at the forge: 1 iron = 8."); cool = 0.4; return; }
+    mats[it.ammo]--; saveDirty = true; buildHotbar(); cool = it.javelin ? 0.5 : 0.28; SFX.swing();
+    const m = it.javelin ? new THREE.Mesh(javGeo, javMat) : shurikenMesh(0.16); m.position.copy(o).addScaledVector(d, 0.6); m.lookAt(m.position.clone().add(d)); scene.add(m);
+    arrows.push({ m, pos: m.position, vel: d.clone().multiplyScalar(it.speed), life: 6, stuck: false, dmg: it.dmg, star: true, ammo: it.ammo, jav: !!it.javelin });
     return;
   }
-  const sword = it.tool === "sword", reach = sword ? 3.4 : 2.6;
+  const sword = it.tool === "sword", reach = sword ? (it.reach || 3.4) : 2.6;
   const zt = targetZombie(o, d, reach), ft = targetFish(o, d, reach);
   if (ft && (!zt || ft.t < zt.t) && (!hit || ft.t < hit.t)) { cool = 0.3; swingT = 0.25; if (sword) slash(); catchFish(ft.f); return; }
   if (zt && (!hit || zt.t < hit.t)) { cool = sword ? 0.4 : 0.5; swingT = 0.25; if (sword) { slash(); hitStop = 0.06; } const dm = sword ? (worn(it) ? ITEMS.sword.dmg : it.dmg) : it.tool === "pick" ? 2 : 1;
@@ -2064,7 +2087,8 @@ function landSpot(minD, maxD, fx, fz) {
 function pickPrize() {
   const soon = { ["b" + RAINBOW]: 3, boots_spring: 6, sword_sakura: 12 }; // the special prizes come after a few quests (the Sakura-maru also once you've forged a diamond or crystal katana)
   const ready = k => WORLD !== "sakura" || questsDone >= (soon[k] || 0) || (k === "sword_sakura" && (unlocked.has("sword_diamond") || unlocked.has("sword_crystal")));
-  const specials = ["sword_sakura", "boots_spring", "b" + RAINBOW, "sword_diamond", "bow_power", "armor_diamond"].filter(k => !unlocked.has(k) && ready(k));
+  const specials = ({ sakura: ["sword_sakura", "boots_spring", "b" + RAINBOW, "sword_diamond", "bow_power", "armor_diamond"], egypt: ["kh_lapis", "boots_spring", "b" + RAINBOW, "bow_ra", "spear_horus", "armor_diamond"],
+    rome: ["gladius_imp", "boots_spring", "b" + RAINBOW, "crossbow", "spatha", "armor_diamond"] }[WORLD] || []).filter(k => !unlocked.has(k) && ready(k));
   if (specials.length && Math.random() < 0.55) return { item: pick(specials.slice(0, 3)) };
   const [m, n] = pick([["diamond", 2], ["diamond", 3], ["gold", 4], ["iron", 5], ["iron", 6], ["gold", 3]]); return { mat: m, n };
 }
@@ -2359,6 +2383,7 @@ function drawMap() {
 const shurikenShape = (() => { const sh = new THREE.Shape(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 0.28 : 1, a = i * Math.PI / 4; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(r, 0); } sh.closePath();
   const hole = new THREE.Path(); hole.absarc(0, 0, 0.12, 0, Math.PI * 2, true); sh.holes.push(hole); return sh; })();
 const shurikenGeo = new THREE.ExtrudeGeometry(shurikenShape, { depth: 0.08, bevelEnabled: false }), shurikenMat = new THREE.MeshLambertMaterial({ color: 0xb8c0cc });
+const javGeo = new THREE.BoxGeometry(0.05, 0.05, 1.3), javMat = new THREE.MeshLambertMaterial({ color: 0x9a7a4a });
 function shurikenMesh(size) { const m = new THREE.Mesh(shurikenGeo, shurikenMat); m.scale.setScalar(size); return m; }
 // slash: a quick white (pink for the Sakura-maru) arc in front of you when the katana swings
 const slashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
@@ -2394,6 +2419,15 @@ function buildHeld() {
     const g = new THREE.Group(), handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.05), new THREE.MeshLambertMaterial({ color: 0x7a5530 }));
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.07), new THREE.MeshLambertMaterial({ color: it.color })); head.position.y = 0.24;
     g.add(handle, head); g.rotation.set(-0.3, 0, -0.35); held.add(g);
+  } else if (it.spear || it.javelin) { // a long spear or a pilum
+    const g = new THREE.Group(), shaft = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.95, 0.035), new THREE.MeshLambertMaterial({ color: 0x8a6a3a }));
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.06, it.javelin ? 0.22 : 0.16, 0.03), new THREE.MeshLambertMaterial({ color: it.javelin ? 0xc8d0da : it.color, emissive: it.spear ? 0x332200 : 0 })); tip.position.y = 0.55;
+    g.add(shaft, tip); g.rotation.set(-0.35, 0, -0.3); g.position.y = 0.1; held.add(g);
+  } else if (it.proj === "stone") { // a sling: a leather strap with a stone
+    const g = new THREE.Group(), strap = new THREE.MeshLambertMaterial({ color: 0x7a5a3a });
+    for (const sx of [-0.06, 0.06]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.3, 0.02), strap); c.position.set(sx, 0.05, 0); c.rotation.z = sx * 2; g.add(c); }
+    const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.08), strap); pouch.position.y = -0.1; g.add(pouch);
+    const stone = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), new THREE.MeshLambertMaterial({ color: 0x8a8580 })); stone.position.y = -0.06; g.add(stone); held.add(g);
   } else if (it.tool === "sword") { // a katana: long, gently curved blade, round tsuba guard, wrapped handle
     const g = new THREE.Group(), bladeMat = new THREE.MeshLambertMaterial({ color: it.color, emissive: it.key === "sword_sakura" ? 0x662244 : it.key === "sword_crystal" ? 0x301050 : it.key === "khopesh" ? 0x553a00 : 0 });
     heldBlade = bladeMat;
@@ -2449,7 +2483,13 @@ function iconHTML(key) {
   if (it.icon) return it.glow ? `<b class="glow">${it.icon}</b>` : it.icon;
   if (!iconCache[key]) {
     let c;
-    if (it.tool === "sword") c = swordCanvas(it);
+    if (it.spear || it.javelin) { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.lineCap = "round";
+      x.lineWidth = 2.5; x.strokeStyle = "#8a6a3a"; x.beginPath(); x.moveTo(4, 28); x.lineTo(24, 8); x.stroke();
+      x.fillStyle = it.javelin ? "#c8d0da" : hex(it.color); x.beginPath(); x.moveTo(30, 2); x.lineTo(21, 7); x.lineTo(25, 11); x.closePath(); x.fill(); }
+    else if (it.proj === "stone") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.lineCap = "round";
+      x.lineWidth = 2; x.strokeStyle = "#7a5a3a"; x.beginPath(); x.moveTo(6, 4); x.quadraticCurveTo(10, 22, 16, 24); x.quadraticCurveTo(22, 22, 26, 4); x.stroke();
+      x.fillStyle = "#8a8580"; x.beginPath(); x.arc(16, 24, 5, 0, Math.PI * 2); x.fill(); }
+    else if (it.tool === "sword") c = swordCanvas(it);
     else if (it.tool === "bow") c = bowCanvas(it);
     else if (it.tool === "shuriken") c = starCanvas();
     else if (it.tool === "pick") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d");
@@ -2502,7 +2542,7 @@ function updateHud(night) {
 let menu = null, chestKey = null, dragSrc = null;
 function renderInv() {
   $("invMats").innerHTML = matsHTML();
-  $("invGrid").innerHTML = INV_ORDER.map(k => { const ok = have(k), it = ITEMS[k];
+  $("invGrid").innerHTML = INV_ORDER.filter(k => !ITEMS[k].world || ITEMS[k].world === WORLD).map(k => { const ok = have(k), it = ITEMS[k];
     const tip = ok ? it.name : `${it.name}: ${it.need === "forge" ? "make it at the forge" : it.need === "tomb" ? "find it in the mummy's tomb" : it.need === "rome" ? "become the Champion of Rome" : it.need === "sphinx" ? "find it in the Great Sphinx's secret room" : it.need === "arena" ? "win an arena fight in the Colosseum" : it.need === "pyramid" ? "win a pyramid treasure quest in Egypt" : "win it in a daily quest"}`;
     return `<div class="slot pick${ok ? "" : " locked"}" ${ok ? 'draggable="true"' : ""} data-k="${k}" data-name="${esc(tip)}">${iconHTML(k)}</div>`; }).join("");
   $("invGear").innerHTML = GEAR_ORDER.map(k => { const ok = have(k), it = ITEMS[k];
@@ -2516,11 +2556,11 @@ function renderInv() {
 }
 function renderForge() {
   $("forgeMats").innerHTML = matsHTML();
-  const fixes = Object.values(ITEMS).filter(it => it.dur && used[it.key] && have(it.key)).map(it => { const cost = fixCost(it), can = Object.keys(cost).every(m => mats[m] >= cost[m]);
+  const fixes = Object.values(ITEMS).filter(it => it.dur && used[it.key] && have(it.key) && (!it.world || it.world === WORLD)).map(it => { const cost = fixCost(it), can = Object.keys(cost).every(m => mats[m] >= cost[m]);
       const costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
       return `<div class="slot">${iconHTML(it.key)}</div><div><b>🔧 Repair: ${it.name}</b><br><small>${worn(it) ? "Blunt! Repair it to make it strong again" : `${it.dur - used[it.key]} of ${it.dur} uses left`}</small></div><div class="cost">${costH}</div>
       <button class="btn" style="font-size:15px;padding:8px 14px" data-fix="${it.key}" ${can ? "" : "disabled"}>Repair</button>`; }).join("");
-  $("forgeList").innerHTML = fixes + RECIPES.map(([k, cost, batch], idx) => { const it = ITEMS[k], owned = unlocked.has(k) && !batch, can = !owned && Object.keys(cost).every(m => mats[m] >= cost[m]);
+  $("forgeList").innerHTML = fixes + RECIPES.map(([k, cost, batch], idx) => { const it = ITEMS[k]; if (it.world && it.world !== WORLD) return ""; const owned = unlocked.has(k) && !batch, can = !owned && Object.keys(cost).every(m => mats[m] >= cost[m]);
     const costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
     return `<div class="slot">${iconHTML(k)}</div><div><b>${it.name}</b><br><small>${it.desc || ""}</small></div><div class="cost">${costH}</div>
       <button class="btn" style="font-size:15px;padding:8px 14px" data-r="${idx}" ${can ? "" : "disabled"}>${owned ? "✔ Have it" : batch ? `Make ${batch}` : "Make"}</button>`; }).join("");
@@ -2657,10 +2697,14 @@ function save() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, swapDay, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
       spinaV2: 1, streetsV1: 1, lair, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, yaw: h.yaw })) }));
-    localStorage.setItem(PROFILE_KEY, JSON.stringify({ hb: HOTBAR, mats, unl: [...unlocked], fossils, fossilBonus, used, blocksV1: 1, koi: koiCaught, raceBest, bosses })); saveDirty = false; } catch (_) {}
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && ITEMS[k].gear), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) {}
 }
-function applyProfile() { // your things, shared by all worlds
+function applyProfile(newWorld) { // what travels between worlds: what you wear, your fossils, boss wins and records. Weapons, tools and materials stay in each world.
   try { const pr = JSON.parse(localStorage.getItem(PROFILE_KEY)); if (!pr) return;
+    for (const k of pr.gear || []) if (ITEMS[k]) unlocked.add(k);
+    if (pr.invV2 || newWorld) { for (const k of pr.unl || []) if (ITEMS[k] && ITEMS[k].gear) unlocked.add(k);
+      Object.assign(fossils, pr.fossils || {}); fossilBonus = fossilBonus || !!pr.fossilBonus; blocksV1 = blocksV1 || !!pr.blocksV1 || !!newWorld; koiCaught = pr.koi || 0; raceBest = pr.raceBest || 0; Object.assign(bosses, pr.bosses || {}); return; }
+    // an older save shared everything between worlds: the world you're in now keeps it all
     if (Array.isArray(pr.hb) && pr.hb.length === HOTBAR.length && pr.hb.every(k => ITEMS[k])) HOTBAR.splice(0, HOTBAR.length, ...pr.hb);
     Object.assign(mats, pr.mats || {}); for (const k of pr.unl || []) if (ITEMS[k]) unlocked.add(k);
     Object.assign(fossils, pr.fossils || {}); fossilBonus = fossilBonus || !!pr.fossilBonus; Object.assign(used, pr.used || {}); blocksV1 = blocksV1 || !!pr.blocksV1; koiCaught = pr.koi || 0; raceBest = pr.raceBest || 0; Object.assign(bosses, pr.bosses || {}); } catch (_) {}
@@ -2837,14 +2881,14 @@ function step(dt) {
     a.life -= dt;
     if (!a.stuck) {
       const prev = a.pos.clone(); a.vel.y -= (a.star ? 4 : 12) * dt; a.pos.addScaledVector(a.vel, dt);
-      if (a.star) a.m.rotateZ(dt * 30); else a.m.lookAt(a.pos.clone().add(a.vel));
+      if (a.star && !a.jav) a.m.rotateZ(dt * 30); else a.m.lookAt(a.pos.clone().add(a.vel));
       const seg = a.pos.clone().sub(prev), len = seg.length(), dir = seg.clone().normalize();
       const zt = targetZombie(prev, dir, len), bt = targetBird(prev, dir, len);
       if (bt && (!zt || bt.t < zt.t)) { hitBird(bt.b); a.life = 0; }
       else if (zt) { const zp = zt.zb.pos.clone(); hurtZombie(zt.zb, a.dmg, dir); if (a.star) { a.stuck = true; a.life = 60; a.pos.set(zp.x, zp.y + 0.12, zp.z); a.m.rotation.set(-Math.PI / 2, 0, 0); } else a.life = 0; }
       else if (raycastBlock(prev, dir, len)) { a.stuck = true; a.life = a.star ? 60 : Math.min(a.life, 4); }
     } else if (a.star && !player.dead && a.pos.distanceTo(eye()) < 2.2) { // walk up to a stuck shuriken to pick it up
-      mats.shuriken++; saveDirty = true; buildHotbar(); SFX.ding(); a.life = 0; }
+      mats[a.ammo || "shuriken"]++; saveDirty = true; buildHotbar(); SFX.ding(); a.life = 0; }
     if (a.life <= 0) { scene.remove(a.m); if (!a.star) a.m.geometry.dispose(); arrows.splice(arrows.indexOf(a), 1); }
   }
   // particles
@@ -2904,7 +2948,9 @@ function frame(now) {
 
 // ---------- Start ----------
 const fresh = !load();
-if (fresh) { genWorldFor(Math.floor(Math.random() * 1e9)); respawn(); applyProfile(); }
+if (fresh) { genWorldFor(Math.floor(Math.random() * 1e9)); respawn(); applyProfile(true);
+  if (WORLD !== "sakura") setTimeout(() => toast(`🎒 You arrive with a starter kit: ${ITEMS[HOTBAR[0]].name}, a ${ITEMS[HOTBAR[2]].name.toLowerCase()}, a pickaxe and some blocks. Your armour and treasures came with you; your other things wait for you back home. Find new weapons at this world's forge!`, true), 7000); }
+fixHotbar();
 if (!portals.length) addPortals();
 giveBlockStock();
 if (WORLD === "rome" && fresh) setTimeout(() => toast("🏛️ Welcome to Ancient Rome! Follow the road east to the Colosseum. The Circus Maximus for horse races is south. Ghost legionaries march at night!", true), 1500);
@@ -2921,7 +2967,7 @@ requestAnimationFrame(frame);
 window.__sw = { saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v });
+Object.assign(window.__sw, { STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v });
 </script>
 </body>
 </html>

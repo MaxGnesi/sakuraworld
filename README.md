@@ -81,7 +81,15 @@ The portal home is next to where you arrive. The other portal opens after **25 q
 
 **Going back:** when you return to a world you've played before, you can carry on or start its quests again. Your buildings stay, and an opened portal stays open.
 
-Your things (katanas, tools, materials, fossils) travel with you. Each world keeps its own buildings, animals and quest count. The pause screen shows how close you are to the next portal.
+**What travels:** what you wear (armour, the Pharaoh's crown, Sun Shield, Scutum, glider, boots, laurel), your fossils, boss wins and records. **What stays:** weapons, tools, materials and blocks stay in the world where you got them, waiting for you when you come back. In a new world you start with a starter kit and rebuild with that world's own weapons:
+
+| | Starter | At the forge |
+|---|---|---|
+| 🌸 Sakura | Bokken, yumi | Tetsu, Kin, Kongō, Suishō katanas, Raijin Yumi, shuriken |
+| 🏜️ Egypt | Copper khopesh, sling | Iron, gold and lapis khopesh, Spear of Horus (long reach), Golden Bow of Ra |
+| 🏛️ Rome | Rudis (wooden gladius), Roman bow | Iron gladius, gold spatha (long reach), imperial gladius, crossbow, pilum javelins (1 iron = 4, pick them up again) |
+
+Each world also keeps its own buildings, animals and quest count. The pause screen shows how close you are to the next portal.
 
 ![Ancient Egypt](screenshots/egypt_overview.png)
 
