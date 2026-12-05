@@ -35,6 +35,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - **Treasure map:** on hunt days, press `M` (or Y) to see a pirate map with a red circle. The treasure is somewhere inside the circle.
 - **Night:** a day lasts 20 minutes and a night 10. Zombies come out at night. Sleep in a bed to skip the night; the bed also becomes your home spawn point.
 - **Forge:** put a forge down and right-click it. It turns coal, iron, gold, diamonds, crystals and feathers into katanas, shuriken, samurai armour, pickaxes and more.
+- **Falling:** falls of up to 3 blocks are safe. Each block more costs half a heart, so build stairs! Water, the Tengu Wings and the Spring boots keep you safe.
 - **Mining:** hold the button to break blocks. Pickaxes are faster. The mountain's granite needs an iron pickaxe, and it grows back overnight.
 - **Weapons:**
   - Bokken (wooden) → Tetsu (iron) → Kin (gold) → Kongō (diamond) → Suishō (crystal) katana.

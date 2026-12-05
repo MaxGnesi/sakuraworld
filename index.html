@@ -1739,7 +1739,7 @@ function eatFish() {
   mats.fish--; player.hp = Math.min(maxHp(), player.hp + 6); saveDirty = true; tone("sine", 400, 600, 0.15, 0.2); toast("😋 Yum! +3 ♥");
 }
 function respawn() {
-  const s = player.spawn;
+  const s = player.spawn; player.fallTop = null;
   if (s && get(s[0], s[1], s[2]) === BED) player.pos.set(s[0] + 0.5, s[1] + BED_H + 0.01, s[2] + 0.5);
   else player.pos.set(SPAWN_X + 0.5, surfaceY(SPAWN_X, SPAWN_Z) + 0.01, SPAWN_Z + 0.5);
   player.vel.set(0, 0, 0); player.hp = maxHp(); player.dead = false;
@@ -2449,10 +2449,17 @@ function step(dt) {
   }
   player.eyeH += ((player.sneak ? 1.27 : 1.6) - player.eyeH) * Math.min(1, dt * 12);
   if (wet) player.vel.y = Math.max(-2.5, player.vel.y - 8 * dt); else player.vel.y = Math.max(-30, player.vel.y - 28 * dt);
-  if (!wet && !player.onGround && (keys.Space || pad.jump) && player.vel.y < 0 && unlocked.has("glider") && !player.dead) player.vel.y = Math.max(player.vel.y, -2); // gliding
+  const gliding = !wet && !player.onGround && (keys.Space || pad.jump) && player.vel.y < 0 && unlocked.has("glider") && !player.dead;
+  if (gliding) player.vel.y = Math.max(player.vel.y, -2); // gliding
   moveEntity(player, dt);
+  // fall damage, like Minecraft: 3 blocks are safe (6 with spring boots), then half a heart per block. Water and gliding are safe.
+  if (wet || gliding || player.dead) player.fallTop = null;
+  else if (!player.onGround) player.fallTop = Math.max(player.fallTop ?? player.pos.y, player.pos.y);
+  else { if (player.fallTop != null) { const d = player.fallTop - player.pos.y - (unlocked.has("boots_spring") ? 6 : 3);
+      if (d >= 1) { hurtPlayer(Math.floor(d), 0, 0); player.vel.y = 0; if (!player.dead && d >= 4) toast("💥 Ouch! That was a long fall."); } }
+    player.fallTop = null; }
   }
-  if (player.pos.y < -10) { player.pos.y = surfaceY(Math.floor(player.pos.x), Math.floor(player.pos.z)); player.vel.set(0, 0, 0); }
+  if (player.pos.y < -10) { player.fallTop = null; player.pos.y = surfaceY(Math.floor(player.pos.x), Math.floor(player.pos.z)); player.vel.set(0, 0, 0); }
   player.hurtT -= dt; player.regenT += dt;
   if (!player.dead && player.hurtT <= 0 && player.hp < maxHp() && player.regenT > 3) { player.hp = Math.min(maxHp(), player.hp + 1); player.regenT = 0; }
   // zombies
@@ -2548,7 +2555,7 @@ if (!horses.length) { spawnHerd(); if (WORLD === "sakura") setTimeout(() => toas
 if (!quest || quest.day < dayNum) newQuest(); else spawnQuestObjs();
 if (grown) setTimeout(() => toast("🏔️ Your world grew! Look east: a big mountain with caves to explore.", true), 800);
 requestAnimationFrame(frame);
-window.__sw = { saveNow: () => save(), dims: [W, D], step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
+window.__sw = { saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
 </script>
