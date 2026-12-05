@@ -138,7 +138,7 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
 
 **🕌 Samarkand** (about 1420 AD, in today's Uzbekistan), the blue city of Timur and his grandson Ulugh Beg, halfway along the Silk Road.
 - **Blue-domed monuments:** the Registan with Ulugh Beg's madrasa, the huge Bibi-Khanym mosque, Gur-e-Amir (Timur's tomb under a ribbed dome like a melon), the street of tombs Shah-i-Zinda, Ulugh Beg's round observatory with its giant marble sextant, the caravanserai, the paper mill by the river and the Tomb of Daniel. The monuments and the ground they stand on are **magic** and can't be broken, but you can **build anywhere in the city** (a quick shelter from the night's divs, for example), and whatever you build you can break again. Mining works everywhere outside the monuments.
-- **🛍️ The bazaar:** a busy market on the Registan with 8 merchants at their stalls and lots of shoppers. Merchants call out their wares and wave them about, and shoppers walk from stall to stall, haggle, shake on a deal and go home carrying parcels. Right-click a merchant to trade melons, grapes, paper and silk for their goods.
+- **🛍️ The bazaar:** a busy market on the Registan with 8 merchants at their stalls and lots of shoppers. The stalls spill over with burlap sacks, open sacks heaped with spices and rice, crates, melons and stacks of colourful silk bolts. Merchants call out their wares and wave them about, and shoppers walk from stall to stall, haggle, shake on a deal and go home carrying parcels. Every shop has a wooden sign (💍 Jewels, 🧣 Silk, 🌹 Perfume, 🪞 Combs, 🧿 Beads, 📜 Books, 🍈 Fruit, 🐾 Pets), so you can find it from across the square. Right-click a merchant to trade melons, grapes, paper and silk for their goods.
 - **💍 The jewel box:** Gulnora's jewels, Yusuf's jade combs and mirrors, Li Wei's silk scarves, Shirin's rose perfume, Dilnoza's glass beads… 10 treasures in all, each with a little story of where it came from. Collect 5 for a gift of diamonds and all 10 for the **Jewelled Crown** (5 more hearts).
 - **🐶 Pets:** Bobur's stall (the one with the pink blossom awning and the 🐾 PETS sign, at the corner of the bazaar next to the animal pen and its doghouse) sells a **puppy, kitten, lamb or peacock**. Your pet follows you through every world, runs off to sniff around and comes back, and you can pat it (right-click). The puppy even barks at enemies and nips them!
 - **🍈 Melons, grapes and mulberries** grow in the fields, vineyards and groves. Right-click to pick them; they grow back.
@@ -204,8 +204,9 @@ Each world also keeps its own buildings, animals and quest count. The pause scre
 | ![The busy bazaar](screenshots/samarkand_bazaar.png) | ![Shoppers in the stall alley](screenshots/samarkand_bazaar_alley.png) |
 | ![Bibi-Khanym](screenshots/samarkand_bibi.png) | ![Gur-e-Amir, Timur's tomb](screenshots/samarkand_gur.png) |
 | ![Shah-i-Zinda](screenshots/samarkand_shah.png) | ![Ulugh Beg's observatory](screenshots/samarkand_obs.png) |
-| ![Samarkand from above](screenshots/samarkand_overview.png) | ![Bobur's pet stall and animal pen](screenshots/samarkand_pets.png) |
-| ![The White Div in his cave](screenshots/samarkand_div.png) | ![The portal to Samarkand in Rome](screenshots/rome_portal_samarkand.png) |
+| ![Sacks of spices and bolts of silk](screenshots/samarkand_bazaar_goods.png) | ![Samarkand from above](screenshots/samarkand_overview.png) |
+| ![Bobur's pet stall and animal pen](screenshots/samarkand_pets.png) | ![The White Div in his cave](screenshots/samarkand_div.png) |
+| ![The portal to Samarkand in Rome](screenshots/rome_portal_samarkand.png) | |
 
 ## Pictures
 
