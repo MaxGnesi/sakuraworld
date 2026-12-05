@@ -225,10 +225,10 @@ const IRON_BLOCK = 41, GOLD_BLOCK = 42, DIAMOND_BLOCK = 43, RAINBOW = 44, CRYSTA
 const FOSSIL0 = 51; // six fossil blocks: 51..56
 const isFossil = b => b >= FOSSIL0 && b < FOSSIL0 + 6;
 const SANDSTONE = 62, PALM = 63, PALM_LEAVES = 64, PORTAL = 65, PORTAL_STONE = 66, PORTAL_OFF = 67, MARBLE = 68, ROOF = 69, SHOJI = 70, TATAMI = 71, LACQUER = 72, MOSAIC = 73, LANTERN = 74, SEAL = 75; // ...and Rome's marble and red roof tiles // Egypt, and the magic portals between worlds
-const MUDBRICK = 76, GLAZED = 77, GLAZED_LION = 78, GLAZED_DRAGON = 79, BASALT = 80, GATE_SEAL = 81, CANOPIC = 82, CAMPFIRE = 83; // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
+const MUDBRICK = 76, GLAZED = 77, GLAZED_LION = 78, GLAZED_DRAGON = 79, BASALT = 80, GATE_SEAL = 81, CANOPIC = 82, CAMPFIRE = 83, ROSETTA = 84, PAPYRUS = 85, FIELD = 86; // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
 let tomb = null; // the mummy's tomb: a labyrinth deep in the mountain
-const TRANSP = { [CAMPFIRE]: 1, [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
-const LEAFY = { [LEAVES]: 1, [BLOSSOM]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
+const TRANSP = { [PAPYRUS]: 1, [CAMPFIRE]: 1, [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
+const LEAFY = { [PAPYRUS]: 1, [LEAVES]: 1, [BLOSSOM]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
 const isLog = b => b === LOG || b === CHERRY || b === BIRCH || b === PINE || b === PALM;
 const isDoor = b => b >= DOOR_A && b <= DOOR_BO;
 const isStair = b => b >= STAIR_W && b < STAIR_C + 4;
@@ -712,25 +712,7 @@ function genEgypt(seed) {
   vein(COAL_ORE, 140, 10, 6); vein(IRON_ORE, 110, 9, 4); vein(GOLD_ORE, 110, 8, 5); vein(DIAMOND_ORE, 34, 5, 3); // Egypt is rich in gold
   const set = (x, y, z, b) => { if (inB(x, y, z)) world[I(x, y, z)] = b; };
   // pyramids: solid sandstone steps, a gold tip, a corridor from the west face to a treasure chamber
-  for (const { cx, cz, base } of PYR) {
-    const half = (base - 1) / 2, y0 = L + 1;
-    for (let i = 0; i <= half; i++) for (let x = cx - (half - i); x <= cx + (half - i); x++) for (let z = cz - (half - i); z <= cz + (half - i); z++) set(x, y0 + i, z, SANDSTONE);
-    set(cx, y0 + half, cz, GOLD_BLOCK);
-    const ch = Math.max(1, Math.floor(half / 4)), cy = y0 + 1;
-    for (let x = cx - ch - 1; x <= cx + ch + 1; x++) for (let z = cz - ch - 1; z <= cz + ch + 1; z++) for (let y = y0; y <= cy + 4; y++) {
-      const wall = Math.abs(x - cx) === ch + 1 || Math.abs(z - cz) === ch + 1 || y === y0 || y === cy + 4;
-      set(x, y, z, wall ? ((x + y + z) % 4 === 0 && y > y0 && y < cy + 4 ? TOMB_GLYPH : TOMB_BRICK) : AIR);
-    }
-    for (const [lx, lz] of [[cx - ch - 1, cz - ch], [cx - ch - 1, cz + ch], [cx + ch + 1, cz - ch], [cx + ch + 1, cz + ch]]) set(lx, cy + 2, lz, LAMP);
-    for (let x = cx - half - 1; x <= cx - ch - 1; x++) { // the corridor
-      for (let y = cy; y <= cy + 2; y++) set(x, y, cz, AIR);
-      if (x > cx - half + 1 && (x - cx) % 3 === 0) { set(x, cy + 1, cz - 1, LAMP); set(x, cy + 1, cz + 1, TOMB_GLYPH); }
-    }
-    for (let y = cy; y <= cy + 3; y++) for (const dz of [-1, 1]) set(cx - half, y, cz + dz, TOMB_GLYPH); // doorway
-    set(cx - half, cy + 3, cz, TOMB_BRICK);
-    const chest = [cx + ch, cy, cz]; set(...chest, TREASURE); if (ch > 1) { set(cx + ch, cy, cz - 1, GOLD_BLOCK); set(cx + ch, cy, cz + 1, GOLD_BLOCK); }
-    pyramids.push({ cx, cz, half, y0, chest, entrance: [cx - half - 1.5, cz + 0.5] });
-  }
+  for (const P of PYR_V2) pyramids.push(buildPyramid(P)); // each pyramid different, with its own treasure (see buildPyramid)
   // obelisks guard the great pyramid
   for (const [ox, oz] of OBELISKS) {
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) set(ox + dx, L + 1, oz + dz, SANDSTONE);
@@ -772,8 +754,201 @@ function genEgypt(seed) {
     if ((green[x + z * W] && hmap[x + z * W] > SEA && R() < 0.2) || R() < 0.01) {
       let near = false; for (let dx = -3; dx <= 3 && !near; dx++) for (let dz = -3; dz <= 3; dz++) if (inB(x + dx, 1, z + dz) && isLog(world[I(x + dx, hmap[(x + dx) + (z + dz) * W] + 1, z + dz)])) { near = true; break; }
       if (!near) palm(x, z); } }
+  egySites = []; egyptExtras(seed + 7);
   addFossils();
   buildPortal(41, 48, "sakura", 0); buildPortal(55, 48, "babylon", PORTAL_NEED.babylon); // home again, and (one day) on to Babylon
+}
+// ---------- Egypt, part two: different pyramids with their own treasure, mazes, the Rosetta Stone, Aswan, Abu Simbel, and a livelier Nile ----------
+const PYR_V2 = [
+  { cx: 100, cz: 30, base: 31, style: "great", name: "the Great Pyramid of Khufu", fact: "It was built for King Khufu about 4,500 years ago, and was once covered in shiny white limestone!" },
+  { cx: 102, cz: 72, base: 23, style: "khafre", maze: true, name: "the Pyramid of Khafre", fact: "Khafre's pyramid still has some of its white casing stones at the very top!" },
+  { cx: 75, cz: 82, base: 15, style: "step", name: "the Step Pyramid of Djoser", fact: "It's the oldest pyramid of all. The architect Imhotep stacked six giant steps, about 4,700 years ago!" },
+  { cx: 162, cz: 120, base: 27, style: "red", maze: true, name: "the Red Pyramid", fact: "It's named after its reddish stones, and it was the first pyramid with smooth sides!" },
+  { cx: 174, cz: 24, base: 17, style: "bent", name: "the Bent Pyramid", fact: "It changes its angle half way up: the builders probably worried it would fall down!" }];
+const EGY_OBELISKS = [[79, 25, "granite"], [79, 35, "granite"], [145, 113, "glyph"], [145, 127, "glyph"], [134, 44, "gold"], [134, 56, "broken"]];
+let egySites = []; // one-time treasures outside the pyramids (Abu Simbel): { key, chest, looted }
+function buildPyramid(P) {
+  const L = SEA + 4, y0 = L + 1, { cx, cz, base, style } = P, half = (base - 1) / 2, put = (x, y, z, b) => { if (inB(x, y, z)) world[I(x, y, z)] = b; };
+  const hsAt = i => style === "step" ? half - 2 * Math.floor(i / 2) : style === "bent" ? (i < 8 ? half - Math.floor(i / 2) : half - 4 - 2 * (i - 7)) : half - i;
+  for (let x = cx - half - 1; x <= cx + half + 1; x++) for (let z = cz - half - 1; z <= cz + half + 1; z++) for (let y = y0; y <= y0 + half + 3; y++) put(x, y, z, AIR); // clear the old one
+  let top = 0;
+  for (let i = 0; hsAt(i) >= 0; i++) { const hs = hsAt(i); top = i;
+    for (let x = cx - hs; x <= cx + hs; x++) for (let z = cz - hs; z <= cz + hs; z++) {
+      const rim = Math.abs(x - cx) === hs || Math.abs(z - cz) === hs; let b = style === "red" ? GRANITE : SANDSTONE;
+      if (rim && (style === "great" || (style === "khafre" && i >= half - 3) || (style === "bent" && i < 8))) b = MARBLE; // white limestone casing
+      if (rim && style === "step" && i % 2 === 1) b = TOMB_BRICK;
+      put(x, y0 + i, z, b); } }
+  if (style !== "step") put(cx, y0 + top, cz, GOLD_BLOCK); // a golden capstone
+  const P2 = { cx, cz, half, y0, style, name: P.name, fact: P.fact, looted: false };
+  if (P.maze) { // a maze UNDER the pyramid, reached by a passage sloping down from the north side (real pyramids have their doors on the north)
+    const N = Math.floor((base - 1) / 3), S = 3 * N + 1, mx0 = cx - (S >> 1), mz0 = cz - (S >> 1), yF = L - 5, R = rng(cx * 131 + cz);
+    const BR = () => R() < 0.12 ? TOMB_GLYPH : TOMB_BRICK;
+    for (let x = mx0; x < mx0 + S; x++) for (let z = mz0; z < mz0 + S; z++) { put(x, yF, z, TOMB_BRICK); put(x, yF + 4, z, TOMB_BRICK); for (let y = yF + 1; y <= yF + 3; y++) put(x, y, z, BR()); }
+    const open = (x, z) => { for (let y = yF + 1; y <= yF + 3; y++) put(x, y, z, AIR); };
+    const cell = (i, j) => { for (let a = 1; a <= 2; a++) for (let b = 1; b <= 2; b++) open(mx0 + 3 * i + a, mz0 + 3 * j + b); };
+    const link = (i, j, i2, j2) => { if (i2 !== i) { const wx = mx0 + 3 * Math.max(i, i2); open(wx, mz0 + 3 * j + 1); open(wx, mz0 + 3 * j + 2); } else { const wz = mz0 + 3 * Math.max(j, j2); open(mx0 + 3 * i + 1, wz); open(mx0 + 3 * i + 2, wz); } };
+    const i0 = N >> 1, seen = new Set([i0 + ",0"]), stack = [[i0, 0]]; cell(i0, 0);
+    while (stack.length) { const [i, j] = stack[stack.length - 1];
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [i + a, j + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N && !seen.has(a + "," + b));
+      if (!nb.length) { stack.pop(); continue; } const [a, b] = nb[Math.floor(R() * nb.length)]; seen.add(a + "," + b); cell(a, b); link(i, j, a, b); stack.push([a, b]); }
+    for (let k = 0; k < 4; k++) { const i = Math.floor(R() * (N - 1)), j = Math.floor(R() * N); link(i, j, i + 1, j); }
+    const c = N >> 1, kx = mx0 + 3 * c + 1, kz = mz0 + 3 * c + 1; // the burial chamber in the middle
+    for (let x = kx - 3; x <= kx + 4; x++) for (let z = kz - 3; z <= kz + 4; z++) open(x, z);
+    put(kx, yF + 1, kz, BASALT); put(kx + 1, yF + 1, kz, BASALT); // the pharaoh's stone coffin
+    P2.chest = [kx, yF + 1, kz + 3]; put(...P2.chest, TREASURE); put(kx - 1, yF + 1, kz + 3, GOLD_BLOCK); put(kx + 1, yF + 1, kz + 3, GOLD_BLOCK);
+    for (let n = 0; n < S * S / 7; n++) { const x = mx0 + Math.floor(R() * S), z = mz0 + Math.floor(R() * S), b = get(x, yF + 2, z);
+      if ((b === TOMB_BRICK || b === TOMB_GLYPH) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, q]) => get(x + a, yF + 2, z + q) === AIR)) put(x, yF + 2, z, LAMP); }
+    const xa = mx0 + 3 * i0 + 1, xb = xa + 1; // the sloping passage down into the maze
+    for (let k = 0; k <= 5; k++) { const z = mz0 - 6 + k, fl = L - k;
+      for (const x of [xa, xb]) { put(x, fl, z, k ? STAIR_C + 3 : SANDSTONE); for (let y = fl + 1; y <= fl + 3; y++) put(x, y, z, AIR); if (fl + 4 <= L) put(x, fl + 4, z, TOMB_BRICK); }
+      for (const x of [xa - 1, xb + 1]) for (let y = fl; y <= Math.max(fl + 3, L); y++) put(x, y, z, TOMB_BRICK); }
+    open(xa, mz0); open(xb, mz0);
+    for (const x of [xa - 1, xb + 1]) for (let y = L + 1; y <= L + 3; y++) put(x, y, mz0 - 6, TOMB_GLYPH); for (let x = xa - 1; x <= xb + 1; x++) put(x, L + 4, mz0 - 6, TOMB_BRICK); // a doorway
+    P2.entrance = [xa + 1, mz0 - 5.5];
+  } else if (style === "great") { // a corridor from the north face, the tall Grand Gallery, and the King's Chamber of pink granite
+    for (let z = cz - half - 1; z <= cz - half + 2; z++) for (let y = y0 + 1; y <= y0 + 2; y++) put(cx, y, z, AIR);
+    for (let z = cz - half + 3; z <= cz - 4; z++) { const t = Math.max(2, Math.min(6, z - cz + half - 2)); put(cx - 1, y0, z, GRANITE); put(cx, y0, z, GRANITE); put(cx + 1, y0, z, GRANITE); // the gallery grows taller as it goes in
+      for (let y = y0 + 1; y <= y0 + t; y++) { for (let x = cx - 1; x <= cx + 1; x++) put(x, y, z, AIR); put(cx - 2, y, z, GRANITE); put(cx + 2, y, z, GRANITE); }
+      if ((z - cz) % 4 === 0 && t >= 3) { put(cx - 2, y0 + 3, z, LAMP); put(cx + 2, y0 + 3, z, LAMP); } }
+    for (let x = cx - 4; x <= cx + 4; x++) for (let z = cz - 3; z <= cz + 3; z++) for (let y = y0; y <= y0 + 6; y++) {
+      const shell = Math.abs(x - cx) === 4 || Math.abs(z - cz) === 3 || y === y0 || y === y0 + 6; put(x, y, z, shell ? GRANITE : AIR); }
+    for (let x = cx - 1; x <= cx + 1; x++) for (let y = y0 + 1; y <= y0 + 4; y++) put(x, y, cz - 3, AIR);
+    put(cx + 1, y0 + 1, cz + 2, BASALT); put(cx + 2, y0 + 1, cz + 2, BASALT); put(cx - 4, y0 + 3, cz, LAMP); put(cx + 4, y0 + 3, cz, LAMP);
+    P2.chest = [cx - 2, y0 + 1, cz + 2]; put(...P2.chest, TREASURE); put(cx - 3, y0 + 1, cz + 2, GOLD_BLOCK); put(cx - 1, y0 + 1, cz + 2, GOLD_BLOCK);
+    P2.entrance = [cx + 0.5, cz - half - 1.5];
+  } else { // a short corridor from the north face to a small chamber
+    for (let z = cz - half - 1; z <= cz - 2; z++) for (let y = y0 + 1; y <= y0 + 2; y++) put(cx, y, z, AIR);
+    for (let x = cx - 2; x <= cx + 2; x++) for (let z = cz - 2; z <= cz + 2; z++) for (let y = y0; y <= y0 + 4; y++) {
+      const wall = Math.abs(x - cx) === 2 || Math.abs(z - cz) === 2 || y === y0 || y === y0 + 4; put(x, y, z, wall ? ((x + y + z) % 4 === 0 && y > y0 && y < y0 + 4 ? TOMB_GLYPH : TOMB_BRICK) : AIR); }
+    for (let y = y0 + 1; y <= y0 + 2; y++) put(cx, y, cz - 2, AIR);
+    put(cx - 2, y0 + 2, cz, LAMP); put(cx + 2, y0 + 2, cz, LAMP);
+    P2.chest = [cx, y0 + 1, cz + 1]; put(...P2.chest, TREASURE);
+    P2.entrance = [cx + 0.5, cz - half - 1.5];
+  }
+  return P2;
+}
+function buildObelisk(ox, oz, kind) { // each one a bit different: pink granite, hieroglyphs, gold, or one that broke
+  const L = SEA + 4, put = (x, y, z, b) => { if (inB(x, y, z)) world[I(x, y, z)] = b; };
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let y = L + 1; y <= L + 13; y++) put(ox + dx, y, oz + dz, AIR);
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) put(ox + dx, L + 1, oz + dz, kind === "gold" ? MARBLE : SANDSTONE);
+  const tall = kind === "granite" ? 12 : kind === "gold" ? 10 : kind === "glyph" ? 9 : 5, shaft = kind === "granite" || kind === "broken" ? GRANITE : SANDSTONE;
+  for (let y = L + 2; y <= L + tall; y++) put(ox, y, oz, kind === "glyph" && y % 2 === 0 ? TOMB_GLYPH : kind === "gold" && y === L + tall - 1 ? GOLD_BLOCK : shaft);
+  if (kind !== "broken") put(ox, L + tall + 1, oz, GOLD_BLOCK);
+  else { for (let k = 1; k <= 5; k++) put(ox + 1 + k, L + 1, oz + 1, GRANITE); put(ox + 7, L + 1, oz + 1, GOLD_BLOCK); } // its top lies in the sand
+}
+function egyptExtras(seed) {
+  const L = SEA + 4, R = rng(seed), put = (x, y, z, b) => { if (inB(x, y, z)) world[I(x, y, z)] = b; };
+  const nileX = z => 22 + Math.sin(z / 13) * 5 + Math.sin(z / 5.3) * 1.2;
+  const gTop = (x, z) => { let y = H - 2; while (y > 0) { const b = get(x, y, z); if (b && !LEAFY[b] && !isLog(b) && b !== PAPYRUS) break; y--; } return y; };
+  const SOFT = new Set([SAND, GRASS, DIRT, FIELD]);
+  const nearPortal = (x, z, m) => [[41, 48], [55, 48]].some(([px, pz]) => Math.abs(x - px) < m && Math.abs(z - pz) < m);
+  MONUMENTS = null; const mons = monuments(), taken = [];
+  const clash = (x0, z0, x1, z1, m = 3) => mons.some(o => x1 >= o.x0 - m && x0 <= o.x1 + m && z1 >= o.z0 - m && z0 <= o.z1 + m) || taken.some(([a, b, c, d]) => x1 >= a - 2 && x0 <= c + 2 && z1 >= b - 2 && z0 <= d + 2);
+  const areaOK = (x0, z0, x1, z1) => { if (x0 < 1 || z0 < 1 || x1 >= W - 1 || z1 >= D - 1 || clash(x0, z0, x1, z1) || nearPortal((x0 + x1) / 2, (z0 + z1) / 2, 9 + Math.max(x1 - x0, z1 - z0) / 2)) return false;
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const y = gTop(x, z), b = get(x, y, z); if (!SOFT.has(b) && b !== SANDSTONE && b !== STONE) return false;
+      for (let yy = y + 1; yy < H; yy++) { const a = get(x, yy, z); if (a && !LEAFY[a] && !isLog(a) && a !== PAPYRUS) return false; } } return true; };
+  const level = (x0, z0, x1, z1, gy, fill = SANDSTONE) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { for (let y = 1; y <= gy; y++) { const b = get(x, y, z); if (!b || b === WATER || LEAFY[b] || isLog(b)) put(x, y, z, y < gy ? fill : SAND); } for (let y = gy + 1; y < H; y++) put(x, y, z, AIR); } };
+  // obelisks, each a little different
+  for (const [ox, oz, kind] of EGY_OBELISKS) buildObelisk(ox, oz, kind);
+  // the Rosetta Stone, near the river mouth in the north
+  { const z = 10, x = Math.round(nileX(z)) + 9;
+    if (areaOK(x - 2, z - 2, x + 2, z + 2)) { const g = gTop(x, z); level(x - 2, z - 2, x + 2, z + 2, g);
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -1; dz <= 1; dz++) put(x + dx, g + 1, z + dz, SANDSTONE);
+      for (let dx = -1; dx <= 1; dx++) for (let y = g + 2; y <= g + 4; y++) put(x + dx, y, z, ROSETTA); put(x + 1, g + 4, z, AIR); // its top corner broke off long ago
+      taken.push([x - 2, z - 2, x + 2, z + 2]); egySites.push({ key: "rosetta", box: [x - 2, z - 2, x + 2, z + 2] }); } }
+  // Aswan: a pink granite quarry with the Unfinished Obelisk still lying in it
+  { const x0 = 34, z0 = 117, x1 = 62, z1 = 139;
+    if (areaOK(x0, z0, x1, z1)) { level(x0, z0, x1, z1, L);
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const e = Math.min(x - x0, x1 - x, z - z0, z1 - z), h = Math.min(5, 1 + e) + (R() < 0.15 ? -1 : 0); for (let y = L; y <= L + h; y++) put(x, y, z, GRANITE); }
+      for (let x = x0; x <= 57; x++) for (let z = 124; z <= 132; z++) { put(x, L - 1, z, SAND); for (let y = L; y <= L + 6; y++) put(x, y, z, AIR); } // the pit, open to the west
+      for (let x = 40; x <= 56; x++) { const t = x <= 49 ? [127, 129, 3] : x <= 53 ? [127, 129, 2] : x <= 55 ? [128, 128, 2] : [128, 128, 1];
+        for (let z = t[0]; z <= t[1]; z++) for (let y = L; y < L + t[2]; y++) put(x, y, z, GRANITE); }
+      for (let z = 127; z <= 129; z++) put(46, L + 2, z, AIR); // the crack that made them give up
+      for (const [bx, bz] of [[42, 125], [51, 131], [55, 125]]) put(bx, L, bz, BASALT); // round pounding stones the workers used
+      taken.push([x0, z0, x1, z1]); egySites.push({ key: "aswan", box: [x0, z0, x1, z1] }); } }
+  // Abu Simbel: a temple cut into a cliff, four giant seated statues of Ramesses II looking at the Nile
+  { const x0 = 38, z0 = 88, x1 = 62, z1 = 113;
+    if (areaOK(x0, z0, x1, z1)) { level(x0, z0, x1, z1, L);
+      for (let x = 44; x <= x1; x++) for (let z = z0 + 2; z <= z1 - 1; z++) { const dz = Math.min(z - z0 - 2, z1 - 1 - z), h = Math.min(L + 15 - Math.max(0, x - 56) * 2, L + 3 + dz * 4);
+        for (let y = L - 2; y <= h; y++) put(x, y, z, SANDSTONE); }
+      for (let x = 44; x <= 45; x++) for (let z = 100; z <= 102; z++) for (let y = L + 1; y <= L + 5; y++) put(x, y, z, AIR); // the door
+      for (let x = 46; x <= 58; x++) for (let z = 96; z <= 106; z++) for (let y = L + 1; y <= L + 7; y++) put(x, y, z, AIR); // the great hall
+      for (const px of [49, 54]) for (const pz of [98, 104]) for (let y = L + 1; y <= L + 7; y++) put(px, y, pz, y === L + 5 ? GOLD_BLOCK : TOMB_GLYPH); // pillars shaped like Osiris
+      for (let x = 59; x <= 61; x++) for (let z = 99; z <= 103; z++) for (let y = L + 1; y <= L + 4; y++) put(x, y, z, AIR); // the sanctuary
+      for (const z of [99, 100, 102, 103]) { put(61, L + 1, z, GOLD_BLOCK); put(61, L + 2, z, GOLD_BLOCK); } // four gods sit at the back; the sun reaches them twice a year
+      const chest = [60, L + 1, 101]; put(...chest, TREASURE); egySites.push({ key: "abu", chest, looted: false });
+      for (const z of [97, 105]) { put(46, L + 4, z, LAMP); put(58, L + 4, z, LAMP); }
+      for (let z = 92; z <= 110; z++) put(44, L + 14, z, (z % 2) ? TOMB_GLYPH : SANDSTONE); // a frieze of baboons greeting the sunrise
+      put(44, L + 7, 101, GOLD_BLOCK); put(44, L + 8, 101, GOLD_BLOCK); // the falcon-headed sun god over the door
+      for (const [k, s] of [[0, 91], [1, 95], [2, 105], [3, 109]]) { const fallen = k === 1;
+        for (let x = 41; x <= 42; x++) for (let z = s; z <= s + 2; z++) for (let y = L + 1; y <= L + 3; y++) put(x, y, z, SANDSTONE); // legs
+        for (let x = 41; x <= 44; x++) for (let z = s; z <= s + 2; z++) put(x, L + 4, z, SANDSTONE); // lap
+        for (let x = 43; x <= 44; x++) for (let z = s; z <= s + 2; z++) for (let y = L + 5; y <= L + 9; y++) put(x, y, z, SANDSTONE); // body
+        if (fallen) { for (let x = 38; x <= 40; x++) for (let z = s; z <= s + 2; z++) for (let y = L + 1; y <= L + 2; y++) put(x, y, z, SANDSTONE); put(38, L + 2, s, TOMB_BRICK); put(38, L + 2, s + 2, TOMB_BRICK); continue; } // an earthquake knocked its head off
+        for (let x = 42; x <= 44; x++) for (let z = s; z <= s + 2; z++) for (let y = L + 10; y <= L + 12; y++) put(x, y, z, SANDSTONE); // head
+        put(42, L + 11, s, TOMB_BRICK); put(42, L + 11, s + 2, TOMB_BRICK); put(42, L + 9, s + 1, GOLD_BLOCK); // eyes and beard
+        for (let y = L + 9; y <= L + 11; y++) for (const z of [s - 1, s + 3]) put(43, y, z, y % 2 ? GOLD_BLOCK : TOMB_GLYPH); // the striped headdress
+        put(43, L + 13, s + 1, BRICK); put(43, L + 14, s + 1, MARBLE); } // the red and white crown of Upper and Lower Egypt
+      taken.push([x0, z0, x1, z1]); egySites.find(s => s.key === "abu").box = [x0, z0, x1, z1]; } }
+  // a village of mud-brick houses with a well, between the river and the desert
+  for (const [hx, hz] of [[34, 20], [42, 18], [36, 29], [45, 27], [52, 21]]) {
+    if (!areaOK(hx - 1, hz - 1, hx + 5, hz + 5)) continue; const g = Math.max(SEA + 1, gTop(hx + 2, hz + 2)); level(hx - 1, hz - 1, hx + 5, hz + 5, g, DIRT);
+    for (let x = hx; x <= hx + 4; x++) for (let z = hz; z <= hz + 4; z++) { const wall = x === hx || x === hx + 4 || z === hz || z === hz + 4;
+      for (let y = g + 1; y <= g + 3; y++) put(x, y, z, wall ? MUDBRICK : AIR); put(x, g + 4, z, MUDBRICK); if (wall && (x + z) % 2 === 0) put(x, g + 5, z, MUDBRICK); }
+    put(hx, g + 1, hz + 2, AIR); put(hx, g + 2, hz + 2, AIR); put(hx + 4, g + 2, hz + 2, AIR); put(hx + 2, g + 2, hz, AIR); // a door to the river, little windows
+    put(hx + 1, g + 4, hz + 1, PLANKS); put(hx + 3, g + 4, hz + 3, PLANKS); // palm-wood beams in the roof
+    taken.push([hx - 1, hz - 1, hx + 5, hz + 5]); }
+  { const wx = 40, wz = 38; if (areaOK(wx - 1, wz - 1, wx + 1, wz + 1)) { const g = gTop(wx, wz); for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { put(wx + dx, g + 1, wz + dz, dx || dz ? SANDSTONE : AIR); put(wx + dx, g, wz + dz, dx || dz ? SANDSTONE : WATER); } put(wx, g - 1, wz, WATER); taken.push([wx - 1, wz - 1, wx + 1, wz + 1]); } }
+  const free = (x, z) => !clash(x, z, x, z, 1) && !nearPortal(x, z, 7);
+  // green fields along the river, watered by little canals
+  for (let z = 2; z < D - 2; z++) { const nx = nileX(z), canal = z % 8 === 0;
+    for (let x = 2; x < Math.min(W - 2, 60); x++) { const dn = Math.abs(x - nx); if (dn < 4.5 || dn > 8.5 || !free(x, z)) continue;
+      const y = gTop(x, z), b = get(x, y, z); if (b !== GRASS || y > SEA + 4 || get(x, y + 1, z)) continue;
+      put(x, y, z, canal && y <= SEA + 2 ? WATER : FIELD); } }
+  // papyrus reeds at the water's edge
+  for (let z = 1; z < D - 1; z++) for (let x = 1; x < W - 1; x++) { if (!free(x, z) || R() > 0.5) continue;
+    const y = gTop(x, z), b = get(x, y, z); if ((b !== GRASS && b !== SAND) || get(x, y + 1, z)) continue;
+    if (![[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([a, c]) => get(x + a, y, z + c) === WATER || get(x + a, y - 1, z + c) === WATER)) continue;
+    put(x, y + 1, z, PAPYRUS); if (R() < 0.5) put(x, y + 2, z, PAPYRUS); }
+  // sailing boats (feluccas) on the Nile
+  for (const s of [34, 66, 98, 128]) { const c = Math.round(nileX(s)); if (get(c, SEA, s) !== WATER || get(c - 1, SEA, s) !== WATER) continue;
+    let ok = true; for (let z = s - 2; z <= s + 4; z++) for (const x of [c - 1, c]) if (get(x, SEA, z) !== WATER || get(x, SEA + 1, z)) ok = false; if (!ok) continue;
+    for (let z = s - 2; z <= s + 2; z++) for (const x of [c - 1, c]) put(x, SEA + 1, z, PLANKS);
+    for (let y = SEA + 2; y <= SEA + 7; y++) put(c - 1, y, s, LOG);
+    for (let y = SEA + 3; y <= SEA + 7; y++) for (let k = 1; k <= SEA + 8 - y; k++) if (s + k <= s + 4) put(c - 1, y, s + k, SNOW); } // a white sail
+  // flat-topped acacia trees in the desert, and striped rock mesas
+  for (let n = 0, tries = 0; n < 28 && tries < 600; tries++) { const x = 6 + Math.floor(R() * (W - 12)), z = 6 + Math.floor(R() * (D - 12));
+    if (Math.abs(x - nileX(z)) < 11 || !free(x, z) || clash(x - 3, z - 3, x + 3, z + 3, 2)) continue; const y = gTop(x, z); if (get(x, y, z) !== SAND || get(x, y + 1, z)) continue;
+    const th = 3 + Math.floor(R() * 2), lean = R() < 0.5 ? 1 : -1; for (let k = 1; k <= th; k++) put(x + (k === th ? lean : 0), y + k, z, LOG);
+    const tx = x + lean, ty = y + th; for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { const d = Math.hypot(dx, dz); if (d <= 2.9 && !get(tx + dx, ty + 1, z + dz)) put(tx + dx, ty + 1, z + dz, LEAVES); if (d <= 1.6 && !get(tx + dx, ty + 2, z + dz)) put(tx + dx, ty + 2, z + dz, LEAVES); }
+    taken.push([x - 3, z - 3, x + 3, z + 3]); n++; }
+  for (let n = 0, tries = 0; n < 5 && tries < 300; tries++) { const r = 3 + Math.floor(R() * 4), x = 70 + Math.floor(R() * (W - 80)), z = 8 + Math.floor(R() * (D - 16));
+    if (!areaOK(x - r - 1, z - r - 1, x + r + 1, z + r + 1)) continue; const g = gTop(x, z), hh = 3 + Math.floor(R() * 5);
+    for (let dx = -r - 1; dx <= r + 1; dx++) for (let dz = -r - 1; dz <= r + 1; dz++) { const d = Math.hypot(dx, dz); if (d > r + 0.5) continue;
+      const top = g + Math.round(hh * Math.min(1, (r + 0.5 - d) / 1.5)) + (R() < 0.2 ? -1 : 0);
+      for (let y = gTop(x + dx, z + dz) + 1; y <= top; y++) put(x + dx, y, z + dz, y % 3 === 0 ? MUDBRICK : SANDSTONE); }
+    taken.push([x - r - 1, z - r - 1, x + r + 1, z + r + 1]); n++; }
+  MONUMENTS = null;
+}
+function egyptUpgrade() { // an older Egypt: rebuild the pyramids (each now different, with its own treasure) and add the new places
+  const sph = pyramids.find(p => p.sphinx); const old = quest && quest.type === "pyramid" && !quest.done ? quest.chest : null;
+  pyramids = PYR_V2.map(buildPyramid); if (sph) pyramids.push(sph);
+  if (old) { const py = pyramids.filter(p => !p.sphinx).sort((a, b) => Math.hypot(a.cx - old[0], a.cz - old[2]) - Math.hypot(b.cx - old[0], b.cz - old[2]))[0];
+    quest.chest = py.chest; quest.center = [py.entrance[0], py.entrance[1]]; }
+  egyptExtras(4242);
+}
+const PYR_PRIZES = { great: ["mask", "👑 <b>Khufu's Golden Mask</b>! 4 extra hearts."], khafre: ["spear_horus", "🔱 the <b>Spear of Horus</b>! It hits from far away."],
+  step: ["ankh", "☥ the <b>Ankh</b>, the sign of life! Your hearts come back twice as fast."], red: ["bow_ra", "🏹 the <b>Golden Bow of Ra</b>, and 16 🔥 fire arrows!"],
+  bent: ["scarab", "🪲 the <b>Golden Scarab</b>! Gold you mine counts double."] };
+function pyramidPrize(pyr, delay) {
+  pyr.looted = true; saveDirty = true; const [k, text] = PYR_PRIZES[pyr.style] || [];
+  let msg; if (k && !unlocked.has(k)) { unlock(k); if (k === "bow_ra") mats.firearrow += 16; if (k === "mask") player.hp = maxHp(); msg = text; }
+  else { mats.gold += 6; mats.diamond += 2; msg = "+6 🪙 Gold, +2 💎 Diamonds!"; }
+  setTimeout(() => { SFX.fanfare(); burst(player.pos.x, player.pos.y + 2, player.pos.z, 0xf2c440, 30, 5); toast(`🔺 The treasure of ${pyr.name}: ${msg}<br><i>${pyr.fact}</i>`, true); }, delay);
+}
+function readRosetta() {
+  const site = egySites.find(s => s.key === "rosetta"); if (site && !site.read) { site.read = true; mats.diamond += 1; saveDirty = true; SFX.ding(); }
+  toast("📜 <b>The Rosetta Stone!</b> The same message is written three times: in hieroglyphs, in Demotic (everyday Egyptian writing) and in Greek. People could still read Greek, so in 1822 Jean-François Champollion compared them and finally cracked the hieroglyphs! The real stone is in the British Museum in London.", true);
 }
 // a magic gate: two rune pillars with a glowing pad between them. Stand on the pad to travel (once enough quests are done).
 function buildPortal(px, pz, to, need) {
@@ -1037,7 +1212,7 @@ const jit = (R, c, v) => c.map(k => Math.max(0, Math.min(255, k + (R() - 0.5) * 
 const T = { GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, LOG_SIDE: 4, LOG_TOP: 5, LEAVES: 6, PLANKS: 7, GLASS: 8, SAND: 9, BEDROCK: 10, BRICK: 11, COBBLE: 12, BLOSSOM: 13, CHERRY_SIDE: 14, CHERRY_TOP: 15, PETAL_TOP: 16, PETAL_SIDE: 17, DOOR_LOW: 18, DOOR_UP: 19,
   WATER: 20, COAL_ORE: 21, IRON_ORE: 22, GOLD_ORE: 23, DIAMOND_ORE: 24, FORGE_FRONT: 25, FORGE_SIDE: 26, FORGE_TOP: 27, CHEST_FRONT: 28, CHEST_SIDE: 29, CHEST_TOP: 30, TREASURE_FRONT: 31, TREASURE_SIDE: 32,
   BED_TOP: 33, BED_SIDE: 34, BIRCH_SIDE: 35, BIRCH_TOP: 36, BIRCH_LEAVES: 37, PINE_SIDE: 38, PINE_TOP: 39, PINE_LEAVES: 40, MAPLE: 41, IRON_BLOCK: 42, GOLD_BLOCK: 43, DIAMOND_BLOCK: 44, RAINBOW: 45, CRYSTAL: 46, SNOW_TOP: 47, SNOW_SIDE: 48, GRANITE: 49, TOMB_BRICK: 50, TOMB_GLYPH: 51, LAMP: 52, FOSSIL0: 53,
-  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82 };
+  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85 };
 const doorWood = (x, y, R) => jit(R, x % 5 === 0 ? [120, 84, 46] : [158, 116, 66], 14);
 const stoneCol = (R) => R() < 0.12 ? jit(R, [100, 100, 104], 14) : jit(R, [128, 128, 130], 18);
 const ringTop = (bark, a, b) => (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7 ? bark : jit(R, Math.floor(d) % 3 === 0 ? a : b, 12); };
@@ -1135,6 +1310,13 @@ paint(T.CAMPFIRE_SIDE, (x, y, R) => { // a campfire: a ring of stones, crossed l
   const w = [0, 1, 1, 2, 2, 3, 4, 5, 6, 6][y] || 0, cx = 7.5 + Math.sin(y * 1.3) * 1.2, dx = Math.abs(x - cx);
   if (dx > w) return [0, 0, 0, 0];
   return dx < w * 0.35 && y > 4 ? jit(R, [255, 240, 150], 20) : dx < w * 0.7 ? jit(R, [255, 170, 30], 24) : jit(R, [230, 80, 20], 24); }, 93);
+paint(T.ROSETTA, (x, y, R) => { const bg = () => jit(R, [62, 64, 72], 8); if (x === 0 || x === 15 || y === 15) return jit(R, [40, 42, 48], 6); // dark stone, three kinds of writing
+  if (y < 6) return x % 3 !== 2 && y % 3 !== 2 && R() < 0.55 ? jit(R, [175, 172, 165], 10) : bg();
+  if (y < 11) return y % 2 === 0 && R() < 0.7 ? jit(R, [150, 150, 145], 10) : bg();
+  return y % 2 === 1 && x % 2 === 0 && R() < 0.8 ? jit(R, [165, 165, 160], 10) : bg(); }, 95);
+paint(T.PAPYRUS, (x, y, R) => { for (const sx of [3, 8, 12]) { if (x === sx && y > 3) return jit(R, [70, 140, 50], 14);
+    if (y <= 4 && Math.abs(x - sx) <= (5 - y) * 0.7 + 0.3 && R() < 0.85) return jit(R, [150, 190, 70], 20); } return [0, 0, 0, 0]; }, 96);
+paint(T.FIELD, (x, y, R) => x % 4 === 3 ? jit(R, [96, 70, 40], 8) : y % 3 === 0 ? jit(R, [214, 180, 80], 16) : jit(R, [110, 160, 60], 16), 97); // rows of wheat and flax
 paint(T.CAMPFIRE_TOP, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 6.5 ? jit(R, [128, 126, 124], 18) : d > 5.2 ? jit(R, [70, 70, 74], 8) : d < 2.5 ? jit(R, [255, 220, 90], 30) : jit(R, R() < 0.5 ? [255, 120, 20] : [120, 40, 10], 30); }, 94);
 paint(T.GATE_SEAL, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5), a = Math.atan2(y - 7.5, x - 7.5), rim = 2.2 + 4.3 * Math.pow(Math.abs(Math.cos(4 * a)), 6);
   return x === 0 || y === 0 || x === 15 || y === 15 ? [190, 146, 40] : d < rim ? jit(R, [246, 206, 70], 16) : jit(R, [24, 60, 150], 10); }, 91); // Ishtar's eight-pointed star
@@ -1167,7 +1349,7 @@ function tileFor(b, f) { // faces: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z
     case FENCE: case GATE_X: case GATE_Z: case GATE_XO: case GATE_ZO: return T.PLANKS;
     case SANDSTONE: return tb ? T.SANDSTONE_TOP : T.SANDSTONE_SIDE;
     case PALM: return tb ? T.PALM_TOP : T.PALM_SIDE;
-    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE;
+    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
     case DIRT: return T.DIRT; case STONE: return T.STONE; case LEAVES: return T.LEAVES; case PLANKS: return T.PLANKS;
     case GLASS: return T.GLASS; case SAND: return T.SAND; case BEDROCK: return T.BEDROCK; case BRICK: return T.BRICK; case COBBLE: return T.COBBLE;
     case WATER: return T.WATER; case COAL_ORE: return T.COAL_ORE; case IRON_ORE: return T.IRON_ORE; case GOLD_ORE: return T.GOLD_ORE; case DIAMOND_ORE: return T.DIAMOND_ORE;
@@ -1443,7 +1625,7 @@ function burst(x, y, z, color, n = 10, spd = 3) {
     parts.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * spd, Math.random() * spd, (Math.random() - 0.5) * spd), life: 0.5 + Math.random() * 0.4 });
   }
 }
-const BLOCK_COL = { [CAMPFIRE]: 0xff8a20, [GRASS]: 0x6aa83a, [DIRT]: 0x86603f, [STONE]: 0x808082, [LOG]: 0x6c5434, [LEAVES]: 0x3a7a28, [PLANKS]: 0xa88652, [GLASS]: 0xcfe8ff, [SAND]: 0xdbcda0, [BRICK]: 0x9a402e, [COBBLE]: 0x8a8a8c,
+const BLOCK_COL = { [ROSETTA]: 0x40424a, [PAPYRUS]: 0x5aa040, [FIELD]: 0x9ab050, [CAMPFIRE]: 0xff8a20, [GRASS]: 0x6aa83a, [DIRT]: 0x86603f, [STONE]: 0x808082, [LOG]: 0x6c5434, [LEAVES]: 0x3a7a28, [PLANKS]: 0xa88652, [GLASS]: 0xcfe8ff, [SAND]: 0xdbcda0, [BRICK]: 0x9a402e, [COBBLE]: 0x8a8a8c,
   [BLOSSOM]: 0xffb7d5, [CHERRY]: 0x56302e, [PETALGRASS]: 0x9ab060, [WATER]: 0x3a78d0, [COAL_ORE]: 0x333336, [IRON_ORE]: 0xd8aa82, [GOLD_ORE]: 0xfad232, [DIAMOND_ORE]: 0x5aebe6,
   [FORGE]: 0x707074, [CHEST]: 0xa06e37, [TREASURE]: 0xebb928, [BED]: 0xdc3c50, [BIRCH]: 0xdedcd4, [BIRCH_LEAVES]: 0x82b446, [PINE]: 0x4a3420, [PINE_LEAVES]: 0x2c5a36, [MAPLE_LEAVES]: 0xe0702a,
   [IRON_BLOCK]: 0xd7d7de, [GOLD_BLOCK]: 0xfacd3c, [DIAMOND_BLOCK]: 0x6ee6e4, [RAINBOW]: 0xff66cc, [CRYSTAL]: 0xc07cff, [SNOW]: 0xf0f4fa, [GRANITE]: 0x60525a, [MUDBRICK]: 0xc6a06c, [GLAZED]: 0x1c48a8, [GLAZED_LION]: 0x1c48a8, [GLAZED_DRAGON]: 0x1c48a8, [BASALT]: 0x36363c, [GATE_SEAL]: 0xf2c440, [CANOPIC]: 0xf0e8d2, [SHOJI]: 0xf4eedc, [TATAMI]: 0xc4be78, [LACQUER]: 0xd63022, [MOSAIC]: 0x285ca8, [SEAL]: 0x785630, [LANTERN]: 0xffb040, [TOMB_BRICK]: 0xd8c086, [TOMB_GLYPH]: 0xd8c086, [LAMP]: 0xffb040 };
@@ -1797,6 +1979,9 @@ function updateZig(dt) { // Babylon: the golden gate at the top of the ziggurat 
   if (WORLD !== "babylon" || !zig) return;
   if (zig.sealed && questsDone >= ZIG_NEED) { zig.sealed = false; saveDirty = true; for (const [x, y, z] of zig.seal) setB(x, y, z, AIR); SFX.fanfare();
     toast("🐉 High up on the great ziggurat, the golden gate has opened… Marduk's dragon is waiting at the top!", true); }
+  if (zig.sealed && onZigTop(player.pos) && !player.dead) { // no sneaking round the golden gate with a tower of blocks
+    if (riding) dismount(); const x = zig.cx - 25, z = BAB.road; player.pos.set(x + 0.5, surfaceY(x, z) + 0.01, z + 0.5); player.vel.set(0, 0, 0); player.fallTop = null;
+    SFX.hurt(); toast(`🐉 Marduk's magic throws you back down! The top of the ziggurat can only be reached through its golden gate, which opens after ${ZIG_NEED} quests in Babylon.`, true); }
   const dr = zombies.find(z => z.boss === "dragon");
   if (dr && (player.dead || Math.hypot(player.pos.x - zig.cx, player.pos.z - zig.cz) > 30)) { removeZombie(dr); return; }
   if (!dr && !bosses.dragon && !zig.sealed && onZigTop(player.pos) && !player.dead) { spawnBoss("dragon", zig.cx + 0.5, zig.top, zig.cz + 0.5); SFX.fanfare();
@@ -1986,7 +2171,7 @@ function fossilClue(x, y, z) { // digging right next to the map's fossil shows b
   burst(x + 0.5, y + 0.5, z + 0.5, 0xf4ecd2, 22, 2.5); SFX.ding();
   if (!q.clued) { q.clued = true; toast("🦴 Bits of bone in the dirt… the fossil is right next to here!"); } else toast("🦴 More bits of bone… so close!");
 }
-const maxHp = () => 20 + (unlocked.has("crown") ? 10 : 0) + (unlocked.has("laurel") ? 10 : 0) + (unlocked.has("tablet") ? 10 : 0);
+const maxHp = () => 20 + (unlocked.has("mask") ? 8 : 0) + (unlocked.has("crown") ? 10 : 0) + (unlocked.has("laurel") ? 10 : 0) + (unlocked.has("tablet") ? 10 : 0);
 
 // ---------- Birds (day only; shoot them for feathers) ----------
 let birdT = 0;
@@ -2269,6 +2454,9 @@ addItem("armor_iron", { gear: true, icon: "🛡️", name: "Tetsu Yoroi (samurai
 addItem("armor_diamond", { gear: true, icon: "💠", name: "Kongō Yoroi (diamond samurai armour)", need: "forge", desc: `${FOE.Many} hurt you half as much` });
 addItem("glider", { gear: true, icon: "🪶", name: "Tengu Wings (glider)", need: "forge", desc: "Tengu are flying mountain spirits. Hold Space (or A) while falling to glide" });
 addItem("laurel", { gear: true, icon: "🌿", name: "Golden Laurel", need: "rome", desc: "5 extra hearts. The crown of the Champion of Rome!" });
+addItem("mask", { gear: true, icon: "🎭", name: "Khufu's Golden Mask", need: "pyramid_treasure", desc: "4 extra hearts. The treasure of the Great Pyramid!" });
+addItem("ankh", { gear: true, icon: "☥", name: "Ankh", need: "pyramid_treasure", desc: "The Egyptian sign of life: your hearts come back twice as fast. From the Step Pyramid" });
+addItem("scarab", { gear: true, icon: "🪲", name: "Golden Scarab", need: "pyramid_treasure", desc: "Gold you mine counts double. From the Bent Pyramid" });
 addItem("crown", { gear: true, icon: "👑", name: "Pharaoh's crown", need: "tomb", desc: "5 extra hearts. Only in the mummy's tomb!" });
 addItem("scutum", { gear: true, icon: "🛡", name: "Scutum (Roman shield)", need: "arena", desc: "A legionary's big shield. Everything hurts you less" });
 addItem("sunshield", { gear: true, icon: "☀️", name: "Sun Shield", need: "pyramid", desc: "A golden shield blessed by the sun god Ra. Scorpion poison can't hurt you" });
@@ -2337,7 +2525,7 @@ function breakBlock(x, y, z) {
   if (isFossil(b)) foundFossil(b - FOSSIL0, x, y, z);
   else fossilClue(x, y, z);
   if (PRECIOUS[b] && b !== CRYSTAL) { mats[PRECIOUS[b]]++; saveDirty = true; buildHotbar(); toast(`+1 ${bname(b)}`); }
-  const m = ORE_MAT[b]; if (m) { mats[m]++; saveDirty = true; SFX.ding(); toast(`+1 ${MAT[m].icon} ${MAT[m].name}`); questEvent("mine", m); }
+  const m = ORE_MAT[b]; if (m) { const n = m === "gold" && unlocked.has("scarab") ? 2 : 1; mats[m] += n; saveDirty = true; SFX.ding(); toast(`+${n} ${MAT[m].icon} ${MAT[m].name}`); questEvent("mine", m); }
 }
 // seconds to break by hand; missing = breaks at once. Pickaxes divide the time by their speed.
 const HARD = { [LOG]: 0.4, [CHERRY]: 0.4, [BIRCH]: 0.4, [PINE]: 0.4, [STONE]: 0.7, [COBBLE]: 0.7, [BRICK]: 0.7, [FORGE]: 0.7, [COAL_ORE]: 1, [IRON_ORE]: 1.5, [GOLD_ORE]: 2,
@@ -2346,7 +2534,7 @@ for (let k = 0; k < 4; k++) HARD[STAIR_C + k] = 0.7;
 for (let i = 0; i < 6; i++) HARD[FOSSIL0 + i] = 1.2;
 for (let b = FENCE; b <= GATE_ZO; b++) HARD[b] = 0.4;
 HARD[CHEST] = 0.5; HARD[BED] = 0.5; for (const b of [DOOR_A, DOOR_B, DOOR_AO, DOOR_BO]) HARD[b] = 0.4;
-HARD[SHOJI] = 0.2; HARD[TATAMI] = 0.3; HARD[LACQUER] = 0.4; HARD[MOSAIC] = 0.6; HARD[LANTERN] = 0.2; HARD[CAMPFIRE] = 0.3;
+HARD[SHOJI] = 0.2; HARD[TATAMI] = 0.3; HARD[LACQUER] = 0.4; HARD[MOSAIC] = 0.6; HARD[LANTERN] = 0.2; HARD[CAMPFIRE] = 0.3; HARD[PAPYRUS] = 0.1; HARD[FIELD] = 0.4;
 HARD[MUDBRICK] = 0.5; HARD[GLAZED] = HARD[GLAZED_LION] = HARD[GLAZED_DRAGON] = 0.7; HARD[BASALT] = 1.2;
 HARD[SANDSTONE] = 0.6; HARD[PALM] = 0.4; HARD[MARBLE] = 0.7; HARD[ROOF] = 0.5;
 const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99, [SEAL]: 99, [GATE_SEAL]: 99, [CANOPIC]: 99 }; // granite needs an iron pickaxe; the tomb can't be broken at all
@@ -2357,10 +2545,13 @@ let mining = null, lmb = false, tooHardT = 0, regrow = [];
 let placedSet = new Set(); // cells you built inside a monument
 function monuments() {
   const L = SEA + 4, m = [];
-  if (WORLD === "egypt") { for (const p of pyramids) { if (p.sphinx) { const sx = p.cx - 11, sz = p.cz; m.push(["the Great Sphinx", sx - 1, sz - 3, sx + 23, sz + 3]); }
-      else m.push(["the pyramid", p.cx - p.half - 1, p.cz - p.half - 1, p.cx + p.half + 1, p.cz + p.half + 1]); }
-    for (const [ox, oz] of [[79, 25], [79, 35], [145, 113], [145, 127], [134, 44], [134, 56]]) m.push(["the obelisk", ox - 1, oz - 1, ox + 1, oz + 1]);
-    m.push(["the old temple", 38, 64, 50, 75]); }
+  if (WORLD === "egypt") { for (const p of pyramids) { if (p.sphinx) { const sx = p.cx - 11, sz = p.cz; m.push(["the Great Sphinx", sx - 1, sz - 3, sx + 23, sz + 3, null, "It has a lion's body and a pharaoh's face, and it's about 4,500 years old!"]); }
+      else m.push([p.name || "the pyramid", p.cx - p.half - 1, p.cz - p.half - 1, p.cx + p.half + 1, p.cz + p.half + 1, null, p.fact]); }
+    for (const [ox, oz] of EGY_OBELISKS) m.push(["the obelisk", ox - 1, oz - 1, ox + 7, oz + 1, null, "Obelisks were carved from ONE single piece of stone. Their golden tips caught the first rays of the sun."]);
+    m.push(["the old temple", 38, 64, 50, 75]);
+    const SITE = { rosetta: ["the Rosetta Stone", "Right-click it to read it!"], aswan: ["the Unfinished Obelisk", "Workers in Aswan carved it straight out of the pink granite, 3,500 years ago. It cracked, so they left it lying here. It would have been the biggest obelisk ever!"],
+      abu: ["the temple of Abu Simbel", "Ramesses II had it cut into a mountain 3,200 years ago. Twice a year the sunrise shines all the way inside and lights up the gods at the back! In the 1960s the whole temple was cut into blocks and moved uphill to save it from a new lake."] };
+    for (const st of egySites) if (st.box && SITE[st.key]) m.push([SITE[st.key][0], ...st.box, null, SITE[st.key][1]]); }
   if (WORLD === "babylon") { const [wx0, wz0, wx1, wz1] = BAB.walls, RZ = BAB.road;
     m.push(["the Ishtar Gate", wx0 - 4, RZ - 7, wx0 + 5, RZ + 7], ["the Processional Way", wx0 + 6, RZ - 5, 110, RZ + 5], ["the great ziggurat", 114, 54, 156, 94],
       ["the Hanging Gardens", 86, 20, 114, 50], ["Marduk's temple", 118, 102, 146, 124], ["the Lion of Babylon", 103, 59, 112, 63]);
@@ -2368,10 +2559,10 @@ function monuments() {
   if (WORLD === "rome") { const c = ROME.col, C = ROME.cir, B = ROME.baths;
     m.push(["the Colosseum", c.cx - c.ao - 1, c.cz - c.bo - 1, c.cx + c.ao + 1, c.cz + c.bo + 1], ["the Circus Maximus", C.x0 - C.r - 4, C.cz - C.r - 4, C.x1 + C.r + 4, C.cz + C.r + 4],
       ["the temple of Jupiter", 88, 20, 100, 40], ["the Pantheon", 66, 75, 82, 94], ["the aqueduct", 30, 11, W - 6, 14], ["the Roman baths", B.x0 - 2, B.z0 - 2, B.x1 + 2, B.z1 + 2]); }
-  return m.map(([name, x0, z0, x1, z1, hole]) => ({ name, x0, z0, x1, z1, hole, y0: L - 1 }));
+  return m.map(([name, x0, z0, x1, z1, hole, fact]) => ({ name, x0, z0, x1, z1, hole, fact, y0: L - 1 }));
 }
 let MONUMENTS = null;
-const NATURAL = new Set([GRASS, DIRT, SAND, PETALGRASS, WATER, TREASURE, CHEST, BED, FORGE, CAMPFIRE, CANOPIC, DOOR_A, DOOR_B, DOOR_AO, DOOR_BO]); // these are never magic
+const NATURAL = new Set([PAPYRUS, FIELD, GRASS, DIRT, SAND, PETALGRASS, WATER, TREASURE, CHEST, BED, FORGE, CAMPFIRE, CANOPIC, DOOR_A, DOOR_B, DOOR_AO, DOOR_BO]); // these are never magic
 function monumentAt(x, y, z) {
   if (!MONUMENTS) MONUMENTS = monuments();
   for (const mo of MONUMENTS) if (x >= mo.x0 && x <= mo.x1 && z >= mo.z0 && z <= mo.z1 && y >= mo.y0 && !(mo.hole && x > mo.hole[0] && x < mo.hole[2] && z > mo.hole[1] && z < mo.hole[3])) return mo;
@@ -2385,7 +2576,7 @@ function startMining(hit) {
   if (b === GOLD_BLOCK && portals.some(p => p.x === hit.x && p.z === hit.z && p.y + 6 === hit.y)) { if (tooHardT <= 0) { tooHardT = 1.5; toast("🌀 Magic portal stone: it can't be broken."); } return; }
   const mw = !NEED_TIER[b] && magicWall(hit.x, hit.y, hit.z, b);
   if (mw) { if (tooHardT <= 0) { tooHardT = 1.5; burst(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5, 0xffe9a0, 6, 1.5); tone("sine", 900, 1300, 0.12, 0.08);
-      toast(`✨ A magic protects ${mw.name}: the masterpieces of the ancient world can't be broken. (Blocks you build on it yourself can.)`); } return; }
+      toast(`✨ A magic protects ${mw.name}: the masterpieces of the ancient world can't be broken.${mw.fact ? `<br><i>${mw.fact}</i>` : " (Blocks you build on it yourself can.)"}`, !!mw.fact); } return; }
   if (NEED_TIER[b] && tier < NEED_TIER[b]) { if (tooHardT <= 0) { tooHardT = 1.5; toast(b === GATE_SEAL ? `🐉 A golden gate with Ishtar's star. It opens after ${ZIG_NEED} quests in Babylon (you have done ${questsDone}).` : b === SEAL ? `🦂 A sealed door with a scorpion carved on it. It opens after ${LAIR_NEED} quests in Egypt (you have done ${questsDone}).` : b === PORTAL || b === PORTAL_STONE || b === PORTAL_OFF ? "🌀 Magic portal stone: it can't be broken." : NEED_TIER[b] > 9 ? "✨ Ancient magic bricks: they can't be broken. Find your way through the labyrinth!" : "🪨 Too hard! Granite needs an iron pickaxe (make one at the forge)."); tone("square", 140, 110, 0.12, 0.15); } return; }
   if (!HARD[b] || b === TREASURE) { breakBlock(hit.x, hit.y, hit.z); cool = Math.max(cool, 0.18); return; }
   mining = { x: hit.x, y: hit.y, z: hit.z, p: 0, tickT: 0 };
@@ -2452,6 +2643,7 @@ function secondary() {
     if (isGate(hb)) { const open = hb <= GATE_Z; if (!open && cellHasEntity(hit.x, hit.y, hit.z)) return;
       setB(hit.x, hit.y, hit.z, open ? hb + 2 : hb - 2); tone("triangle", open ? 320 : 220, open ? 200 : 130, 0.12, 0.2); noiseBurst(0.05, 0.25, 800); cool = 0.25; return; }
     if (hb === FORGE) { openMenu("forge"); return; }
+    if (hb === ROSETTA) { readRosetta(); cool = 0.4; return; }
     if (hb === CAMPFIRE) { useCampfire(hit.x, hit.y, hit.z); cool = 0.3; return; }
     if (hb === CHEST) { openMenu("inv", hit.x + "," + hit.y + "," + hit.z); return; }
     if (hb === TREASURE) { openTreasure(hit.x, hit.y, hit.z); return; }
@@ -2604,8 +2796,8 @@ function newQuest() {
     const a = Math.random() * Math.PI * 2, off = Math.random() * 4; q.center = [tomb.entrance[0] + Math.cos(a) * off, tomb.entrance[1] + Math.sin(a) * off]; q.r = 7;
   }
   if (q.type === "birds") q.goal = 3 + Math.floor(Math.random() * 3);
-  if (q.type === "pyramid") { const py = pick(pyramids); setB(...py.chest, TREASURE); q.chest = py.chest;
-    const a = Math.random() * Math.PI * 2, off = Math.random() * 3; q.center = [py.entrance[0] + 4 + Math.cos(a) * off, py.entrance[1] + Math.sin(a) * off]; q.r = 7; }
+  if (q.type === "pyramid") { const py = pick(pyramids.filter(p => !p.looted).length ? pyramids.filter(p => !p.looted) : pyramids); setB(...py.chest, TREASURE); q.chest = py.chest;
+    const a = Math.random() * Math.PI * 2, off = Math.random() * 3; q.center = [py.entrance[0] + Math.cos(a) * off, py.entrance[1] + Math.sin(a) * off]; q.r = 7; }
   if (q.type === "arena") { q.foe = Math.random() < 0.35 ? "lion" : "gladiator"; q.goal = q.foe === "lion" ? 2 : 3 + (Math.random() < 0.5 ? 1 : 0); arenaCheer = false; }
   if (q.type === "race") { q.goal = 2; q.start = null; q.seen = []; }
   if (q.type === "paddock") q.goal = Math.min(horses.length, 2 + (Math.random() < 0.4 ? 1 : 0));
@@ -2707,8 +2899,14 @@ function openTreasure(x, y, z) {
   const pyr = pyramids.find(p => p.chest.join() === [x, y, z].join());
   if (pyr && pyr.sphinx && !unlocked.has("khopesh")) { unlock("khopesh"); const qd = quest && quest.chest && !quest.done && quest.chest.join() === [x, y, z].join();
     setTimeout(() => { SFX.fanfare(); burst(player.pos.x, player.pos.y + 2, player.pos.z, 0xf2c440, 30, 5); toast("🗡️ Hidden in the Sphinx: the <b>Khopesh of Anubis</b>! A golden sword that hits every enemy in front of you.", true); }, qd ? 4700 : 300); }
-  if (quest && (quest.type === "treasure" || quest.type === "cave" || quest.type === "pyramid") && !quest.done && quest.chest.join() === [x, y, z].join()) completeQuest();
-  else if (pyramids.some(p => p.chest.join() === [x, y, z].join())) { mats.gold += 4; mats.diamond++; SFX.fanfare(); toast("🔺 A pharaoh's treasure: +4 🪙 Gold, +1 💎 Diamond!", true); saveDirty = true; }
+  const qchest = quest && (quest.type === "treasure" || quest.type === "cave" || quest.type === "pyramid") && !quest.done && quest.chest.join() === [x, y, z].join();
+  if (pyr && pyr.style && !pyr.looted) pyramidPrize(pyr, qchest ? 4700 : 300); // each pyramid's own treasure, only once
+  const site = egySites.find(st => st.chest && st.chest.join() === [x, y, z].join());
+  if (site && !site.looted) { site.looted = true; mats.diamond += 3; mats.gold += 5; saveDirty = true;
+    setTimeout(() => { SFX.fanfare(); toast("☀️ The treasure of Abu Simbel: +3 💎 Diamonds, +5 🪙 Gold!<br><i>Twice a year the rising sun shines all the way in here and lights up these gods.</i>", true); }, qchest ? 4700 : 300); }
+  if (qchest) completeQuest();
+  else if (pyr && !pyr.style && !pyr.sphinx) { mats.gold += 4; mats.diamond++; SFX.fanfare(); toast("🔺 A pharaoh's treasure: +4 🪙 Gold, +1 💎 Diamond!", true); saveDirty = true; }
+  else if (pyr || site) {}
   else { mats.diamond++; SFX.ding(); toast("💎 An old treasure chest: +1 Diamond!"); saveDirty = true; }
 }
 const starTexCache = {};
@@ -3202,7 +3400,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, swapDay, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
-      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, placed: [...placedSet], horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, yaw: h.yaw })) }));
+      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, placed: [...placedSet], egy: egySites, egyptV2: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, yaw: h.yaw })) }));
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && ITEMS[k].gear), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) {}
 }
 function applyProfile(newWorld) { // what travels between worlds: what you wear, your fossils, boss wins and records. Weapons, tools and materials stay in each world.
@@ -3242,7 +3440,8 @@ function load() {
     if (WORLD === "rome" && !o.streetsV1) { addStreets(); saveDirty = true; }
     if (WORLD === "rome" && !o.spinaV2) { const C = ROME.cir; for (let x = C.x0 + 4; x <= C.x1 - 4; x++) if (world[I(x, ROME.L + 1, C.cz)] === MARBLE && world[I(x, ROME.L + 2, C.cz)] === AIR) world[I(x, ROME.L + 2, C.cz)] = MARBLE; saveDirty = true; } // the middle wall grew one block
     applyProfile();
-    placedSet = new Set(o.placed || []);
+    placedSet = new Set(o.placed || []); egySites = o.egy || [];
+    if (WORLD === "egypt" && !o.egyptV2 && pyramids.length) { egyptUpgrade(); saveDirty = true; setTimeout(() => toast("🔺 Egypt has changed! Every pyramid is different now, each with its own treasure (two have mazes underneath). Look for the Rosetta Stone in the north, and Aswan and Abu Simbel in the south!", true), 2500); }
     if (o.tomb) { tomb = o.tomb; if (!tomb.jars) { addJars(); saveDirty = true; } } else if (!tomb && WORLD === "sakura") { addTomb(); saveDirty = true; setTimeout(() => toast("👑 Rumours say a mummy's tomb is hidden deep inside the mountain…", true), 12000); }
     if (!o.hb || !o.hb.some(k => ITEMS[k] && ITEMS[k].tool === "pick")) setTimeout(() => toast("⛏️ New: a pickaxe! Find it in your inventory (E). Hold left click to mine."), 6500);
     return true; } catch (_) { return false; }
@@ -3386,7 +3585,7 @@ function step(dt) {
   }
   if (player.pos.y < -10) { player.fallTop = null; player.pos.y = surfaceY(Math.floor(player.pos.x), Math.floor(player.pos.z)); player.vel.set(0, 0, 0); }
   player.hurtT -= dt; player.regenT += dt;
-  if (!player.dead && player.hurtT <= 0 && player.hp < maxHp() && player.regenT > 3) { player.hp = Math.min(maxHp(), player.hp + 1); player.regenT = 0; }
+  if (!player.dead && player.hurtT <= 0 && player.hp < maxHp() && player.regenT > (unlocked.has("ankh") ? 1.5 : 3)) { player.hp = Math.min(maxHp(), player.hp + 1); player.regenT = 0; }
   // zombies
   if (night && !player.dead && !peaceful && WORLD !== "valley") { spawnT -= dt; const max = Math.min(16, 3 + dayNum * 2);
     if (spawnT <= 0 && zombies.filter(z => !z.mummy && !z.arena).length < max) { spawnT = 3.5; spawnZombie(); } }
@@ -3496,7 +3695,7 @@ requestAnimationFrame(frame);
 window.__sw = { saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
