@@ -69,7 +69,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 **🏡 Sakura Valley** is a calm side world for relaxed play, open from day one. Its portal stands near the start of the sakura world and is easy to tell apart: **cherry-wood pillars with a pink blossom roof** and pink and green sparkles (the Egypt portal is grey stone with a gold block). The valley looks like the sakura world, but with **no enemies at all**, not even at night, and no mountain or bosses. A **farmhouse** is waiting for you (bed, chest, forge, lantern and a campfire outside), next to a **fenced paddock with a gate and a water trough**, big enough for three horses. Tame wild horses and ride them in. Quests, the forge and the sakura weapons work as usual. A cherry-blossom portal by the start takes you home.
 
 **🏜️ Ancient Egypt**
-- A bigger world than the sakura one: desert dunes with flat-topped acacia trees and striped rock mesas, two oases and a ruined temple. Along the Nile: papyrus reeds, green fields watered by little canals, a mud-brick village with a well, and sailing boats.
+- A bigger world than the sakura one: desert dunes with flat-topped acacia trees and striped rock mesas, two oases and a ruined temple. Along the Nile: papyrus reeds, green fields with irrigation canals running out from the river on both banks (about every 9 blocks), a mud-brick village with a well, and sailing boats.
 - Five **pyramids**, each different and each with **its own treasure, found only once**:
   - the **Great Pyramid of Khufu** (white limestone casing): a corridor and a tall gallery lead to the pink-granite King's Chamber, with **Khufu's Golden Mask** (4 extra hearts);
   - **Khafre's pyramid** (white casing only at the top): a **maze underneath**, entered by a passage sloping down on its north side, with the **Spear of Horus**;
@@ -81,7 +81,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - In the south, **Aswan's granite quarry** with the **Unfinished Obelisk** still lying in it, and **Abu Simbel**: four giant seated statues of Ramesses II cut into a cliff (one lost its head in an earthquake), with a hall, a sanctuary and a treasure inside.
 - Try to break a monument and a magic stops you, and tells you something about it.
 - The **Great Sphinx**, looking west towards the pyramids. There's a tunnel between its paws… and the secret room hides the golden **Khopesh of Anubis**, a sword that hits every enemy in front of you.
-- **Camels** to tame and ride.
+- **Camels** to tame and ride: they are a little faster than horses.
 - **Mummies** walk at night.
 - **Boss: the Scorpion King.** After 15 quests in Egypt, a sealed door deep under the great pyramid crashes open (steps lead down on its south side). His shell is very hard… watch him closely. He spits poison: the **Sun Shield**, the prize of your first pyramid quest, protects you.
 - New quests such as "Pyramid treasure", and the top of the great pyramid is the summit to climb.

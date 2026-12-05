@@ -765,7 +765,7 @@ function genEgypt(seed) {
     if ((green[x + z * W] && hmap[x + z * W] > SEA && R() < 0.2) || R() < 0.01) {
       let near = false; for (let dx = -3; dx <= 3 && !near; dx++) for (let dz = -3; dz <= 3; dz++) if (inB(x + dx, 1, z + dz) && isLog(world[I(x + dx, hmap[(x + dx) + (z + dz) * W] + 1, z + dz)])) { near = true; break; }
       if (!near) palm(x, z); } }
-  egySites = []; egyptExtras(seed + 7);
+  egySites = []; egyptExtras(seed + 7); egyptCanals();
   addFossils();
   buildPortal(41, 48, "sakura", 0); buildPortal(55, 48, "babylon", PORTAL_NEED.babylon); // home again, and (one day) on to Babylon
 }
@@ -912,7 +912,7 @@ function egyptExtras(seed) {
   { const wx = 40, wz = 38; if (areaOK(wx - 1, wz - 1, wx + 1, wz + 1)) { const g = gTop(wx, wz); for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { put(wx + dx, g + 1, wz + dz, dx || dz ? SANDSTONE : AIR); put(wx + dx, g, wz + dz, dx || dz ? SANDSTONE : WATER); } put(wx, g - 1, wz, WATER); taken.push([wx - 1, wz - 1, wx + 1, wz + 1]); } }
   const free = (x, z) => !clash(x, z, x, z, 1) && !nearPortal(x, z, 7);
   // green fields along the river, watered by little canals
-  for (let z = 2; z < D - 2; z++) { const nx = nileX(z), canal = z % 8 === 0;
+  for (let z = 2; z < D - 2; z++) { const nx = nileX(z), canal = false;
     for (let x = 2; x < Math.min(W - 2, 60); x++) { const dn = Math.abs(x - nx); if (dn < 4.5 || dn > 8.5 || !free(x, z)) continue;
       const y = gTop(x, z), b = get(x, y, z); if (b !== GRASS || y > SEA + 4 || get(x, y + 1, z)) continue;
       put(x, y, z, canal && y <= SEA + 2 ? WATER : FIELD); } }
@@ -941,12 +941,26 @@ function egyptExtras(seed) {
     taken.push([x - r - 1, z - r - 1, x + r + 1, z + r + 1]); n++; }
   MONUMENTS = null;
 }
+function egyptCanals() { // irrigation canals: channels of Nile water running out between the fields, on both banks
+  const nileX = z => 22 + Math.sin(z / 13) * 5 + Math.sin(z / 5.3) * 1.2, OK = new Set([GRASS, FIELD, SAND, DIRT]);
+  const gTop = (x, z) => { let y = H - 2; while (y > 0) { const b = get(x, y, z); if (b && b !== PAPYRUS && !LEAFY[b]) break; y--; } return y; };
+  const builtNear = (x, y, z) => { for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (let yy = y + 1; yy <= y + 3; yy++) { const b = get(x + a, yy, z + c); if (b && !OK.has(b) && b !== STONE && b !== PAPYRUS && !LEAFY[b] && !isLog(b) && b !== WATER) return true; } return false; };
+  let n = 0;
+  for (let z = 5; z < D - 4; z += 9) for (const side of [1, -1]) { const nx = nileX(z);
+    for (let dn = 1; dn <= 11; dn++) { const x = Math.round(nx + side * dn); if (x < 2 || x >= W - 2) break;
+      const y = gTop(x, z), b = get(x, y, z); if (b === WATER) continue; // still in the river
+      if (!OK.has(b) || y > SEA + 5 || y < SEA || monumentAt(x, y, z) || [...portals, { x: 41, z: 48 }, { x: 55, z: 48 }].some(p => Math.abs(p.x - x) < 6 && Math.abs(p.z - z) < 6) || builtNear(x, y, z)) break;
+      for (let yy = SEA + 1; yy <= y + 1; yy++) setB(x, yy, z, AIR); setB(x, SEA, z, WATER); if (get(x, SEA - 1, z) === AIR) setB(x, SEA - 1, z, DIRT); n++;
+      for (const c of [-1, 1]) { const t = gTop(x, z + c); if (get(x, t, z + c) === GRASS && t <= SEA + 3 && t >= SEA) setB(x, t, z + c, FIELD); } } } // green fields along each canal
+  return n;
+}
 function egyptUpgrade() { // an older Egypt: rebuild the pyramids (each now different, with its own treasure) and add the new places
   const sph = pyramids.find(p => p.sphinx); const old = quest && quest.type === "pyramid" && !quest.done ? quest.chest : null;
   pyramids = PYR_V2.map(buildPyramid); if (sph) pyramids.push(sph);
   if (old) { const py = pyramids.filter(p => !p.sphinx).sort((a, b) => Math.hypot(a.cx - old[0], a.cz - old[2]) - Math.hypot(b.cx - old[0], b.cz - old[2]))[0];
     quest.chest = py.chest; quest.center = [py.entrance[0], py.entrance[1]]; }
   egyptExtras(4242);
+  egyptCanals();
 }
 const PYR_PRIZES = { great: ["mask", "👑 <b>Khufu's Golden Mask</b>! 4 extra hearts."], khafre: ["spear_horus", "🔱 the <b>Spear of Horus</b>! It hits from far away."],
   step: ["ankh", "☥ the <b>Ankh</b>, the sign of life! Your hearts come back twice as fast."], red: ["bow_ra", "🏹 the <b>Golden Bow of Ra</b>, and 16 🔥 fire arrows!"],
@@ -2389,7 +2403,7 @@ function rideHorse(dt, wet) { // the horse moves; you sit on it
     h.buckT -= dt; h.vel.x += (Math.random() - 0.5) * 60 * dt; h.vel.z += (Math.random() - 0.5) * 60 * dt; h.vel.x *= 0.94; h.vel.z *= 0.94;
     if (h.onGround && Math.random() < dt * 2.5) h.vel.y = 6; h.yaw += (Math.random() - 0.5) * dt * 8;
   } else {
-    const uni = h.coat === UNICORN, cam = h.coat === CAMEL, spd = (sprinting ? (uni ? 13 : cam ? 9.5 : 10.5) : cam ? 5.5 : 6) * (wet ? 0.5 : 1);
+    const uni = h.coat === UNICORN, cam = h.coat === CAMEL, spd = (sprinting ? (uni ? 13 : cam ? 11.5 : 10.5) : cam ? 6.5 : 6) * (wet ? 0.5 : 1);
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     let mx = fx * f + rx * s, mz = fz * f + rz * s; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     const k = Math.min(1, dt * (h.onGround || wet ? 6 : 2));
@@ -3486,7 +3500,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, swapDay, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
-      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, placed: [...placedSet], egy: egySites, shop, egyptV2: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, yaw: h.yaw })) }));
+      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, placed: [...placedSet], egy: egySites, shop, egyptV2: 1, canals: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, yaw: h.yaw })) }));
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && ITEMS[k].gear), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) {}
 }
 function applyProfile(newWorld) { // what travels between worlds: what you wear, your fossils, boss wins and records. Weapons, tools and materials stay in each world.
@@ -3527,6 +3541,7 @@ function load() {
     if (WORLD === "rome" && !o.spinaV2) { const C = ROME.cir; for (let x = C.x0 + 4; x <= C.x1 - 4; x++) if (world[I(x, ROME.L + 1, C.cz)] === MARBLE && world[I(x, ROME.L + 2, C.cz)] === AIR) world[I(x, ROME.L + 2, C.cz)] = MARBLE; saveDirty = true; } // the middle wall grew one block
     applyProfile();
     placedSet = new Set(o.placed || []); egySites = o.egy || []; shop = o.shop || null;
+    if (WORLD === "egypt" && o.egyptV2 && !o.canals) { egyptCanals(); saveDirty = true; }
     if (WORLD === "egypt" && !o.egyptV2 && pyramids.length) { egyptUpgrade(); saveDirty = true; setTimeout(() => toast("🔺 Egypt has changed! Every pyramid is different now, each with its own treasure (two have mazes underneath). Look for the Rosetta Stone in the north, and Aswan and Abu Simbel in the south!", true), 2500); }
     if (o.tomb) { tomb = o.tomb; if (!tomb.jars) { addJars(); saveDirty = true; } } else if (!tomb && WORLD === "sakura") { addTomb(); saveDirty = true; setTimeout(() => toast("👑 Rumours say a mummy's tomb is hidden deep inside the mountain…", true), 12000); }
     if (!o.hb || !o.hb.some(k => ITEMS[k] && ITEMS[k].tool === "pick")) setTimeout(() => toast("⛏️ New: a pickaxe! Find it in your inventory (E). Hold left click to mine."), 6500);
@@ -3779,7 +3794,7 @@ if (!horses.length) { spawnHerd(); if (KIT === "sakura") setTimeout(() => toast(
 if (!quest || quest.day < dayNum) newQuest(); else spawnQuestObjs();
 if (grown) setTimeout(() => toast("🏔️ Your world grew! Look east: a big mountain with caves to explore.", true), 800);
 requestAnimationFrame(frame);
-window.__sw = { saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
+window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
 Object.assign(window.__sw, { get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
