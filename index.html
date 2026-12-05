@@ -540,6 +540,40 @@ function zigInfo() { const { cx, cz } = BAB.zig, y0 = BAB.L + 1, RZ = BAB.road, 
   for (let z = RZ - 2; z <= RZ + 2; z++) for (let y = y0 + 12; y <= y0 + 14; y++) seal.push([cx - 9, y, z]);
   return { cx, cz, top: y0 + 12, seal, sealed: true }; }
 const inGardens = (x, z) => x >= BAB.gardens[0] - 1 && x <= BAB.gardens[2] + 1 && z >= BAB.gardens[1] - 1 && z <= BAB.gardens[3] + 4;
+// ---------- Babylon's quests: water the Hanging Gardens terrace by terrace, and find three star pictures from the ziggurat ----------
+let babq = null; // { wet: how many terraces have water again (0-4), zod: the star pictures you've found }
+const GARD = k => { const [gx0, gz0, gx1, gz1] = BAB.gardens, y0 = BAB.L + 1; return { ya: y0 + 3 * k, yb: y0 + 3 * k + 2, xa: gx0 + 3 * k, xb: gx1 - 3 * k, za: gz0 + 3 * k, zb: gz1 - 3 * k }; };
+const SHADUF = k => { const t = GARD(k); return [107, t.ya, t.zb + 2]; }; // the post of the bucket lever, at the foot of terrace k (south side)
+const rawPut = (x, y, z, b) => { if (inB(x, y, z)) world[I(x, y, z)] = b; };
+function setTerrace(k, wet, put) { // a dry terrace: bare earth, no flowers, no waterfall. A watered one: grass, flowers and its waterfall back
+  const t = GARD(k), up = k < 3 ? GARD(k + 1) : null, W8 = BAB.L + 12;
+  if (k === 3) for (let x = 98; x <= 102; x++) for (let z = 31; z <= 35; z++) { const b = get(x, W8, z); if (wet && b === DIRT) put(x, W8, z, WATER); else if (!wet && b === WATER) put(x, W8, z, DIRT); } // the pool on top
+  for (let x = t.xa + 1; x < t.xb; x++) for (let z = t.za + 1; z < t.zb; z++) {
+    if (up && x >= up.xa && x <= up.xb && z >= up.za && z <= up.zb) continue; // that's under the next terrace up
+    const b = get(x, t.yb, z), a = get(x, t.yb + 1, z);
+    if (wet) { if (b === DIRT) { put(x, t.yb, z, GRASS); if (!a && Math.random() < 0.16) put(x, t.yb + 1, z, Math.random() < 0.55 ? BLOSSOM : LEAVES); } }
+    else { if (b === GRASS) put(x, t.yb, z, DIRT); if (a === BLOSSOM || a === LEAVES) { put(x, t.yb + 1, z, AIR); if (get(x, t.yb + 2, z) === BLOSSOM) put(x, t.yb + 2, z, AIR); } }
+  }
+  for (let y = t.ya; y <= t.yb; y++) { const b = get(105, y, t.zb); if (wet && b === BRICK) put(105, y, t.zb, WATER); else if (!wet && b === WATER) put(105, y, t.zb, BRICK); } // its waterfall
+  if (k > 0) for (let z = t.zb + 1; z <= t.zb + 3; z++) { const y = t.ya - 1, b = get(105, y, z); if (wet && (b === DIRT || b === GRASS)) put(105, y, z, WATER); else if (!wet && b === WATER) put(105, y, z, DIRT); }
+}
+function buildShaduf(k, put) { const [x, y, z] = SHADUF(k); put(x, y, z, PALM); put(x, y + 1, z, PALM); for (let dx = -1; dx <= 1; dx++) put(x + dx, y + 2, z, PLANKS); }
+function dryGardens(put) { for (let k = 0; k < 4; k++) { setTerrace(k, false, put); buildShaduf(k, put); } }
+function shadufAt(x, y, z) { for (let k = 0; k < 4; k++) { const [sx, sy, sz] = SHADUF(k); if (z === sz && ((x === sx && y >= sy && y <= sy + 2) || (y === sy + 2 && Math.abs(x - sx) <= 1))) return k; } return -1; }
+function useShaduf(k) {
+  const q = quest, [sx, sy, sz] = SHADUF(k);
+  if (k < babq.wet) { toast("💧 This terrace already has water. The gardeners are happy!"); return; }
+  if (!q || q.done || q.type !== "water") { toast(k > babq.wet ? "🪣 A shaduf: a bucket on a long pole for lifting water. The lower terraces need water first!" : "🪣 A shaduf: a bucket on a long pole for lifting water. One morning the gardeners will ask for your help in a quest."); return; }
+  if (k !== q.terrace) { toast(`🪣 Not this one: terrace ${q.terrace + 1} needs the water. Its shaduf is ${k > q.terrace ? "further down" : "further up"}.`); return; }
+  q.n++; hudCache = ""; tone("triangle", 260 + q.n * 40, 520 + q.n * 40, 0.25, 0.15); noiseBurst(0.25, 0.2, 1500);
+  for (let i = 0; i < 8; i++) burst(sx - 0.5, sy + 1 + i * 0.35, sz + 0.5, 0x5ad0ff, 2, 1.2);
+  if (q.n < q.goal) return;
+  setTerrace(k, true, setB); babq.wet++; saveDirty = true;
+  const t = GARD(k); for (let i = 0; i < 6; i++) setTimeout(() => burst(105.5, t.yb + 1, t.zb + 0.5, 0x5ad0ff, 14, 3), i * 150);
+  completeQuest();
+  if (babq.wet >= 4 && !unlocked.has("spring")) { unlock("spring"); setTimeout(() => { SFX.fanfare(); toast("⛲ All four terraces have water and the Hanging Gardens are in full bloom! The gardeners give you the <b>Gardener's Spring</b>: from now on a magic spring bubbles next to your bed in every world. Stay close to your bed to heal fast.", true); }, 9000); }
+  else setTimeout(() => toast(`🌺 Terrace ${k + 1} is green again! ${4 - babq.wet} more to go.`, true), 9000);
+}
 function genBabylon(seed) {
   world = new Uint8Array(W * H * D); pyramids = []; portals = [];
   const R = rng(seed), gw = Math.floor(W / 4) + 4, grid = []; for (let i = 0; i < gw * gw; i++) grid.push(R());
@@ -1161,7 +1195,7 @@ function addLair() { // a sealed chamber deep under the great pyramid, reached b
   lair = { x0, x1, z0, z1, y, seal, sealed: true, cx, cz };
 }
 const inLair = p => lair && p.x >= lair.x0 && p.x < lair.x1 + 1 && p.z >= lair.z0 && p.z < lair.z1 + 1 && p.y < lair.y + 7;
-function genWorldFor(seed) { lair = null; if (WORLD === "egypt") { genEgypt(seed); addLair(); } else if (WORLD === "rome") { genRome(seed); addStreets(); } else if (WORLD === "babylon") genBabylon(seed); else if (WORLD === "valley") { genWorld(seed); addFarm(); } else genWorld(seed); }
+function genWorldFor(seed) { lair = null; if (WORLD === "egypt") { genEgypt(seed); addLair(); } else if (WORLD === "rome") { genRome(seed); addStreets(); } else if (WORLD === "babylon") { genBabylon(seed); babq = { wet: 0, zod: [] }; dryGardens(rawPut); } else if (WORLD === "valley") { genWorld(seed); addFarm(); } else genWorld(seed); }
 function travel(to) {
   if (riding) dismount(); SFX.fanfare(); $("sleep").style.opacity = 1; playing = false; save();
   localStorage.setItem("sakuraworld_current", to); localStorage.setItem("sakuraworld_arrived", "1"); noSave = true; setTimeout(() => location.reload(), 1100);
@@ -1552,6 +1586,44 @@ const starGeo = new THREE.BufferGeometry(), sp = [];
 starGeo.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
 const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0 }));
 scene.add(stars);
+// Babylon's star pictures: the Lion, the Scorpion and the Bull (they only light up once you've found them)
+const ZOD = WORLD !== "babylon" ? [] : [
+  { key: "lion", name: "the Lion", look: "north", az: 0, el: 38, pts: [[0, 0], [0.5, 4], [2, 7], [4.5, 8], [6, 6.5], [-8, 4], [-14, 1], [-8, 0.5]], ln: [[0, 1], [1, 2], [2, 3], [3, 4], [1, 5], [5, 6], [6, 7], [7, 0]] },
+  { key: "scorpion", name: "the Scorpion", look: "south", az: 180, el: 34, pts: [[3, 6], [1.5, 3], [0, 0], [-1.5, -3], [-2.5, -6.5], [-2, -10], [0, -12.5], [2.5, -13], [4, -11.5], [5.5, 3.5], [4.5, 8]], ln: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [1, 9], [0, 10]] },
+  { key: "bull", name: "the Bull", look: "west", az: 270, el: 42, pts: [[0, 0], [-3, 2], [-5.5, 3.5], [-3, -1], [-5.5, -2], [-14, 7], [-13, -5], [7, 5], [7.6, 5.4], [7.2, 5.9], [6.7, 5.5]], ln: [[0, 1], [1, 2], [2, 5], [0, 3], [3, 4], [4, 6]] }];
+const zodiac = new THREE.Group(); scene.add(zodiac);
+for (const c of ZOD) { const g = new THREE.Group(), k = 3.2, mx = c.pts.reduce((a, p) => a + p[0], 0) / c.pts.length, my = c.pts.reduce((a, p) => a + p[1], 0) / c.pts.length;
+  const P = c.pts.map(([a, b]) => new THREE.Vector3((a - mx) * k, (b - my) * k, -140));
+  g.add(c.ptsM = new THREE.Points(new THREE.BufferGeometry().setFromPoints(P), new THREE.PointsMaterial({ color: 0xfff0c0, size: 4, sizeAttenuation: false, fog: false, transparent: true, opacity: 0 })));
+  g.add(c.lnM = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(c.ln.flatMap(([i, j]) => [P[i], P[j]])), new THREE.LineBasicMaterial({ color: 0xffd54a, fog: false, transparent: true, opacity: 0 })));
+  g.rotation.order = "YXZ"; g.rotation.y = -c.az * Math.PI / 180; g.rotation.x = c.el * Math.PI / 180; zodiac.add(g);
+  const a = c.az * Math.PI / 180, e = c.el * Math.PI / 180; c.dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); }
+let springT = 0;
+function updateBabylonQuests(dt, night) {
+  if (unlocked.has("spring") && player.spawn && get(...player.spawn) === BED) { // the Gardener's Spring bubbles by your bed, in every world
+    const [bx, by, bz] = player.spawn, d = Math.hypot(player.pos.x - bx - 0.5, player.pos.z - bz - 0.5, player.pos.y - by);
+    if (d < 30 && Math.random() < dt * 6) burst(bx + 0.5 + (Math.random() - 0.5) * 0.6, by + 1, bz + 0.5 + (Math.random() - 0.5) * 0.6, Math.random() < 0.5 ? 0x5ad0ff : 0xbff4ff, 1, 1.4);
+    springT -= dt; if (d < 4 && !player.dead && player.hp < maxHp() && springT <= 0) { springT = 0.6; player.hp = Math.min(maxHp(), player.hp + 1); } }
+  if (!ZOD.length) return;
+  zodiac.position.copy(camera.position); const op = stars.material.opacity;
+  for (const c of ZOD) { c.ptsM.material.opacity = op; c.lnM.material.opacity = (babq && babq.zod.includes(c.key) ? 0.8 : 0) * op; }
+  const q = quest; if (!q || q.done || q.type !== "zodiac" || !babq) return;
+  const c = ZOD.find(c => c.key === q.which), { cx, cz } = BAB.zig, top = BAB.L + 13;
+  const high = night && !player.dead && player.pos.y >= top - 1.2 && Math.abs(player.pos.x - cx) <= 23 && Math.abs(player.pos.z - cz) <= 23; // up on the ziggurat (the top of the staircase counts)
+  const look = high && lookDir().dot(c.dir) > 0.975, f0 = Math.floor(q.n / 10);
+  q.n = look ? Math.min(100, q.n + dt * 55) : Math.max(0, q.n - dt * 40);
+  if (Math.floor(q.n / 10) !== f0) { hudCache = ""; if (look) tone("sine", 600 + q.n * 6, 700 + q.n * 6, 0.08, 0.05); }
+  if (q.n < 100) return;
+  babq.zod.push(c.key); saveDirty = true; completeQuest();
+  if (babq.zod.length >= 3 && !unlocked.has("astrolabe")) { unlock("astrolabe"); setTimeout(() => { SFX.fanfare(); toast("✨ You found all three star pictures! The star-gazers give you the <b>Astrolabe of the Stars</b>: at night it shows which way to go, next to the clock (top left).", true); }, 9000); }
+  else setTimeout(() => toast(`✨ ${c.name[0].toUpperCase() + c.name.slice(1)} now shines in golden lines in Babylon's night sky. ${3 - babq.zod.length} star picture${3 - babq.zod.length > 1 ? "s" : ""} to go.`, true), 9000);
+}
+function astroHint() { // the Astrolabe: which way to your quest, or to this world's boss
+  const t = mapTarget() || (WORLD === "babylon" && !bosses.dragon ? { x: BAB.zig.cx, z: BAB.zig.cz } : WORLD === "egypt" && lair && !bosses.scorpion ? { x: lair.cx, z: lair.cz } : WORLD === "sakura" && tomb && !tomb.pharaohDown ? { x: tomb.entrance[0], z: tomb.entrance[1] } : null);
+  if (!t) return ""; const dx = t.x - player.pos.x, dz = t.z - player.pos.z, dist = Math.round(Math.hypot(dx, dz));
+  if (dist < 4) return " · ✨ you're there!";
+  return ` · ✨ ${["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) & 7]}, ${dist} blocks`;
+}
 
 // ---------- Drifting sakura petals ----------
 const PETALS = 420, petalPos = new Float32Array(PETALS * 3), petalVel = [];
@@ -2037,7 +2109,9 @@ const QUEST_FACTS = { // one fun fact at the end of a quest, about what you just
     zombies: ["Making a mummy took 70 days. They pulled the brain out through the nose! 🤢"], horse: ["A thirsty camel can drink about 100 litres of water at once! 🐪"],
     treasure: ["Tutankhamun's tomb was found in 1922, full of gold, even a solid gold coffin! ⚱️"], summit: ["The Great Pyramid was the tallest building in the world for almost 4000 years!"],
     birds: ["Egyptians believed the falcon was the god Horus flying over the land 🦅"] },
-  babylon: { gardens: ["The Hanging Gardens are one of the Seven Wonders of the Ancient World. Nobody knows for sure if they were real! 🌺"],
+  babylon: { water: ["Nobody knows for sure how water got to the top of the Hanging Gardens. One idea: a giant screw that turned and lifted water from the river! 💧", "A shaduf is a bucket on a long pole with a heavy stone on the other end. Farmers by the Euphrates and the Nile used them for thousands of years 🪣"],
+    zodiac: ["The Babylonians made the first zodiac: 12 star pictures the Sun passes through in a year. The Lion and the Scorpion are still in it today! ✨", "Babylonian astronomers wrote down where the planets were on clay tablets, night after night, for hundreds of years 🌙", "The Babylonians counted in 60s. That's why a circle has 360 degrees and an hour has 60 minutes! 🕐"],
+    gardens: ["The Hanging Gardens are one of the Seven Wonders of the Ancient World. Nobody knows for sure if they were real! 🌺"],
     fish: ["Babylon stood on the river Euphrates. 'Mesopotamia' means 'the land between the rivers' 🌊"],
     mine: ["Babylonians loved blue lapis lazuli, a stone carried from far-away mountains in Afghanistan 💎"],
     tower: ["Babylon was built of mud bricks. Some were stamped with King Nebuchadnezzar's name! 🧱"], floor: ["Babylon was built of mud bricks. Some were stamped with King Nebuchadnezzar's name! 🧱"],
@@ -2518,11 +2592,11 @@ function makeHorseMesh(coat) {
   return { g, legs, neck, tail, saddle };
 }
 function makeHorse(coat, p, o = {}) {
-  const h = { pos: new THREE.Vector3(p[0], p[1], p[2]), vel: new THREE.Vector3(), hw: 0.55, h: HORSE_COATS[coat].camel ? 2.1 : 1.6, step: 1.05, coat, tame: !!o.tame, trust: o.trust || 0, name: o.name || null, home: o.home || null,
+  const h = { pos: new THREE.Vector3(p[0], p[1], p[2]), vel: new THREE.Vector3(), hw: 0.55, h: HORSE_COATS[coat].camel ? 2.1 : 1.6, step: 1.05, coat, tame: !!o.tame, trust: o.trust || 0, name: o.name || null, home: o.home || null, tied: o.tied || null,
     yaw: o.yaw != null ? o.yaw : Math.random() * 6.28, wanderT: Math.random() * 3, walk: 0, graze: false, phase: Math.random() * 6, buckT: 0, mesh: makeHorseMesh(coat) };
   h.mesh.saddle.visible = h.tame; horses.push(h); return h;
 }
-function removeHorse(h) { scene.remove(h.mesh.g); h.mesh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); horses.splice(horses.indexOf(h), 1); if (riding === h) riding = null; }
+function removeHorse(h) { if (h.rope) scene.remove(h.rope); scene.remove(h.mesh.g); h.mesh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); horses.splice(horses.indexOf(h), 1); if (riding === h) riding = null; }
 function spawnHorse(coat) { // on grass in the meadows (not in the mountain)
   for (let t = 0; t < 80; t++) {
     const x = 4 + Math.floor(Math.random() * ((WORLD !== "sakura" ? W : OLD.W) - 8)), z = 4 + Math.floor(Math.random() * (D - 8)), y = surfaceY(x, z), g0 = get(x, y - 1, z);
@@ -2542,12 +2616,24 @@ function neigh() { tone("sawtooth", 900, 520, 0.22, 0.07); setTimeout(() => tone
 function mountHorse(h) {
   if (riding || player.dead) return;
   riding = h; player.fallTop = null; h.vel.set(0, 0, 0); h.walk = 0; sprinting = false; neigh();
+  if (h.tied) { h.tied = null; saveDirty = true; tone("triangle", 500, 350, 0.1, 0.1); }
   const [E, N] = rideWord(h);
   if (h.tame) toast(`${E} Riding ${h.name}! Double-tap W (or press the left stick) to gallop · Space jumps · Shift gets off.`);
   else { h.buckT = 1.2 + Math.random() * 1.8; toast(h.trust ? `${E} Hold on! It's starting to trust you…` : `${E} A wild ${N}! Hold on: it may throw you off. Keep trying to tame it!`); }
 }
+function hitchPost(h) { // a fence post next to the horse: you can tie it up there
+  let best = null, bd = 9; const fx = Math.floor(h.pos.x), fz = Math.floor(h.pos.z), fy = Math.floor(h.pos.y + 0.05);
+  for (let x = fx - 2; x <= fx + 2; x++) for (let z = fz - 2; z <= fz + 2; z++) for (let y = fy - 1; y <= fy + 1; y++)
+    if (get(x, y, z) === FENCE) { const d = Math.hypot(x + 0.5 - h.pos.x, z + 0.5 - h.pos.z); if (d < bd && d < 2.8) { bd = d; best = [x, y, z]; } }
+  return best; }
+function updateRope(h) { // a rope from the horse's neck to its post
+  if (!h.tied) { if (h.rope) h.rope.visible = false; return; }
+  if (!h.rope) { h.rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xc8a060 })); scene.add(h.rope); }
+  const [x, y, z] = h.tied, cam = HORSE_COATS[h.coat].camel, a = h.mesh.g.rotation.y, pa = h.rope.geometry.attributes.position;
+  pa.setXYZ(0, h.pos.x + Math.sin(a) * 0.7, h.pos.y + (cam ? 1.7 : 1.25), h.pos.z + Math.cos(a) * 0.7); pa.setXYZ(1, x + 0.5, y + 1.1, z + 0.5); pa.needsUpdate = true; h.rope.visible = true; }
 function dismount(thrown) {
   const h = riding; if (!h) return; riding = null; player.fallTop = null; h.vel.set(0, 0, 0); if (h.tame) h.home = [h.pos.x, h.pos.z];
+  if (h.tame && !thrown) { const post = hitchPost(h); if (post) { h.tied = post; saveDirty = true; tone("triangle", 350, 500, 0.12, 0.1); toast(`🪢 You tie ${h.name || "your " + rideWord(h)[1]} to the post. It will wait right here until you ride it again.`); } }
   const rx = Math.cos(yaw), rz = -Math.sin(yaw);
   for (const [ox, oz] of [[rx, rz], [-rx, -rz], [0, 0]]) { const x = h.pos.x + ox * 1.15, z = h.pos.z + oz * 1.15;
     if (!ox || !boxHits(x, h.pos.y, z, player.hw, 1.8)) { player.pos.set(x, h.pos.y, z); break; } }
@@ -2611,6 +2697,8 @@ function updateHorses(dt) {
     if (n !== q.n) { q.n = n; hudCache = ""; } if (n >= q.goal) completeQuest(); }
   for (const h of horses) {
     if (h !== riding) {
+      if (h.tied && get(...h.tied) !== FENCE) { h.tied = null; saveDirty = true; } // the post is gone: free again
+      if (h.tied) { h.walk = 0; h.wanderT = 3; if (Math.random() < dt * 0.3) h.graze = !h.graze; }
       h.wanderT -= dt;
       if (h.wanderT <= 0) { h.wanderT = 2 + Math.random() * 5; const go = Math.random() < (h.tame ? 0.25 : 0.55); h.walk = go ? 1.3 : 0; h.graze = !go && Math.random() < 0.7; if (go) h.yaw = Math.random() * Math.PI * 2; }
       if (h.tame && h.home && h.walk && Math.hypot(h.pos.x - h.home[0], h.pos.z - h.home[1]) > 4) h.yaw = Math.atan2(h.home[0] - h.pos.x, h.home[1] - h.pos.z); // tame horses stay near where you left them
@@ -2625,6 +2713,7 @@ function updateHorses(dt) {
       if (h.hitWall && h.onGround && h.walk) h.vel.y = 7.5;
       if (h.pos.y < -10) { h.pos.y = surfaceY(Math.floor(h.pos.x), Math.floor(h.pos.z)); h.vel.set(0, 0, 0); }
     }
+    updateRope(h);
     const m = h.mesh, sp = Math.hypot(h.vel.x, h.vel.z);
     m.g.position.copy(h.pos); let dy = h.yaw - m.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.g.rotation.y += dy * Math.min(1, dt * 8);
     h.phase += dt * (2 + sp * 2.2); const sw = Math.min(0.9, sp * 0.13) * Math.sin(h.phase);
@@ -2709,6 +2798,8 @@ addItem("laurel", { gear: true, icon: "🌿", name: "Golden Laurel", need: "rome
 addItem("mask", { gear: true, icon: "🎭", name: "Khufu's Golden Mask", need: "pyramid_treasure", desc: "4 extra hearts. The treasure of the Great Pyramid!" });
 addItem("ankh", { gear: true, icon: "☥", name: "Ankh", need: "pyramid_treasure", desc: "The Egyptian sign of life: your hearts come back twice as fast. From the Step Pyramid" });
 addItem("scarab", { gear: true, icon: "🪲", name: "Golden Scarab", need: "pyramid_treasure", desc: "Gold you mine counts double. From the Bent Pyramid" });
+addItem("spring", { gear: true, icon: "⛲", name: "Gardener's Spring", need: "quest", desc: "A magic spring bubbles next to your bed in every world: stay close to your bed to heal fast. For bringing water back to all of the Hanging Gardens" });
+addItem("astrolabe", { gear: true, icon: "✨", name: "Astrolabe of the Stars", need: "quest", desc: "At night it shows which way to go, to your quest or to this world's boss (next to the clock, top left). For finding Babylon's three star pictures" });
 addItem("tate", { gear: true, icon: "🛡️", name: "Tate (samurai shield)", need: "shop", desc: "A wooden samurai shield: everything hurts you a bit less" });
 addItem("sandals", { gear: true, icon: "🩴", name: "Papyrus sandals", need: "shop", desc: "Light Egyptian sandals woven from papyrus: you walk and run faster" });
 addItem("amulet", { gear: true, icon: "🧿", name: "Lapis amulet", need: "shop", desc: "A blue lapis lazuli charm from Babylon: 2 extra hearts" });
@@ -2911,6 +3002,7 @@ function secondary() {
     if (isDoor(hb)) { toggleDoor(hit.x, hit.y, hit.z); return; }
     if (isGate(hb)) { const open = hb <= GATE_Z; if (!open && cellHasEntity(hit.x, hit.y, hit.z)) return;
       setB(hit.x, hit.y, hit.z, open ? hb + 2 : hb - 2); tone("triangle", open ? 320 : 220, open ? 200 : 130, 0.12, 0.2); noiseBurst(0.05, 0.25, 800); cool = 0.25; return; }
+    if (babq && WORLD === "babylon") { const k = shadufAt(hit.x, hit.y, hit.z); if (k >= 0) { useShaduf(k); cool = 0.35; return; } }
     if (hb === FORGE) { openMenu("forge"); return; }
     if (hb === STALL) { openMenu("shop"); return; }
     if (hb === ROSETTA) { readRosetta(); cool = 0.4; return; }
@@ -3028,7 +3120,7 @@ function keyQuest() { // a quest whose prize you need to beat this world's boss
   return null; }
 function newQuest() {
   clearQuest();
-  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful || WORLD === "valley" ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful || WORLD === "valley" ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "babylon" ? ["gardens", "gardens"] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => !quest || t !== quest.type);
+  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful || WORLD === "valley" ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful || WORLD === "valley" ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "babylon" ? ["gardens", "gardens", ...(babq && babq.wet < 4 ? ["water", "water"] : []), ...(babq && babq.zod.length < 3 ? ["zodiac", "zodiac"] : [])] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => !quest || t !== quest.type);
   const fossilDay = (!quest || quest.type !== "fossil") && Math.random() < 0.34;
   const q = { type: fossilDay ? "fossil" : pick(types), day: dayNum, done: false, n: 0, prize: pickPrize() };
   const kq = keyQuest(); if (kq && !fossilDay && q.type !== kq && questsDone >= (kq === "pyramid" ? 6 : 3) && Math.random() < 0.5) q.type = kq; // gear you need for a boss keeps coming up
@@ -3036,6 +3128,8 @@ function newQuest() {
   if (q.type === kq) q.key = true;
   if (q.type === "stars" && kq === "stars") q.prize = { item: "bow_marduk" }; // the bow you need against Marduk's dragon
   if (q.type === "stars" && LEARN) q.learn = true; // scrolls, tablets or coins that teach you something
+  if (q.type === "water") { const k = babq.wet, [sx, , sz] = SHADUF(k); q.terrace = k; q.goal = 6; q.center = [sx + 0.5, sz + 0.5]; q.r = 4; }
+  if (q.type === "zodiac") q.which = ZOD.find(c => !babq.zod.includes(c.key)).key;
   if (q.type === "gardens") { q.goal = 12; q.center = [100, 33]; q.r = 15; } // the Sun Shield you need against the Scorpion King
   const px = player.pos.x, pz = player.pos.z;
   if (q.type === "treasure") {
@@ -3105,6 +3199,9 @@ function questText(q) {
     case "fossil": { const f = FOSSILS[q.kind]; return { title: "🦴 Fossil hunter", desc: `Find the ${f.icon} ${f.name}! It's buried deep (3 to 6 blocks down) somewhere in the circle on your map (M). When you dig right next to it you'll see bits of bone!` }; }
     case "tomb": return { title: "👑 The mummy's tomb", desc: "Deep in the mountain is a labyrinth. Find the tomb, defeat the Pharaoh mummy and open his treasure! The entrance is in the circle on your map (M)." };
     case "pyramid": return { title: "🔺 Pyramid treasure", desc: "A treasure chest waits in the secret chamber of a pyramid! Your map (M) shows which one. Find the door and follow the dark corridor." };
+    case "water": return { title: "💧 Water the Hanging Gardens", desc: `Terrace ${q.terrace + 1} of 4 has dried out! Find its shaduf (a bucket on a long pole) at the foot of the terrace, on the south side of the gardens next to the waterfall, and right-click it ${q.goal} times to lift water up.`, prog: `Buckets: ${q.n} / ${q.goal}` };
+    case "zodiac": { const c = ZOD.find(c => c.key === q.which), f = Math.floor(q.n / 10);
+      return { title: `✨ Star-gazer: ${c.name}`, desc: `Babylon's astronomers watched the sky from the great ziggurat. Tonight, climb to the top of its grand staircase, look ${c.look} and up, and keep your eyes on ${c.name} until it lights up.`, prog: q.n > 0 ? `Looking… ${"█".repeat(f)}${"░".repeat(10 - f)}` : "Wait for the night, then climb up" }; }
     case "gardens": return { title: "🌺 The Hanging Gardens", desc: `The Hanging Gardens (north part of the city) need more green! Put ${q.goal} blossom, leaf or palm blocks on its terraces (from your inventory, E).`, prog: `Planted: ${q.n} / ${q.goal}` };
     case "paddock": return { title: "🐴 Horse paddock", desc: `Build a fence with a gate and get ${q.goal} horses inside! Tame them, ride them in, hop off and close the gate.`, prog: `${q.n} / ${q.goal} horses inside` };
     case "horse": return q.ride ? { title: "🐴 Long ride", desc: `Ride one of your horses ${q.goal} blocks. Gallop!`, prog: `${Math.floor(q.n)} / ${q.goal}` }
@@ -3287,6 +3384,8 @@ function buildMapBase() { // parchment colours: blue-grey water, green-brown for
 function mapTarget() {
   const q = quest; if (!q || q.done) return null;
   if (q.type === "treasure" || q.type === "cave" || q.type === "tomb" || q.type === "fossil" || q.type === "pyramid" || q.type === "gardens") return { x: q.center[0], z: q.center[1], r: q.r };
+  if (q.type === "water") return { x: q.center[0], z: q.center[1], r: q.r };
+  if (q.type === "zodiac") return { x: BAB.zig.cx - 10, z: BAB.road, r: 4 };
   if (q.type === "stars") { const s = q.stars[q.next], o = q.offs[q.next]; return { x: s[0] + o[0], z: s[2] + o[1], r: 6, n: q.next + 1 }; }
   return null;
 }
@@ -3399,7 +3498,7 @@ function buildHeld() {
       if (!it.wood) { const edge = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.1, 0.018), new THREE.MeshBasicMaterial({ color: 0xffffff })); edge.position.x = 0.022; seg.add(edge); }
       bx += ux * 0.098; by += uy * 0.098; }
     if (style === "katana") { // one smooth piece: a gently curving blade that ends in the kissaki, the point sweeping up to the back
-      const L = n * 0.098, K = 28, bend = 0.04 / 0.098, th = 0.3, half = bw / 2, P = [], N = [], U = [];
+      const L = 0.53, K = 28, bend = 0.04 / 0.098, th = 0.22, half = bw / 2, P = [], N = [], U = [];
       for (let i = 0, x = 0, y = 0.035; i <= K; i++) { const sd = L * i / K, a = sd * bend; P.push([x, y]); N.push([Math.cos(a), Math.sin(a)]); U.push([-Math.sin(a), Math.cos(a)]);
         const am = (sd + L / K / 2) * bend; x -= Math.sin(am) * L / K; y += Math.cos(am) * L / K; }
       const at = (i, k) => [P[i][0] + N[i][0] * k, P[i][1] + N[i][1] * k]; // k > 0: towards the edge, k < 0: towards the back
@@ -3514,7 +3613,7 @@ let hudCache = "";
 function updateHud(night) {
   $("hearts").innerHTML = Array.from({ length: maxHp() / 2 }, (_, i) => { const v = player.hp - i * 2; return `<span style="color:${v >= 1.5 ? "#ff3b4a" : v >= 0.5 ? "#ff9aa2" : "#3a3a3a"}">♥</span>`; }).join("");
   const toNight = tod < NIGHT_START ? (NIGHT_START - tod) * DAY_LEN : (1 - tod + NIGHT_START) * DAY_LEN;
-  $("clock").textContent = night ? `🌙 Night ${dayNum} · sunrise in ${fmt((tod < NIGHT_END ? NIGHT_END - tod : 1 - tod + NIGHT_END) * DAY_LEN)}` : `☀️ Day ${dayNum} · night in ${fmt(toNight)}`;
+  $("clock").textContent = (night ? `🌙 Night ${dayNum} · sunrise in ${fmt((tod < NIGHT_END ? NIGHT_END - tod : 1 - tod + NIGHT_END) * DAY_LEN)}` : `☀️ Day ${dayNum} · night in ${fmt(toNight)}`) + (night && unlocked.has("astrolabe") ? astroHint() : "");
   { const q = quest, bz = zombies.find(z => (z.pharaoh || z.boss) && z.pos.distanceTo(player.pos) < 30) || zombies.filter(z => z.arena).sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos))[0];
     $("boss").classList.toggle("hidden", !bz);
     if (bz) { const name = bz.boss === "dragon" ? "🐉 Mušḫuššu, Marduk's dragon" : bz.boss === "scorpion" ? "🦂 The Scorpion King" : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
@@ -3709,7 +3808,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, swapDay, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
-      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, placed: [...placedSet], egy: egySites, shop, hawara, prizesV3: 1, egyptV2: 1, canals: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, yaw: h.yaw })) }));
+      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, placed: [...placedSet], egy: egySites, shop, hawara, babq, prizesV3: 1, egyptV2: 1, canals: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && ITEMS[k].gear), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) {}
 }
 function applyProfile(newWorld) { // what travels between worlds: what you wear, your fossils, boss wins and records. Weapons, tools and materials stay in each world.
@@ -3742,6 +3841,7 @@ function load() {
     if (!o.fossilsAdded && !grown) { addFossils(); saveDirty = true; }
     if (!o.fossilsV2) { thinFossils(); saveDirty = true; }
     if (WORLD === "babylon") zig = o.zig || zigInfo();
+    babq = o.babq || null; if (WORLD === "babylon" && !babq) { babq = { wet: 0, zod: [] }; dryGardens(rawPut); saveDirty = true; setTimeout(() => toast("🌵 A dry wind blew through Babylon: the Hanging Gardens have dried out! Watch for the gardeners' quests, and look up at the night sky from the great ziggurat…", true), 9000); } // Babylons made before these quests
     factN = o.facts || 0;
     if (WORLD === "egypt") for (const p of portals) if (p.to === "rome") p.to = "babylon"; // Babylon now lies between Egypt and Rome
     if (WORLD === "rome") for (const p of portals) if (p.to === "egypt") { p.to = "babylon"; p.need = 0; }
@@ -3903,7 +4003,7 @@ function step(dt) {
     if (spawnT <= 0 && zombies.filter(z => !z.mummy && !z.arena).length < max) { spawnT = 3.5; spawnZombie(); } }
   updateZombies(dt, night);
   updateHorses(dt);
-  updatePortals(dt); updateArena(dt); updateRace(); updateCharge(dt); updateWaves(dt); updateHazards(dt); updateLair(dt); updateBaths(dt); updateZig(dt); bossTipT -= dt;
+  updatePortals(dt); updateArena(dt); updateRace(); updateCharge(dt); updateWaves(dt); updateHazards(dt); updateLair(dt); updateBaths(dt); updateZig(dt); updateBabylonQuests(dt, night); bossTipT -= dt;
   // fish: keep the lakes lively
   fishT -= dt; if (fishT <= 0) { fishT = 4; if (fishes.length < 16) spawnFish(); }
   updateFish(dt);
