@@ -72,10 +72,11 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - A bigger world than the sakura one: desert dunes with flat-topped acacia trees and striped rock mesas, two oases and a ruined temple. Along the Nile: papyrus reeds, green fields with irrigation canals running out from the river on both banks (about every 9 blocks), a mud-brick village with a well, and sailing boats.
 - Five **pyramids**, each different and each with **its own treasure, found only once**:
   - the **Great Pyramid of Khufu** (white limestone casing): a corridor and a tall gallery lead to the pink-granite King's Chamber, with **Khufu's Golden Mask** (4 extra hearts);
-  - **Khafre's pyramid** (white casing only at the top): a **maze underneath**, entered by a passage sloping down on its north side, with the **Spear of Horus**;
+  - **Khafre's pyramid** (white casing only at the top): a **maze underneath**, entered by a passage sloping down on its north side, with the **☀️ Staff of Ra**: it shoots blazing sun-balls (no arrows needed), mummies burn, and holding it lights up dark places;
   - the **Red Pyramid**: a bigger **maze underneath**, with the **Golden Bow of Ra** and 16 fire arrows;
   - the **Step Pyramid of Djoser**, the oldest of all: the **Ankh** (hearts come back twice as fast);
   - the **Bent Pyramid**, which changes its angle half way up: the **Golden Scarab** (gold you mine counts double).
+- **🏛️ The Labyrinth of Hawara:** a big maze with 100 rooms deep under the desert, marked 🏛️ on your map (M). Go down the stairs behind the stone gateway. Mummies guard it, and the walls are magic, so you can't dig your way in or through. In the very middle waits the best treasure: **🐱 Bastet's cat**. She follows you in **every world**, pounces on enemies (not bosses), and purrs when you right-click her (sometimes she heals you). She is also an item in your inventory (E): put her in your hotbar and click with her to send her home or call her back. Nefertari's market sells an expensive **🗺️ Map of the Labyrinth** (5 🪙 + 2 💎): inside the maze it shows the walls, the mummies and you in the top corner of the screen, so you can still fight. (Herodotus wrote that the real labyrinth had 3,000 rooms!)
 - **Obelisks**, each a bit different: pink granite, hieroglyphs, gold, and one that broke, with its top lying in the sand.
 - The **Rosetta Stone** near the river mouth in the north: right-click it to read it and learn how hieroglyphs were cracked.
 - In the south, **Aswan's granite quarry** with the **Unfinished Obelisk** still lying in it, and **Abu Simbel**: four giant seated statues of Ramesses II cut into a cliff (one lost its head in an earthquake), with a hall, a sanctuary and a treasure inside.
@@ -117,7 +118,7 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
 | | Starter | At the forge |
 |---|---|---|
 | 🌸 Sakura | Bokken, yumi | Tetsu, Kin, Kongō, Suishō katanas, Raijin Yumi, shuriken |
-| 🏜️ Egypt | Copper khopesh, sling | Iron, gold and lapis khopesh, Spear of Horus (long reach), Golden Bow of Ra |
+| 🏜️ Egypt | Copper khopesh, sling | Iron, gold and lapis khopesh, Spear of Horus (long reach), Golden Bow of Ra, Staff of Ra (from Khafre's maze) |
 | 🦁 Babylon | Wooden mace, Babylonian bow | Iron sickle-sword (sapara), golden mace, lapis sickle-sword, composite bow |
 | 🏛️ Rome | Rudis (wooden gladius), Roman bow | Iron gladius, gold spatha (long reach), imperial gladius, crossbow, pilum javelins (1 iron = 4, pick them up again) |
 
