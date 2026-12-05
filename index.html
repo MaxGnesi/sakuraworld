@@ -99,7 +99,7 @@
     <b>W A S D</b><span>walk · double-tap <b>W</b> run · <b>Space</b> jump / swim up</span>
     <b>Shift</b><span>crouch (you can't fall off edges)</span>
     <b>Mouse / arrow keys</b><span>look around (arrows work while you walk)</span>
-    <b>Left click</b><span>katana: hit · yumi: shoot · shuriken: throw · <b>hold</b> to break blocks (pickaxes are faster)</span>
+    <b>Left click</b><span>sword: hit (<b>hold</b> and let go: charged slash) · bow: shoot · shuriken: throw · pickaxe or block in hand: <b>hold</b> to break blocks</span>
     <b>Right click</b><span>place block · use doors, chests, beds and the forge</span>
     <b>Right click a horse</b><span>climb on and tame it (wild horses throw you off at first: keep trying!) · <b>Shift</b> get off</span>
     <b>1 – 9 / wheel</b><span>choose tool or block</span>
@@ -111,6 +111,7 @@
     <b>🎮 Controller</b><span>left stick walk (press it: run) · right stick look (press it: crouch / get off a horse) · <b>B</b> jump · <b>ZR</b> hit / hold to break · <b>ZL</b> or <b>A</b> place / use · <b>L R</b> choose · <b>X</b> inventory · <b>Y</b> map · ↓ eat fish · <b>−</b> controls · <b>+</b> pause / play. In menus: stick moves the pointer, <b>A</b> clicks, <b>B</b> goes back.</span>
   </div>
   <button class="btn" id="play">Click to play (🎮 or press +)</button>
+  <button class="btn peaceBtn" style="font-size:16px;padding:8px 16px;margin-top:8px"></button>
   <div id="note"></div>
 </div>
 <div id="pause" class="screen hidden">
@@ -133,6 +134,7 @@
   </div>
   <button class="btn hidden" id="bonusQ">🎯 One more quest today</button>
   <button class="btn hidden" id="swapQ">🎲 Swap today's quest</button>
+  <button class="btn peaceBtn" style="font-size:16px;padding:8px 16px"></button>
   <button class="btn" id="resume">Resume</button>
   <button class="btn alt" id="showHelp">Controls (H)</button>
   <button class="btn alt" id="exportWorld">💾 Save world to a file</button>
@@ -2104,7 +2106,7 @@ function keyQuest() { // a quest whose prize you need to beat this world's boss
   return null; }
 function newQuest() {
   clearQuest();
-  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", "zombies", "cave", "summit", "birds", "survive", "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => !quest || t !== quest.type);
+  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => !quest || t !== quest.type);
   const fossilDay = (!quest || quest.type !== "fossil") && Math.random() < 0.34;
   const q = { type: fossilDay ? "fossil" : pick(types), day: dayNum, done: false, n: 0, prize: pickPrize() };
   const kq = keyQuest(); if (kq && !fossilDay && q.type !== kq && questsDone >= (kq === "pyramid" ? 6 : 3) && Math.random() < 0.5) q.type = kq; // gear you need for a boss keeps coming up
@@ -2671,6 +2673,13 @@ $("importFile").onchange = async e => {
   else { localStorage.setItem(WORLDS.sakura.key, txt); localStorage.setItem("sakuraworld_current", "sakura"); }
   location.reload();
 };
+let peaceful = localStorage.getItem("sakuraworld_peaceful") === "1"; // night enemies off: for players who want to build and explore in peace
+function peaceLabel() { for (const b of document.querySelectorAll(".peaceBtn")) b.textContent = peaceful ? `🌙 Night ${FOE.many}: OFF (peaceful)` : `${FOE.icon} Night ${FOE.many}: ON`; }
+for (const b of document.querySelectorAll(".peaceBtn")) b.onclick = () => { peaceful = !peaceful; localStorage.setItem("sakuraworld_peaceful", peaceful ? "1" : "0"); peaceLabel();
+  if (peaceful) { for (const z of [...zombies]) if (!z.mummy && !z.arena && !z.boss) removeZombie(z); // the night ones vanish
+    if (quest && !quest.done && (quest.type === "zombies" || quest.type === "survive")) { newQuest(); hudCache = ""; } }
+  saveDirty = true; };
+peaceLabel();
 $("play").onclick = resume; $("resume").onclick = resume;
 $("swapQ").onclick = () => { if (!quest || quest.done || swapDay === dayNum || quest.type === keyQuest()) return; const b = quest.bonus; newQuest(); quest.bonus = b; swapDay = dayNum; hudCache = ""; saveDirty = true; resume();
   setTimeout(() => toast(`🎲 New quest: ${questText(quest).title}. (One swap a day.)`, true), 400); };
@@ -2865,7 +2874,7 @@ function step(dt) {
   player.hurtT -= dt; player.regenT += dt;
   if (!player.dead && player.hurtT <= 0 && player.hp < maxHp() && player.regenT > 3) { player.hp = Math.min(maxHp(), player.hp + 1); player.regenT = 0; }
   // zombies
-  if (night && !player.dead) { spawnT -= dt; const max = Math.min(16, 3 + dayNum * 2);
+  if (night && !player.dead && !peaceful) { spawnT -= dt; const max = Math.min(16, 3 + dayNum * 2);
     if (spawnT <= 0 && zombies.filter(z => !z.mummy && !z.arena).length < max) { spawnT = 3.5; spawnZombie(); } }
   updateZombies(dt, night);
   updateHorses(dt);
