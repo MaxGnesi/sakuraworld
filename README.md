@@ -20,7 +20,8 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 | Look around | Mouse or arrow keys | Right stick |
 | Jump / swim up | `Space` | B |
 | Crouch (you can't fall off edges) | `Shift` | Press the right stick in |
-| Hit, shoot, throw, hold to break | Left click | ZR |
+| Hit, shoot, throw, hold to break (pickaxe or block in hand) | Left click | ZR |
+| Charged slash (katana): hold, then let go | Hold left click | Hold ZR |
 | Place a block, use doors, chests, bed, forge | Right click | ZL or A |
 | Climb on a horse / get off | Right click it / `Shift` | ZL or A / press the right stick in |
 | Choose an item | `1`–`9` or the mouse wheel | L / R |
@@ -33,43 +34,47 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 
 - **Daily quest:** every morning there's a new quest, shown at the top of the screen. It might be a treasure hunt, a tower to build, fish to catch or a fossil to dig up. Win it and you get a prize. If you don't finish, nothing bad happens.
 - **Treasure map:** on hunt days, press `M` (or Y) to see a pirate map with a red circle. The treasure is somewhere inside the circle.
-- **Night:** a day lasts 20 minutes and a night 10. Zombies come out at night. Sleep in a bed to skip the night; the bed also becomes your home spawn point.
+- **Night:** a day lasts 20 minutes and a night 10. Zombies come out at night. Sleep in a bed to skip the night, or to skip straight to the next morning (and the next quest) as soon as today's quest is done. Done quickly? Pause the game and pick **One more quest today** for a bonus quest (one per day). The bed also becomes your home spawn point.
 - **Forge:** put a forge down and right-click it. It turns coal, iron, gold, diamonds, crystals and feathers into katanas, shuriken, samurai armour, pickaxes and more.
 - **Falling:** falls of up to 3 blocks are safe. Each block more costs half a heart, so build stairs! Water, the Tengu Wings and the Spring boots keep you safe.
 - **Precious blocks:** iron, gold, diamond, crystal and rainbow blocks are counted (the number shows on the hotbar). The forge makes them one at a time, rainbow blocks come 16 at a time from quests, and breaking one you placed gives it back. All other blocks are unlimited.
 - **Mining:** hold the button to break blocks. Pickaxes are faster. The mountain's granite needs an iron pickaxe, and it grows back overnight.
 - **Weapons:**
   - Bokken (wooden) → Tetsu (iron) → Kin (gold) → Kongō (diamond) → Suishō (crystal) katana.
-  - The legendary **Sakura-maru** only comes from quests.
+  - The legendary **Sakura-maru** only comes from quests, after 12 quests or once you've forged a diamond or crystal katana. Rainbow blocks come after 3 quests, Spring boots after 6.
+  - Katanas fight, they don't dig: use the pickaxe (or a block in your hand) to break things.
+  - **Charged slash:** hold the attack button with a katana until the blade glows white, then let go. You dash forward and cut every enemy in front of you, even through a gladiator's shield.
   - **Yumi** bows shoot arrows.
-  - **Shuriken:** 1 iron makes 8, and you can pick them up again where they land.
+  - **Shuriken:** 1 iron makes 8, and you can pick them up again where they land (or where the enemy they hit was standing).
 - **Wear and repair:** katanas and pickaxes wear out with use; watch the little bar on the hotbar. A worn-out one goes **blunt** (💥) and gets weak, but it never disappears. Repair it at the forge with 1 of its metal and 1 coal. The Bokken, the Sakura-maru and the yumi never wear out.
+- **Fishing:** hit a fish in a lake with your katana. Now and then a sparkling **golden koi** swims by: catch it for 2 diamonds and full hearts.
+- **Decorations:** lanterns, shoji paper screens, tatami mats, red lacquer wood for torii gates and Roman mosaic are in the inventory. **Hold a lantern** (or a crystal block) to light up dark caves and pyramids.
 - **Fossils:** six animals are hidden deep in the stone. Some only turn up on fossil map days, and bone dust means you're very close. Collect all six for a museum prize.
 - **Horses:** wild horses roam the meadows. Right-click one to climb on. At first it throws you off, but it trusts you a little more each time until it's tamed and gets a saddle and a name. Ride with `W A S D`, double-tap `W` to gallop, `Space` to jump (horses jump a whole block). Look out for the three special horses: **Sakura** (pink mane and a flower crown), **Fuji** (lavender with a ribbon) and **Niji**, a rainbow unicorn that's the fastest and jumps highest. Some daily quests ask you to tame a horse, go for a long ride, or get a number of horses into a paddock.
 - **Paddock:** build one with **fences** and a **fence gate** from the inventory. Fences join up by themselves and are too tall to jump over, so horses (and zombies) can't get out unless you open the gate. Right-click the gate (ZL or A on a controller) to open or close it. Ride your horses in, hop off and close the gate.
-- **The mountain:** caves, birds, snow on top, and somewhere inside a **labyrinth with a mummy's tomb**. Defeat the Pharaoh to win his crown, which gives 5 extra hearts.
+- **The mountain:** caves, birds, snow on top, and somewhere inside a **labyrinth with a mummy's tomb**. Defeat the Pharaoh to win his crown, which gives 5 extra hearts. Watch out: he raises his arms and sends a golden shockwave along the floor (jump over it!), and when he's half beaten he calls his guards.
 
 ## Worlds
 
-**🌸 Sakura World** is where you start. Near the start stands a **magic portal** with rune pillars. Its pad stays grey and asleep until you've completed **35 quests** in the sakura world. Then it wakes up, glowing and sparkling. Step on it to travel to:
+**🌸 Sakura World** is where you start. Near the start stands a **magic portal** with rune pillars. Its pad stays grey and asleep until you've completed **20 quests** in the sakura world. Then it wakes up, glowing and sparkling. Step on it to travel to:
 
 **🏜️ Ancient Egypt**
 - A bigger world than the sakura one: desert dunes, the Nile with palm trees, two oases and a ruined temple.
 - Five **pyramids**, each with a corridor to a secret treasure chamber.
-- The **Great Sphinx**, looking west towards the pyramids. There's a tunnel between its paws…
+- The **Great Sphinx**, looking west towards the pyramids. There's a tunnel between its paws… and the secret room hides the golden **Khopesh of Anubis**, a sword that hits every enemy in front of you.
 - **Camels** to tame and ride.
 - **Mummies** walk at night.
 - New quests such as "Pyramid treasure", and the top of the great pyramid is the summit to climb.
 
-The portal home is next to where you arrive. The other portal opens after **40 quests in Egypt** and leads to:
+The portal home is next to where you arrive. The other portal opens after **25 quests in Egypt** and leads to:
 
 **🏛️ Ancient Rome**
 - Green hills, the river Tiber with a stone bridge, cypresses and umbrella pines, villas with red roofs, a brick aqueduct, the temple of Jupiter and the Pantheon.
-- **The Colosseum:** on arena days, walk into the arena and fight **gladiators** or **lions** while the crowd cheers.
-- **The Circus Maximus:** on race days, ride a horse two laps round the long middle wall.
+- **The Colosseum:** on arena days, walk into the arena and fight **gladiators** or **lions** while the crowd cheers. A bar shows how much strength they have left. Gladiators sometimes block with their shields (a charged slash breaks through), and lions crouch before they pounce: get out of the way! Your first win earns a Roman **Scutum** shield, so everything hurts you less.
+- **The Circus Maximus:** on race days, ride a horse two laps round the long middle wall, through the four golden arches (they turn green as you pass). Each lap is timed, and your best lap is your record.
 - **Ghost legionaries** march at night.
 - Portals take you back to Egypt or straight home.
-- **The end:** win **40 quests in Rome** to become the **Champion of Rome**. You get the 🌿 Golden Laurel (5 more hearts) and a fireworks finale. After that the worlds are still yours to play.
+- **The end:** win **25 quests in Rome** to become the **Champion of Rome**. You get the 🌿 Golden Laurel (5 more hearts) and a fireworks finale. After that the worlds are still yours to play.
 
 **Going back:** when you return to a world you've played before, you can carry on or start its quests again. Your buildings stay, and an opened portal stays open.
 
