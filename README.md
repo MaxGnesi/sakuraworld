@@ -113,7 +113,7 @@ The portal home is next to where you arrive. The other portal opens after **25 q
 - The greatest city of the ancient world, about 2600 years ago, in today's Iraq, on the river Euphrates.
 - Walk in through the blue **Ishtar Gate**, covered in lions and dragons, and follow the **Processional Way** between walls of glazed lions.
 - **Etemenanki**, the great ziggurat, with a grand staircase up the front. Some think it was the "Tower of Babel".
-- The **Hanging Gardens**: terraces with flowers, palms and waterfalls. On garden days you plant them even greener.
+- The **Hanging Gardens**: terraces with flowers, palms and waterfalls. Their bricks, grass and earth are magic: you can plant on them, but you can't dig the terraces away. Watered terraces bloom with **🌹 red roses, white lilies, purple irises and jasmine bushes**. All four flowers are in your inventory (E), so you can plant them anywhere. On garden days you plant the gardens even greener (flowers count too).
 - Marduk's temple with Hammurabi's black stone of laws, the basalt **Lion of Babylon**, and mud-brick houses around open courtyards, along straight streets.
 - **Ghost warriors** roam at night.
 - **Clay tablets:** on trail days, find 5 clay tablets in order. Each one tells you a secret of Babylon.
