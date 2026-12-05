@@ -111,7 +111,7 @@
     <b>F</b><span>eat a fish (heals you)</span>
     <b>H</b><span>pause and show these controls</span>
     <b>N</b><span>sound on / off · <b>Esc</b> pause</span>
-    <b>🎮 Controller</b><span>left stick walk (press it: run) · right stick look (press it: crouch / get off a horse) · <b class="jumpName">B</b> jump · <b>ZR</b> hit / hold to break · <b>ZL</b> or <b>A</b> place / use · <b>L R</b> choose · <b>X</b> inventory · <b>Y</b> map · ↓ eat fish · <b>−</b> controls · <b>+</b> pause / play. In menus: stick moves the pointer, <b>A</b> clicks, <b>B</b> goes back.</span>
+    <b>🎮 Controller</b><span>left stick walk (press it: run) · right stick look (press it: crouch / get off a horse) · <b class="jumpName">A</b> jump · <b>B</b> crouch (hold) / get off a horse · <b>ZR</b> hit / hold to break · <b>ZL</b> place / use · <b>L R</b> choose · <b>X</b> inventory · <b>Y</b> map · ↓ eat fish · <b>−</b> controls · <b>+</b> pause / play. In menus: stick moves the pointer, <b>A</b> clicks, <b>B</b> goes back.</span>
   </div>
   <div id="note"></div>
 </div>
@@ -2177,7 +2177,7 @@ const PRECIOUS = { [IRON_BLOCK]: "blkIron", [GOLD_BLOCK]: "blkGold", [DIAMOND_BL
 for (const b in PRECIOUS) { ITEMS["b" + b].ammo = PRECIOUS[b]; mats[PRECIOUS[b]] = 0; }
 addItem("armor_iron", { gear: true, icon: "🛡️", name: "Tetsu Yoroi (samurai armour)", need: "forge", desc: `Yoroi means armour. ${FOE.Many} hurt you less` });
 addItem("armor_diamond", { gear: true, icon: "💠", name: "Kongō Yoroi (diamond samurai armour)", need: "forge", desc: `${FOE.Many} hurt you half as much` });
-addItem("glider", { gear: true, icon: "🪶", name: "Tengu Wings (glider)", need: "forge", desc: "Tengu are flying mountain spirits. Hold Space (or B) while falling to glide" });
+addItem("glider", { gear: true, icon: "🪶", name: "Tengu Wings (glider)", need: "forge", desc: "Tengu are flying mountain spirits. Hold Space (or A) while falling to glide" });
 addItem("laurel", { gear: true, icon: "🌿", name: "Golden Laurel", need: "rome", desc: "5 extra hearts. The crown of the Champion of Rome!" });
 addItem("crown", { gear: true, icon: "👑", name: "Pharaoh's crown", need: "tomb", desc: "5 extra hearts. Only in the mummy's tomb!" });
 addItem("scutum", { gear: true, icon: "🛡", name: "Scutum (Roman shield)", need: "arena", desc: "A legionary's big shield. Everything hurts you less" });
@@ -3132,26 +3132,27 @@ function leaveGame() { padPlay = false; playing = false; sprinting = false; lmb 
 function pauseGame() { if (padPlay) { leaveGame(); showPause(); } else document.exitPointerLock && document.exitPointerLock(); }
 const deadZone = v => { const a = Math.abs(v); return a < 0.18 ? 0 : Math.sign(v) * (a - 0.18) / 0.82; };
 function visibleScreen() { return ["dead", "inv", "forge", "help", "pause", "title", "back", "finale"].find(id => !$(id).classList.contains("hidden")); }
-let jumpBtn = +(localStorage.getItem("sakuraworld_jumpbtn") || 0), pickJump = false, padRawPrev = null; // which controller button jumps (controllers number their buttons differently)
+let jumpBtn = +(localStorage.getItem("sakuraworld_jumpbtn2") || 1), pickJump = false, padRawPrev = null, padCrouch = false; // which controller button jumps (controllers number their buttons differently)
 jumpLabel();
 function pollPad(dt) {
   const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
   if (!gp) { pad.jump = false; pad.mx = pad.mz = 0; $("padCursor").style.display = "none"; return; }
-  const raw = gp.buttons.map(b => !!(b && b.pressed)), now = raw.slice(); if (jumpBtn) { now[0] = raw[jumpBtn]; now[jumpBtn] = raw[0]; } // the chosen jump button swaps places with B
+  const raw = gp.buttons.map(b => !!(b && b.pressed)), now = raw.slice(); if (jumpBtn !== 1) { now[1] = raw[jumpBtn]; now[jumpBtn] = raw[1]; } // the chosen jump button swaps places with A
   const wasPrev = padPrev, down = i => now[i] && !wasPrev[i], up = i => !now[i] && wasPrev[i];
   const ax = [0, 1, 2, 3].map(i => deadZone(gp.axes[i] || 0));
   if (now.some(Boolean) || ax.some(v => v)) lastInput = "pad";
   padPrev = now;
-  if (pickJump) { if (!padRawPrev) { padRawPrev = raw; return; } const pr = padRawPrev; padRawPrev = raw; const i = raw.findIndex((v, k) => v && !pr[k]); if (i >= 0) { jumpBtn = i; pickJump = false; localStorage.setItem("sakuraworld_jumpbtn", i); jumpLabel(); SFX.ding(); toast(`🎮 Got it! That button jumps now.`); } return; }
+  if (pickJump) { if (!padRawPrev) { padRawPrev = raw; return; } const pr = padRawPrev; padRawPrev = raw; const i = raw.findIndex((v, k) => v && !pr[k]); if (i >= 0) { jumpBtn = i; pickJump = false; localStorage.setItem("sakuraworld_jumpbtn2", i); jumpLabel(); SFX.ding(); toast(`🎮 Got it! That button jumps now.`); } return; }
   if (playing) {
     $("padCursor").style.display = "none";
-    pad.mx = ax[0]; pad.mz = -ax[1]; pad.jump = now[0];
+    pad.mx = ax[0]; pad.mz = -ax[1]; pad.jump = now[1]; pad.sneak = (now[0] && !riding) || padCrouch; // A: jump · B (held): crouch
     yaw -= ax[2] * Math.abs(ax[2]) * 3.2 * dt; pitch = Math.max(-1.55, Math.min(1.55, pitch - ax[3] * Math.abs(ax[3]) * 2.3 * dt));
     if (down(10)) sprinting = true;              // press the left stick: run
-    if (down(11)) { if (riding) dismount(); else pad.sneak = !pad.sneak; } // press the right stick: crouch on / off (or get off the horse)
+    if (down(11)) { if (riding) dismount(); else padCrouch = !padCrouch; } // press the right stick: crouch on / off (or get off the horse)
+    if (down(0) && riding) dismount();           // B: get off the horse
     if (down(7)) { lmb = true; primary(); }      // ZR: hit / shoot / hold to break
     if (up(7)) { lmb = false; mining = null; }
-    if (down(6) || down(1)) secondary();         // ZL or A: place / use
+    if (down(6)) secondary();                    // ZL: place / use
     if (down(4) || down(14)) selectSlot(sel - 1); // L / R and the d-pad: choose
     if (down(5) || down(15)) selectSlot(sel + 1);
     if (down(3)) openMenu("inv");                // X: inventory

@@ -18,19 +18,19 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 |---|---|---|
 | Walk / run | `W A S D`, double-tap `W` to run | Left stick, press it in to run |
 | Look around | Mouse or arrow keys | Right stick |
-| Jump / swim up | `Space` | B |
-| Crouch (you can't fall off edges) | `Shift` | Press the right stick in |
+| Jump / swim up | `Space` | A |
+| Crouch (you can't fall off edges) | `Shift` | Hold B (or press the right stick in) |
 | Hit, shoot, throw, hold to break (pickaxe or block in hand) | Left click | ZR |
 | Charged slash (katana): hold, then let go | Hold left click | Hold ZR |
-| Place a block, use doors, chests, bed, forge | Right click | ZL or A |
-| Climb on a horse / get off | Right click it / `Shift` | ZL or A / press the right stick in |
+| Place a block, use doors, chests, bed, forge | Right click | ZL |
+| Climb on a horse / get off | Right click it / `Shift` | ZL / B |
 | Choose an item | `1`–`9` or the mouse wheel | L / R |
 | Inventory | `E` | X |
 | Treasure map | `M` | Y |
 | Eat a fish (heals you) | `F` | D-pad down |
 | Pause and controls | `H` or `Esc` | + (controls: −) |
 
-**Jump on the wrong controller button?** Some controllers number their buttons differently. Pause the game, choose **🎮 Choose jump button** and press the button you want: it swaps places with the old jump button.
+**Jump on the wrong controller button?** Some controllers number their buttons differently. Pause the game, choose **🎮 Choose jump button** and press the button you want: it swaps places with A, the normal jump button.
 
 ## What to do
 
@@ -53,7 +53,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - **Decorations:** lanterns, shoji paper screens, tatami mats, red lacquer wood for torii gates and Roman mosaic are in the inventory. **Hold a lantern** (or a crystal block) to light up dark caves and pyramids.
 - **Fossils:** six animals are hidden deep in the stone. Some only turn up on fossil map days, and bone dust means you're very close. Collect all six for a museum prize.
 - **Horses:** wild horses roam the meadows. Right-click one to climb on. At first it throws you off, but it trusts you a little more each time until it's tamed and gets a saddle and a name. Ride with `W A S D`, double-tap `W` to gallop, `Space` to jump (horses jump a whole block). Look out for the three special horses: **Sakura** (pink mane and a flower crown), **Fuji** (lavender with a ribbon) and **Niji**, a rainbow unicorn that's the fastest and jumps highest. Some daily quests ask you to tame a horse, go for a long ride, or get a number of horses into a paddock.
-- **Paddock:** build one with **fences** and a **fence gate** from the inventory. Fences join up by themselves and are too tall to jump over, so horses (and zombies) can't get out unless you open the gate. Right-click the gate (ZL or A on a controller) to open or close it. Ride your horses in, hop off and close the gate.
+- **Paddock:** build one with **fences** and a **fence gate** from the inventory. Fences join up by themselves and are too tall to jump over, so horses (and zombies) can't get out unless you open the gate. Right-click the gate (ZL on a controller) to open or close it. Ride your horses in, hop off and close the gate.
 - **The mountain:** caves, birds, snow on top, and somewhere inside a **labyrinth with a mummy's tomb**. Defeat the Pharaoh to win his crown, which gives 5 extra hearts. Watch out: he raises his arms and sends a golden shockwave along the floor (jump over it!), and when he's half beaten he calls his guards.
 
 ## Worlds
