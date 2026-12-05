@@ -999,6 +999,7 @@ let saveDirty = false, playing = false;
 const MAT = { coal: { icon: "⚫", name: "Coal" }, iron: { icon: "🔩", name: "Iron" }, gold: { icon: "🪙", name: "Gold" }, diamond: { icon: "💎", name: "Diamond" }, fish: { icon: "🐟", name: "Fish" },
   feather: { icon: "🪶", name: "Feather" }, crystal: { icon: "🔮", name: "Crystal" } };
 const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0 }; // shuriken: how many throwing stars you carry
+let blocksV1 = false; // precious blocks are counted (older saves get a starter stock once)
 const unlocked = new Set();
 // wear: how many times each katana / pickaxe has been used. When it reaches the item's "dur" it goes blunt (never disappears).
 const used = {};
@@ -1565,6 +1566,9 @@ addItem("b" + GOLD_BLOCK, { block: GOLD_BLOCK, name: "Gold block", need: "forge"
 addItem("b" + DIAMOND_BLOCK, { block: DIAMOND_BLOCK, name: "Diamond block", need: "forge", desc: "Very shiny building block" });
 addItem("b" + CRYSTAL, { block: CRYSTAL, name: "Crystal block", need: "forge", desc: "It glows in the dark" });
 addItem("b" + RAINBOW, { block: RAINBOW, name: "Rainbow block", need: "quest", desc: "Only from quests!" });
+// precious blocks are counted: the forge makes them one at a time, placing one uses it, breaking it gives it back
+const PRECIOUS = { [IRON_BLOCK]: "blkIron", [GOLD_BLOCK]: "blkGold", [DIAMOND_BLOCK]: "blkDiamond", [CRYSTAL]: "blkCrystal", [RAINBOW]: "blkRainbow" };
+for (const b in PRECIOUS) { ITEMS["b" + b].ammo = PRECIOUS[b]; mats[PRECIOUS[b]] = 0; }
 addItem("armor_iron", { gear: true, icon: "🛡️", name: "Tetsu Yoroi (samurai armour)", need: "forge", desc: "Yoroi means armour. Zombies hurt you less" });
 addItem("armor_diamond", { gear: true, icon: "💠", name: "Kongō Yoroi (diamond samurai armour)", need: "forge", desc: "Zombies hurt you half as much" });
 addItem("glider", { gear: true, icon: "🪶", name: "Tengu Wings (glider)", need: "forge", desc: "Tengu are flying mountain spirits. Hold Space (or B) while falling to glide" });
@@ -1577,7 +1581,7 @@ const RECIPES = [
   ["sword_iron", { iron: 3, coal: 1 }], ["sword_gold", { gold: 3, coal: 1 }], ["sword_diamond", { diamond: 3, iron: 1, coal: 1 }], ["sword_crystal", { crystal: 4, diamond: 1, coal: 1 }], ["bow_power", { iron: 2, gold: 1, feather: 3, coal: 1 }], ["glider", { feather: 6, gold: 2 }],
   ["shuriken", { iron: 1 }, 8],
   ["armor_iron", { iron: 5, coal: 2 }], ["armor_diamond", { diamond: 5, coal: 2 }],
-  ["b" + IRON_BLOCK, { iron: 2 }], ["b" + GOLD_BLOCK, { gold: 2 }], ["b" + DIAMOND_BLOCK, { diamond: 2 }], ["b" + CRYSTAL, { crystal: 2 }],
+  ["b" + IRON_BLOCK, { iron: 2 }, 1], ["b" + GOLD_BLOCK, { gold: 2 }, 1], ["b" + DIAMOND_BLOCK, { diamond: 2 }, 1], ["b" + CRYSTAL, { crystal: 2 }, 1],
 ];
 const HOTBAR = ["sword", "pick_stone", "bow", "b" + PLANKS, "b" + COBBLE, "door", "b" + CHEST, "b" + BED, "b" + FORGE];
 const item = () => ITEMS[HOTBAR[sel]];
@@ -1622,6 +1626,7 @@ function breakBlock(x, y, z) {
   burst(x + 0.5, y + 0.5, z + 0.5, BLOCK_COL[b] || 0x888888, 10, 3); SFX.breakB();
   if (isFossil(b)) foundFossil(b - FOSSIL0, x, y, z);
   else fossilClue(x, y, z);
+  if (PRECIOUS[b] && b !== CRYSTAL) { mats[PRECIOUS[b]]++; saveDirty = true; buildHotbar(); toast(`+1 ${bname(b)}`); }
   const m = ORE_MAT[b]; if (m) { mats[m]++; saveDirty = true; SFX.ding(); toast(`+1 ${MAT[m].icon} ${MAT[m].name}`); questEvent("mine", m); }
 }
 // seconds to break by hand; missing = breaks at once. Pickaxes divide the time by their speed.
@@ -1720,7 +1725,10 @@ function secondary() {
     setB(x, y, z, along ? GATE_X : GATE_Z);
   } else if (it.stairs) { // they go up in the direction you are looking
     setB(x, y, z, it.stairs + (alongZ ? (d.z > 0 ? 2 : 3) : (d.x > 0 ? 0 : 1)));
-  } else { setB(x, y, z, it.block); questEvent("place", [x, y, z, it.block]); }
+  } else {
+    if (it.ammo) { if (mats[it.ammo] <= 0) { if (tooHardT <= 0) { tooHardT = 1.5; toast(`No ${it.name}s left! ${it.block === RAINBOW ? "Win more in daily quests" : "Make more at the forge"}, or break one you placed to get it back.`); } return; }
+      mats[it.ammo]--; saveDirty = true; buildHotbar(); }
+    setB(x, y, z, it.block); questEvent("place", [x, y, z, it.block]); }
   SFX.place(); cool = 0.15;
 }
 const armour = () => unlocked.has("armor_diamond") ? 0.45 : unlocked.has("armor_iron") ? 0.7 : 1;
@@ -1767,7 +1775,7 @@ function pickPrize() {
   if (specials.length && Math.random() < 0.55) return { item: pick(specials.slice(0, 3)) };
   const [m, n] = pick([["diamond", 2], ["diamond", 3], ["gold", 4], ["iron", 5], ["iron", 6], ["gold", 3]]); return { mat: m, n };
 }
-const prizeText = p => p.item ? `${ITEMS[p.item].icon || "✨"} ${ITEMS[p.item].name}` : `${p.n} ${MAT[p.mat].icon} ${MAT[p.mat].name}`;
+const prizeText = p => p.item ? `${ITEMS[p.item].icon || "✨"} ${ITEMS[p.item].ammo ? "16 × " : ""}${ITEMS[p.item].name}` : `${p.n} ${MAT[p.mat].icon} ${MAT[p.mat].name}`;
 function clearQuest() {
   for (const o of questObjs) { scene.remove(o.spr); if (o.beam) scene.remove(o.beam); } questObjs.length = 0;
   if (quest && (quest.type === "treasure" || quest.type === "cave") && !quest.done) { const [x, y, z] = quest.chest; if (get(x, y, z) === TREASURE) setB(x, y, z, AIR); }
@@ -1854,7 +1862,7 @@ function completeQuest() {
   const q = quest; if (!q || q.done) return;
   q.done = true; clearQuest(); questsDone++; // counted for the future portal to the next world
   const p = q.prize;
-  if (p.item) unlock(p.item); else mats[p.mat] += p.n;
+  if (p.item) { unlock(p.item); if (ITEMS[p.item].ammo) mats[ITEMS[p.item].ammo] += 16; } else mats[p.mat] += p.n;
   SFX.fanfare(); burst(player.pos.x, player.pos.y + 2, player.pos.z, 0xffd54a, 30, 5);
   toast(`🏆 Quest complete!<br>You won: ${prizeText(p)}${p.item && ITEMS[p.item].gear ? " (you're wearing it now)" : p.item ? " (look in your inventory: E)" : ""}`, true);
   saveDirty = true; hudCache = "";
@@ -2187,7 +2195,7 @@ $("forgeList").addEventListener("click", e => {
   const b = e.target.closest("button[data-r]"); if (!b || b.disabled) return;
   const [k, cost, batch] = RECIPES[+b.dataset.r]; for (const m in cost) mats[m] -= cost[m];
   if (batch) { const first = !unlocked.has(k); unlock(k); mats[ITEMS[k].ammo] += batch; saveDirty = true; SFX.ding(); renderForge(); buildHotbar();
-    toast(first ? `🔨 You made ${batch} ${ITEMS[k].name}! Put them in your hotbar from the inventory.` : `🔨 +${batch} shuriken (you have ${mats[ITEMS[k].ammo]})`); return; }
+    toast(first ? `🔨 You made ${batch === 1 ? "a" : batch} ${ITEMS[k].name}! Put it in your hotbar from the inventory.` : `🔨 +${batch} ${ITEMS[k].name} (you have ${mats[ITEMS[k].ammo]})`); return; }
   unlock(k); SFX.fanfare(); renderForge(); toast(`🔨 You made: ${ITEMS[k].name}!`);
 });
 function openMenu(which, ck) {
@@ -2307,14 +2315,18 @@ function save() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
       horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, yaw: h.yaw })) }));
-    localStorage.setItem(PROFILE_KEY, JSON.stringify({ hb: HOTBAR, mats, unl: [...unlocked], fossils, fossilBonus, used })); saveDirty = false; } catch (_) {}
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ hb: HOTBAR, mats, unl: [...unlocked], fossils, fossilBonus, used, blocksV1: 1 })); saveDirty = false; } catch (_) {}
 }
 function applyProfile() { // your things, shared by all worlds
   try { const pr = JSON.parse(localStorage.getItem(PROFILE_KEY)); if (!pr) return;
     if (Array.isArray(pr.hb) && pr.hb.length === HOTBAR.length && pr.hb.every(k => ITEMS[k])) HOTBAR.splice(0, HOTBAR.length, ...pr.hb);
     Object.assign(mats, pr.mats || {}); for (const k of pr.unl || []) if (ITEMS[k]) unlocked.add(k);
-    Object.assign(fossils, pr.fossils || {}); fossilBonus = fossilBonus || !!pr.fossilBonus; Object.assign(used, pr.used || {}); } catch (_) {}
+    Object.assign(fossils, pr.fossils || {}); fossilBonus = fossilBonus || !!pr.fossilBonus; Object.assign(used, pr.used || {}); blocksV1 = blocksV1 || !!pr.blocksV1; } catch (_) {}
 }
+function giveBlockStock() { // precious blocks used to be endless: if you already had them, you get 16 of each to start with
+  if (blocksV1) return; blocksV1 = true;
+  for (const b in PRECIOUS) if (unlocked.has("b" + b)) mats[PRECIOUS[b]] = Math.max(mats[PRECIOUS[b]] || 0, 16);
+  saveDirty = true; }
 function load() {
   try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!o) return false; const s = o.z ? unpackWorld(o.z) : atob(o.w); // older saves were not compressed
     if (s.length === world.length) for (let i = 0; i < s.length; i++) world[i] = s.charCodeAt(i);
@@ -2544,6 +2556,7 @@ function frame(now) {
 const fresh = !load();
 if (fresh) { genWorldFor(Math.floor(Math.random() * 1e9)); respawn(); applyProfile(); }
 if (!portals.length) addPortals();
+giveBlockStock();
 if (WORLD === "rome" && fresh) setTimeout(() => toast("🏛️ Welcome to Ancient Rome! Follow the road east to the Colosseum. The Circus Maximus for horse races is south. Ghost legionaries march at night!", true), 1500);
 { const arrived = localStorage.getItem("sakuraworld_arrived"); localStorage.removeItem("sakuraworld_arrived");
   if (arrived && !fresh && questsDone > 0) { // back in a world you've played before: carry on, or do its quests again

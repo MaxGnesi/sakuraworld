@@ -36,6 +36,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - **Night:** a day lasts 20 minutes and a night 10. Zombies come out at night. Sleep in a bed to skip the night; the bed also becomes your home spawn point.
 - **Forge:** put a forge down and right-click it. It turns coal, iron, gold, diamonds, crystals and feathers into katanas, shuriken, samurai armour, pickaxes and more.
 - **Falling:** falls of up to 3 blocks are safe. Each block more costs half a heart, so build stairs! Water, the Tengu Wings and the Spring boots keep you safe.
+- **Precious blocks:** iron, gold, diamond, crystal and rainbow blocks are counted (the number shows on the hotbar). The forge makes them one at a time, rainbow blocks come 16 at a time from quests, and breaking one you placed gives it back. All other blocks are unlimited.
 - **Mining:** hold the button to break blocks. Pickaxes are faster. The mountain's granite needs an iron pickaxe, and it grows back overnight.
 - **Weapons:**
   - Bokken (wooden) → Tetsu (iron) → Kin (gold) → Kongō (diamond) → Suishō (crystal) katana.
