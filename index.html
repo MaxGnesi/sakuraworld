@@ -2222,6 +2222,19 @@ function spawnMummy(pharaoh, ax, az) {
 function addJars() { // four canopic jars in corners of the labyrinth: while one is whole, the Pharaoh can't be hurt
   const t = tomb, N = 8; t.jars = [[0, 0], [N - 1, 0], [N - 1, N - 1], [0, N - 1]].map(([i, j]) => [t.x0 + 3 * i + 1 + (i ? 1 : 0), t.y + 1, t.z0 + 3 * j + 1 + (j ? 1 : 0)]);
   if (!t.pharaohDown) for (const j of t.jars) setB(...j, CANOPIC); }
+function fixJars() { // make sure every whole jar can be walked up to (old tombs got their jars later, and one could end up inside a wall)
+  const t = tomb; if (!t || !t.jars || t.pharaohDown) return 0; const y = t.y + 1, S = t.S || 25, key = (x, z) => x + "," + z;
+  const walk = (x, z) => { const b = get(x, y, z); return (b === AIR || b === CANOPIC) && get(x, y + 1, z) === AIR; };
+  const start = [t.x0 + 12, t.z0 + 11], seen = new Set([key(...start)]), q = [start], cells = [];
+  while (q.length) { const [x, z] = q.pop(); cells.push([x, z]); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + a, nz = z + c;
+    if (nx <= t.x0 || nz <= t.z0 || nx >= t.x0 + S || nz >= t.z0 + S || seen.has(key(nx, nz)) || !walk(nx, nz)) continue; seen.add(key(nx, nz)); q.push([nx, nz]); } }
+  let moved = 0;
+  t.jars = t.jars.map(j => { if (get(...j) !== CANOPIC || seen.has(key(j[0], j[2]))) return j;
+    const free = cells.filter(([x, z]) => get(x, y, z) === AIR && Math.abs(x - t.x0 - 12) + Math.abs(z - t.z0 - 12) > 5 && !t.jars.some(o => o[0] === x && o[2] === z));
+    if (!free.length) return j; free.sort((a, b) => Math.hypot(a[0] - j[0], a[1] - j[2]) - Math.hypot(b[0] - j[0], b[1] - j[2]));
+    setB(...j, get(j[0] + 1, j[1], j[2]) || TOMB_BRICK); const nj = [free[0][0], y, free[0][1]]; setB(...nj, CANOPIC); moved++; saveDirty = true; return nj; });
+  return moved;
+}
 const jarWhere = () => tomb && tomb.jars ? tomb.jars.filter(j => get(...j) === CANOPIC).map(([x, , z]) => (x - tomb.x0 < 12 ? "near" : "far") + " " + (z - tomb.z0 < 12 ? "left" : "right")).join(", ") : ""; // seen from the entrance
 const jarsLeft = () => tomb && tomb.jars ? tomb.jars.filter(j => get(...j) === CANOPIC).length : 0;
 function smashJar(x, y, z) {
@@ -2889,7 +2902,7 @@ function newQuest() {
     }
   }
   if (q.type === "tomb") { // the Pharaoh rises again and his treasure is back
-    const [cx, cy, cz] = tomb.chest; setB(cx, cy, cz, TREASURE); tomb.pharaohDown = false; addJars();
+    const [cx, cy, cz] = tomb.chest; setB(cx, cy, cz, TREASURE); tomb.pharaohDown = false; addJars(); fixJars();
     const a = Math.random() * Math.PI * 2, off = Math.random() * 4; q.center = [tomb.entrance[0] + Math.cos(a) * off, tomb.entrance[1] + Math.sin(a) * off]; q.r = 7;
   }
   if (q.type === "birds") q.goal = 3 + Math.floor(Math.random() * 3);
@@ -3545,7 +3558,7 @@ function load() {
     placedSet = new Set(o.placed || []); egySites = o.egy || []; shop = o.shop || null;
     if (WORLD === "egypt" && o.egyptV2 && !o.canals) { egyptCanals(); saveDirty = true; }
     if (WORLD === "egypt" && !o.egyptV2 && pyramids.length) { egyptUpgrade(); saveDirty = true; setTimeout(() => toast("🔺 Egypt has changed! Every pyramid is different now, each with its own treasure (two have mazes underneath). Look for the Rosetta Stone in the north, and Aswan and Abu Simbel in the south!", true), 2500); }
-    if (o.tomb) { tomb = o.tomb; if (!tomb.jars) { addJars(); saveDirty = true; } } else if (!tomb && WORLD === "sakura") { addTomb(); saveDirty = true; setTimeout(() => toast("👑 Rumours say a mummy's tomb is hidden deep inside the mountain…", true), 12000); }
+    if (o.tomb) { tomb = o.tomb; if (!tomb.jars) { addJars(); saveDirty = true; } fixJars(); } else if (!tomb && WORLD === "sakura") { addTomb(); saveDirty = true; setTimeout(() => toast("👑 Rumours say a mummy's tomb is hidden deep inside the mountain…", true), 12000); }
     if (!o.hb || !o.hb.some(k => ITEMS[k] && ITEMS[k].tool === "pick")) setTimeout(() => toast("⛏️ New: a pickaxe! Find it in your inventory (E). Hold left click to mine."), 6500);
     return true; } catch (_) { return false; }
 }
@@ -3799,7 +3812,7 @@ requestAnimationFrame(frame);
 window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
