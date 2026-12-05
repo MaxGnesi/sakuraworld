@@ -136,6 +136,7 @@
     <b>Tip</b><span>Build a paddock for your horses: fences are too tall to jump over. Use a fence gate to get in and out.</span>
     <b>Tip</b><span>Katanas and pickaxes wear out and go blunt. Repair them at the forge with 1 of their metal and 1 coal.</span>
     <b>Tip</b><span>Sleep in a bed to skip the night (not with enemies close by). Quest done quickly? Take a bonus quest from this menu.</span>
+    <b>Tip</b><span>The cherry-blossom portal near the start leads to Sakura Valley: a calm world with no enemies, a farmhouse and a paddock for three horses. It's open from day one.</span>
     <b>Tip</b><span>Build a campfire: cook fish on it (heals twice as much), rest by it to heal, and hold a bow and right-click it to light 🔥 fire arrows (1 coal = 8).</span>
     <b>Tip</b><span>Lakes can't be filled in, but you can build bridges and docks on the water.</span>
     <b>Tip</b><span>Fossils are rare and deep. Some only turn up on fossil map days. Collect all six animals!</span>
@@ -206,11 +207,12 @@ const $ = id => document.getElementById(id);
 // ---------- World ----------
 // ---------- Worlds ----------
 // Each world has its own save. Your things (items, materials, fossils) are shared in the profile and travel with you.
-const WORLDS = { sakura: { key: "sakuraworld_v2", name: "Sakura World", icon: "🌸" }, egypt: { key: "sakuraworld_egypt", name: "Ancient Egypt", icon: "🏜️" }, babylon: { key: "sakuraworld_babylon", name: "Babylon", icon: "🦁" }, rome: { key: "sakuraworld_rome", name: "Ancient Rome", icon: "🏛️" } };
+const WORLDS = { sakura: { key: "sakuraworld_v2", name: "Sakura World", icon: "🌸" }, egypt: { key: "sakuraworld_egypt", name: "Ancient Egypt", icon: "🏜️" }, babylon: { key: "sakuraworld_babylon", name: "Babylon", icon: "🦁" }, rome: { key: "sakuraworld_rome", name: "Ancient Rome", icon: "🏛️" }, valley: { key: "sakuraworld_valley", name: "Sakura Valley", icon: "🏡" } };
 try { const m = location.search.match(/[?&]world=(\w+)/); // ?world=egypt: a grown-up shortcut to visit a world early
   if (m && WORLDS[m[1]]) { localStorage.setItem("sakuraworld_current", m[1]); history.replaceState(null, "", location.pathname); } } catch (_) {}
 const WORLD = WORLDS[localStorage.getItem("sakuraworld_current")] ? localStorage.getItem("sakuraworld_current") : "sakura";
-const W = WORLD === "sakura" ? 128 : 192, D = WORLD === "sakura" ? 96 : 144, H = 48, // Egypt and Rome are 1.5x wider and longer than the sakura world
+const KIT = WORLD === "valley" ? "sakura" : WORLD; // Sakura Valley (a calm side world: no enemies) uses the sakura world's weapons and prizes
+const W = KIT === "sakura" ? 128 : 192, D = KIT === "sakura" ? 96 : 144, H = 48, // Egypt and Rome are 1.5x wider and longer than the sakura world
    CH = 16, SEA = 7, SPAWN_X = 48, SPAWN_Z = 48;
 const OLD = { W: 96, H: 32, D: 96 }; // size of the world before the mountain was added (old saves grow into the new size)
 const AIR = 0, GRASS = 1, DIRT = 2, STONE = 3, LOG = 4, LEAVES = 5, PLANKS = 6, GLASS = 7, SAND = 8, BEDROCK = 9, BRICK = 10, COBBLE = 11, BLOSSOM = 12, CHERRY = 13, PETALGRASS = 14;
@@ -268,7 +270,7 @@ function setB(x, y, z, b) { if (!inB(x, y, z)) return; world[I(x, y, z)] = b; di
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function genWorld(seed, edge) { // edge: heights along the east border of an old, smaller world, to grow smoothly out of it
-  world = new Uint8Array(W * H * D);
+  world = new Uint8Array(W * H * D); const VAL = WORLD === "valley"; // Sakura Valley: gentle meadows all the way, no mountain
   const R = rng(seed), G = 10, gw = Math.floor(W / G) + 2, grid = [];
   for (let i = 0; i < gw * gw; i++) grid.push(R());
   const sm = t => t * t * (3 - 2 * t);
@@ -278,7 +280,7 @@ function genWorld(seed, edge) { // edge: heights along the east border of an old
   // one lake is always close to the spawn, more appear wherever the lake noise is high
   const la = R() * Math.PI * 2, lakeX = SPAWN_X + Math.cos(la) * 18, lakeZ = SPAWN_Z + Math.sin(la) * 18, lakeR = 7.5;
   // the mountain range along the east edge
-  const mountain = (x, z) => { const t = Math.max(0, Math.min(1, (x - 94) / 24)), m = t * t * (3 - 2 * t);
+  const mountain = (x, z) => { if (VAL) return 0; const t = Math.max(0, Math.min(1, (x - 94) / 24)), m = t * t * (3 - 2 * t);
     return m * (14 + noise(x + 900, z + 40, 14) * 16) * (0.75 + 0.25 * noise(x + 37, z + 91, 5)); };
   const hmap = [];
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
@@ -314,7 +316,7 @@ function genWorld(seed, edge) { // edge: heights along the east border of an old
     if ([[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => get(x + a, y + b, z + c) === WATER)) continue; // never drain a lake
     world[I(x, y, z)] = AIR; } };
   const caveCells = [];
-  for (let c = 0; c < 18; c++) {
+  for (let c = 0; c < (VAL ? 0 : 18); c++) {
     let x, y, z, yc, pc;
     if (c < 7) { z = 6 + R() * (D - 12); x = OLD.W + 7 + R() * 8; y = hmap[Math.floor(x) + Math.floor(z) * W] - 1; yc = (R() - 0.5) * 0.8; pc = -0.35; } // entrance on the west slope
     else { x = OLD.W + 6 + R() * (W - OLD.W - 10); z = 4 + R() * (D - 8); y = 6 + R() * 16; yc = R() * Math.PI * 2; pc = 0; }
@@ -367,8 +369,7 @@ function genWorld(seed, edge) { // edge: heights along the east border of an old
     } else if (kind === "maple") { const th = 4 + Math.floor(R() * 2); trunk(x, z, h, th, LOG); roundCrown(x, h + th, z, 2, MAPLE_LEAVES);
     } else { const th = 4 + Math.floor(R() * 2); trunk(x, z, h, th, LOG); boxCrown(x, h + th, z, LEAVES); }
   }
-  addGraniteShell();
-  addTomb();
+  if (!VAL) { addGraniteShell(); addTomb(); }
   addFossils();
 }
 
@@ -784,12 +785,51 @@ function buildPortal(px, pz, to, need) {
   setB(px, y - 1, pz, PORTAL);
   for (let x = px - 6; x <= px + 6; x++) for (let z = pz - 6; z <= pz + 6; z++) for (let yy = y; yy <= y + 12; yy++) { // clear trees around it, so it can be seen from afar
     const b = get(x, yy, z); if (LEAFY[b] || isLog(b)) setB(x, yy, z, AIR); }
-  for (const x of [px - 2, px + 2]) for (let yy = y; yy <= y + 3; yy++) setB(x, yy, pz, PORTAL_STONE);
-  for (let x = px - 2; x <= px + 2; x++) setB(x, y + 4, pz, PORTAL_STONE);
-  setB(px, y + 5, pz, GOLD_BLOCK);
+  const calm = to === "valley" || WORLD === "valley", pil = calm ? CHERRY : PORTAL_STONE; // the way to and from the calm valley: cherry wood with a crown of blossom
+  for (const x of [px - 2, px + 2]) for (let yy = y; yy <= y + 3; yy++) setB(x, yy, pz, pil);
+  for (let x = px - 2; x <= px + 2; x++) setB(x, y + 4, pz, pil);
+  if (!calm) setB(px, y + 5, pz, GOLD_BLOCK);
+  else { for (let x = px - 3; x <= px + 3; x++) for (let z = pz - 1; z <= pz + 1; z++) if (Math.abs(x - px) < 3 || z === pz) setB(x, y + 5, z, BLOSSOM); for (let x = px - 1; x <= px + 1; x++) setB(x, y + 6, pz, BLOSSOM); }
   portals.push({ x: px, y: y - 1, z: pz, to, need });
 }
+let farm = null; // Sakura Valley: { x0, z0, x1, z1 } of the farmhouse and paddock
+function addFarm() { // a little farmhouse (bed, chest, forge, lantern), a campfire, and a fenced paddock with a gate for three horses
+  const G = surfaceY(SPAWN_X, SPAWN_Z) - 1, PX = 24, PZ = 14;
+  const plots = [[SPAWN_X + 5, SPAWN_Z - 7], [SPAWN_X - PX - 5, SPAWN_Z - 7], [SPAWN_X - 12, SPAWN_Z - PZ - 5], [SPAWN_X - 12, SPAWN_Z + 6]];
+  const cost = ([ox, oz]) => { let c = 0; for (let x = ox; x < ox + PX; x++) for (let z = oz; z < oz + PZ; z++) { const y = surfaceY(x, z); c += Math.abs(y - 1 - G) + (get(x, y - 1, z) === WATER ? 6 : 0) + (inB(x, 0, z) ? 0 : 99); } return c; };
+  const [ox, oz] = plots.sort((a, b) => cost(a) - cost(b))[0], put = (x, y, z, b) => { if (inB(x, y, z)) world[I(x, y, z)] = b; };
+  for (let x = ox - 1; x <= ox + PX; x++) for (let z = oz - 1; z <= oz + PZ; z++) { // level the ground
+    for (let y = 1; y < G; y++) { const b = get(x, y, z); if (!b || b === WATER || LEAFY[b] || isLog(b)) put(x, y, z, y < G - 3 ? STONE : DIRT); }
+    put(x, G, z, GRASS); for (let y = G + 1; y < H; y++) put(x, y, z, AIR); }
+  for (let x = ox - 4; x <= ox + PX + 3; x++) for (let z = oz - 4; z <= oz + PZ + 3; z++) for (let y = G; y < H; y++) { const b = get(x, y, z); if (LEAFY[b] || isLog(b)) put(x, y, z, AIR); } // no tree half-cut at the edge
+  const hx = ox + 1, hz = oz + 3; // the house: 7 x 7, log corners, plank walls, glass windows, a wooden roof
+  for (let x = hx; x <= hx + 6; x++) for (let z = hz; z <= hz + 6; z++) { put(x, G, z, PLANKS); const edgeX = x === hx || x === hx + 6, edgeZ = z === hz || z === hz + 6;
+    if (edgeX || edgeZ) for (let y = G + 1; y <= G + 4; y++) put(x, y, z, edgeX && edgeZ ? LOG : PLANKS); }
+  for (const [x, z] of [[hx + 3, hz], [hx + 3, hz + 6], [hx, hz + 3], [hx + 6, hz + 1], [hx + 6, hz + 5]]) { put(x, G + 2, z, GLASS); put(x, G + 3, z, GLASS); }
+  for (let k = 0; k <= 3; k++) { const y = G + 5 + k;
+    for (let x = hx - 1; x <= hx + 7; x++) { put(x, y, hz - 1 + k, STAIR_W + 2); put(x, y, hz + 7 - k, STAIR_W + 3); }
+    for (const x of [hx, hx + 6]) for (let z = hz + k; z <= hz + 6 - k; z++) put(x, y, z, PLANKS); }
+  for (let x = hx - 1; x <= hx + 7; x++) put(x, G + 8, hz + 3, PLANKS); // the ridge
+  put(hx + 6, G + 1, hz + 3, DOOR_B); put(hx + 6, G + 2, hz + 3, DOOR_B); // the door faces the paddock
+  put(hx + 1, G + 1, hz + 1, BED); put(hx + 5, G + 1, hz + 1, CHEST); put(hx + 1, G + 1, hz + 5, FORGE); put(hx + 5, G + 1, hz + 5, LANTERN);
+  for (let x = hx + 7; x <= ox + 9; x++) put(x, G, hz + 3, COBBLE); // a little path to the paddock gate
+  put(ox + 8, G + 1, oz + 10, CAMPFIRE);
+  const px0 = ox + 10, px1 = ox + PX - 1, pz0 = oz + 1, pz1 = oz + PZ - 2; // the paddock: a fence with a gate, room for three horses
+  for (let x = px0; x <= px1; x++) for (let z = pz0; z <= pz1; z++) if (x === px0 || x === px1 || z === pz0 || z === pz1) put(x, G + 1, z, FENCE);
+  put(px0, G + 1, hz + 3, GATE_Z);
+  for (let x = px1 - 4; x <= px1 - 2; x++) put(x, G, pz0 + 1, WATER); // a water trough
+  farm = { x0: ox, z0: oz, x1: ox + PX - 1, z1: oz + PZ - 1, bed: [hx + 1, G + 1, hz + 1] };
+}
+function addValleyPortal() { // the sakura world's second portal: always open, cherry wood and blossom, to the calm Sakura Valley
+  const far = (x, z) => portals.every(p => Math.hypot(p.x - x, p.z - z) > 10);
+  let s = null; for (let k = 0; k < 60 && !s; k++) { s = landSpot(7, 18, SPAWN_X, SPAWN_Z); if (s && (s[0] < 5 || s[0] > OLD.W - 6 || s[2] < 4 || s[2] > D - 5 || !far(s[0], s[2]))) s = null; }
+  if (!s) s = [SPAWN_X - 10, 0, SPAWN_Z + 4];
+  buildPortal(s[0], s[2], "valley", 0); saveDirty = true;
+}
 function addPortals() { // older sakura worlds: put the gate to Egypt in a meadow near the spawn
+  if (WORLD === "valley") { let s = null; for (let k = 0; k < 60 && !s; k++) { s = landSpot(6, 14, SPAWN_X, SPAWN_Z);
+      if (s && farm && s[0] > farm.x0 - 5 && s[0] < farm.x1 + 5 && s[2] > farm.z0 - 5 && s[2] < farm.z1 + 5) s = null; }
+    if (!s) s = [SPAWN_X, 0, SPAWN_Z - 8]; buildPortal(s[0], s[2], "sakura", 0); saveDirty = true; return; }
   if (WORLD !== "sakura") return;
   let s = null; for (let k = 0; k < 40 && !s; k++) { s = landSpot(7, 14, SPAWN_X, SPAWN_Z); if (s && (s[0] < 4 || s[0] > OLD.W - 6 || s[2] < 4 || s[2] > D - 5)) s = null; }
   if (!s) s = [SPAWN_X + 8, 0, SPAWN_Z];
@@ -858,12 +898,12 @@ function addLair() { // a sealed chamber deep under the great pyramid, reached b
   lair = { x0, x1, z0, z1, y, seal, sealed: true, cx, cz };
 }
 const inLair = p => lair && p.x >= lair.x0 && p.x < lair.x1 + 1 && p.z >= lair.z0 && p.z < lair.z1 + 1 && p.y < lair.y + 7;
-function genWorldFor(seed) { lair = null; if (WORLD === "egypt") { genEgypt(seed); addLair(); } else if (WORLD === "rome") { genRome(seed); addStreets(); } else if (WORLD === "babylon") genBabylon(seed); else genWorld(seed); }
+function genWorldFor(seed) { lair = null; if (WORLD === "egypt") { genEgypt(seed); addLair(); } else if (WORLD === "rome") { genRome(seed); addStreets(); } else if (WORLD === "babylon") genBabylon(seed); else if (WORLD === "valley") { genWorld(seed); addFarm(); } else genWorld(seed); }
 function travel(to) {
   if (riding) dismount(); SFX.fanfare(); $("sleep").style.opacity = 1; playing = false; save();
   localStorage.setItem("sakuraworld_current", to); localStorage.setItem("sakuraworld_arrived", "1"); noSave = true; setTimeout(() => location.reload(), 1100);
 }
-let portalT = 0, portalsSeen = false;
+let portalT = 0, portalsSeen = false, valleyTip = false;
 const PORTAL_NEED = { egypt: 20, babylon: 25, rome: 25 }; // quests needed to open the portal to each world
 const PORTAL_BOSS = { egypt: ["the Pharaoh", () => unlocked.has("crown"), "in the mummy's tomb inside the mountain"], babylon: ["the Scorpion King", () => bosses.scorpion, "under the great pyramid"], rome: ["Marduk's dragon", () => bosses.dragon, "on top of the great ziggurat"] }; // ...and the boss to beat first
 function updatePortals(dt) {
@@ -876,7 +916,10 @@ function updatePortals(dt) {
       if (open && portalsSeen) { SFX.fanfare(); toast(`🌀 The magic portal has woken up! Step on its glowing pad to travel to ${WORLDS[p.to].icon} ${WORLDS[p.to].name}.`, true); } } }
   portalsSeen = true;
   for (const p of portals) { const open = WORLDS[p.to] && p.opened; // sparkles over open portals
-    if (open && Math.random() < dt * 8 && Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 40) burst(p.x + 0.2 + Math.random() * 0.6, p.y + 1 + Math.random() * 3, p.z + 0.5, Math.random() < 0.5 ? 0xffd54a : 0xb060ff, 1, 0.8); }
+    const calm = p.to === "valley" || WORLD === "valley";
+    if (open && Math.random() < dt * 8 && Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 40) burst(p.x + 0.2 + Math.random() * 0.6, p.y + 1 + Math.random() * 3, p.z + 0.5, Math.random() < 0.5 ? (calm ? 0xffb7d5 : 0xffd54a) : (calm ? 0x9aff5a : 0xb060ff), 1, 0.8);
+    if (p.to === "valley" && !valleyTip && Math.hypot(player.pos.x - p.x - 0.5, player.pos.z - p.z - 0.5) < 6) { valleyTip = true;
+      toast("🏡 This cherry-blossom portal leads to <b>Sakura Valley</b>: a calm world with <b>no enemies</b>, a farmhouse and a paddock for your horses. Step on the pad!", true); } }
   const px = Math.floor(player.pos.x), py = Math.floor(player.pos.y - 0.05), pz = Math.floor(player.pos.z);
   const on = !player.dead && (get(px, py, pz) === PORTAL || get(px, py, pz) === PORTAL_OFF) ? portals.find(p => p.x === px && p.y === py && p.z === pz) : null;
   if (!on) { portalArmed = true; return; }
@@ -2248,7 +2291,7 @@ const STARTER = { sakura: ["sword", "pick_stone", "bow", "b" + PLANKS, "b" + COB
 const HOTBAR = [...(STARTER[WORLD] || STARTER.sakura)];
 function fixHotbar() { // weapons from another world don't work here: swap them for this world's own
   const st = STARTER[WORLD] || STARTER.sakura;
-  HOTBAR.forEach((k, i) => { const it = ITEMS[k]; if (it.world && it.world !== WORLD) HOTBAR[i] = st.find(s => ITEMS[s].tool && ITEMS[s].tool === it.tool && !HOTBAR.includes(s)) || st.find(s => !HOTBAR.includes(s)) || st[i]; }); }
+  HOTBAR.forEach((k, i) => { const it = ITEMS[k]; if (it.world && it.world !== KIT) HOTBAR[i] = st.find(s => ITEMS[s].tool && ITEMS[s].tool === it.tool && !HOTBAR.includes(s)) || st.find(s => !HOTBAR.includes(s)) || st[i]; }); }
 const item = () => ITEMS[HOTBAR[sel]];
 let sel = 0, cool = 0, swingT = 0;
 function unlock(k) {
@@ -2467,10 +2510,10 @@ function landSpot(minD, maxD, fx, fz) {
 }
 function pickPrize() {
   const soon = { ["b" + RAINBOW]: 3, boots_spring: 6, sword_sakura: 12 }; // the special prizes come after a few quests (the Sakura-maru also once you've forged a diamond or crystal katana)
-  const ready = k => WORLD !== "sakura" || questsDone >= (soon[k] || 0) || (k === "sword_sakura" && (unlocked.has("sword_diamond") || unlocked.has("sword_crystal")));
+  const ready = k => KIT !== "sakura" || questsDone >= (soon[k] || 0) || (k === "sword_sakura" && (unlocked.has("sword_diamond") || unlocked.has("sword_crystal")));
   const specials = ({ sakura: ["sword_sakura", "boots_spring", "b" + RAINBOW, "sword_diamond", "bow_power", "armor_diamond"], egypt: ["kh_lapis", "boots_spring", "b" + RAINBOW, "bow_ra", "spear_horus", "armor_diamond"],
     babylon: ["sapara_lapis", "boots_spring", "b" + RAINBOW, "bow_comp", "mace_gold", "armor_diamond"],
-    rome: ["gladius_imp", "boots_spring", "b" + RAINBOW, "crossbow", "spatha", "armor_diamond"] }[WORLD] || []).filter(k => !unlocked.has(k) && ready(k));
+    rome: ["gladius_imp", "boots_spring", "b" + RAINBOW, "crossbow", "spatha", "armor_diamond"] }[KIT] || []).filter(k => !unlocked.has(k) && ready(k));
   if (specials.length && Math.random() < 0.55) return { item: pick(specials.slice(0, 3)) };
   const [m, n] = pick([["diamond", 2], ["diamond", 3], ["gold", 4], ["iron", 5], ["iron", 6], ["gold", 3]]); return { mat: m, n };
 }
@@ -2487,7 +2530,7 @@ function keyQuest() { // a quest whose prize you need to beat this world's boss
   return null; }
 function newQuest() {
   clearQuest();
-  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "babylon" ? ["gardens", "gardens"] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => !quest || t !== quest.type);
+  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful || WORLD === "valley" ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful || WORLD === "valley" ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "babylon" ? ["gardens", "gardens"] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => !quest || t !== quest.type);
   const fossilDay = (!quest || quest.type !== "fossil") && Math.random() < 0.34;
   const q = { type: fossilDay ? "fossil" : pick(types), day: dayNum, done: false, n: 0, prize: pickPrize() };
   const kq = keyQuest(); if (kq && !fossilDay && q.type !== kq && questsDone >= (kq === "pyramid" ? 6 : 3) && Math.random() < 0.5) q.type = kq; // gear you need for a boss keeps coming up
@@ -2541,7 +2584,7 @@ function newQuest() {
   }
   if (q.type === "tower") { q.block = pick(QUEST_BLOCKS); q.goal = 6 + Math.floor(Math.random() * 5); }
   if (q.type === "floor") { q.block = pick(QUEST_BLOCKS); q.size = pick([4, 5]); }
-  if (q.type === "mine") { q.mat = pick(WORLD === "egypt" ? ["coal", "iron", "gold", "gold", "diamond"] : WORLD === "rome" || WORLD === "babylon" ? ["coal", "iron", "iron", "gold", "diamond"] : ["coal", "iron", "iron", "gold", "diamond", "crystal", "crystal"]); q.goal = { coal: 6, iron: 4, gold: 3, diamond: 2, crystal: 4 }[q.mat]; }
+  if (q.type === "mine") { q.mat = pick(WORLD === "egypt" ? ["coal", "iron", "gold", "gold", "diamond"] : WORLD === "rome" || WORLD === "babylon" ? ["coal", "iron", "iron", "gold", "diamond"] : WORLD === "valley" ? ["coal", "iron", "iron", "gold", "diamond"] : ["coal", "iron", "iron", "gold", "diamond", "crystal", "crystal"]); q.goal = { coal: 6, iron: 4, gold: 3, diamond: 2, crystal: 4 }[q.mat]; }
   if (q.type === "fish") q.goal = 3 + Math.floor(Math.random() * 3);
   if (q.type === "zombies") q.goal = 3 + Math.min(5, dayNum);
   quest = q; spawnQuestObjs(); saveDirty = true; hudCache = "";
@@ -2557,7 +2600,7 @@ function questText(q) {
     case "mine": return q.mat === "crystal" ? { title: "🔮 Crystal miner", desc: `Mine ${q.goal} glowing crystals in the mountain caves (east).`, prog: `${q.n} / ${q.goal}` }
       : { title: "⛏️ Miner", desc: `Mine ${q.goal} ${MAT[q.mat].icon} ${MAT[q.mat].name} ore. Dig down into the stone!`, prog: `${q.n} / ${q.goal}` };
     case "cave": return { title: "🕳️ Cave treasure", desc: "A treasure chest is hidden in a cave inside the mountain (east). The red circle on your map (M) shows where to search." };
-    case "summit": return { title: "🏔️ Climber", desc: WORLD === "egypt" ? "Climb to the very top of the great pyramid and touch the red flag!" : WORLD === "rome" ? "A red flag waves on the highest roof in Rome. Climb up and touch it!" : "Climb to the very top of the mountain in the east and touch the red flag!" };
+    case "summit": return { title: "🏔️ Climber", desc: WORLD === "egypt" ? "Climb to the very top of the great pyramid and touch the red flag!" : WORLD === "rome" ? "A red flag waves on the highest roof in Rome. Climb up and touch it!" : WORLD === "valley" ? "A red flag waves on the highest hill in the valley. Climb up and touch it!" : "Climb to the very top of the mountain in the east and touch the red flag!" };
     case "arena": return q.foe === "lion" ? { title: "🦁 Lions in the arena", desc: `Walk into the Colosseum arena (along the road, east) and defeat ${q.goal} lions! They're fast: hit hard.`, prog: `${q.n} / ${q.goal}` }
       : { title: "⚔️ Gladiator", desc: `Walk into the Colosseum arena (along the road, east) and defeat ${q.goal} gladiators! Repair your katana first.`, prog: `${q.n} / ${q.goal}` };
     case "race": return { title: "🏇 Circus race", desc: `Ride a horse ${q.goal} times all the way round the Circus Maximus track (follow the road south from the temple). Go round the long wall in the middle!`, prog: `Laps: ${q.n} / ${q.goal}${q.start != null ? ` · arches ${q.seen.length} / 4 · ⏱ ${Math.max(0, clock - (q.lapT0 || clock)).toFixed(1)} s` : ""}${raceBest ? ` · 🏆 record ${raceBest.toFixed(1)} s` : ""}` };
@@ -2948,7 +2991,7 @@ function updateHud(night) {
 let menu = null, chestKey = null, dragSrc = null;
 function renderInv() {
   $("invMats").innerHTML = matsHTML();
-  $("invGrid").innerHTML = INV_ORDER.filter(k => !ITEMS[k].world || ITEMS[k].world === WORLD).map(k => { const ok = have(k), it = ITEMS[k];
+  $("invGrid").innerHTML = INV_ORDER.filter(k => !ITEMS[k].world || ITEMS[k].world === KIT).map(k => { const ok = have(k), it = ITEMS[k];
     const tip = ok ? it.name : `${it.name}: ${it.need === "forge" ? "make it at the forge" : it.need === "tomb" ? "find it in the mummy's tomb" : it.need === "rome" ? "become the Champion of Rome" : it.need === "sphinx" ? "find it in the Great Sphinx's secret room" : it.need === "arena" ? "win an arena fight in the Colosseum" : it.need === "pyramid" ? "win a pyramid treasure quest in Egypt" : "win it in a daily quest"}`;
     return `<div class="slot pick${ok ? "" : " locked"}" ${ok ? 'draggable="true"' : ""} data-k="${k}" data-name="${esc(tip)}">${iconHTML(k)}</div>`; }).join("");
   $("invGear").innerHTML = GEAR_ORDER.map(k => { const ok = have(k), it = ITEMS[k];
@@ -2962,11 +3005,11 @@ function renderInv() {
 }
 function renderForge() {
   $("forgeMats").innerHTML = matsHTML();
-  const fixes = Object.values(ITEMS).filter(it => it.dur && used[it.key] && have(it.key) && (!it.world || it.world === WORLD)).map(it => { const cost = fixCost(it), can = Object.keys(cost).every(m => mats[m] >= cost[m]);
+  const fixes = Object.values(ITEMS).filter(it => it.dur && used[it.key] && have(it.key) && (!it.world || it.world === KIT)).map(it => { const cost = fixCost(it), can = Object.keys(cost).every(m => mats[m] >= cost[m]);
       const costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
       return `<div class="slot">${iconHTML(it.key)}</div><div><b>🔧 Repair: ${it.name}</b><br><small>${worn(it) ? "Blunt! Repair it to make it strong again" : `${it.dur - used[it.key]} of ${it.dur} uses left`}</small></div><div class="cost">${costH}</div>
       <button class="btn" style="font-size:15px;padding:8px 14px" data-fix="${it.key}" ${can ? "" : "disabled"}>Repair</button>`; }).join("");
-  $("forgeList").innerHTML = fixes + RECIPES.map(([k, cost, batch], idx) => { const it = ITEMS[k]; if (it.world && it.world !== WORLD) return ""; const owned = unlocked.has(k) && !batch, can = !owned && Object.keys(cost).every(m => mats[m] >= cost[m]);
+  $("forgeList").innerHTML = fixes + RECIPES.map(([k, cost, batch], idx) => { const it = ITEMS[k]; if (it.world && it.world !== KIT) return ""; const owned = unlocked.has(k) && !batch, can = !owned && Object.keys(cost).every(m => mats[m] >= cost[m]);
     const costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
     return `<div class="slot">${iconHTML(k)}</div><div><b>${it.name}</b><br><small>${it.desc || ""}</small></div><div class="cost">${costH}</div>
       <button class="btn" style="font-size:15px;padding:8px 14px" data-r="${idx}" ${can ? "" : "disabled"}>${owned ? "✔ Have it" : batch ? `Make ${batch}` : "Make"}</button>`; }).join("");
@@ -3052,7 +3095,7 @@ addEventListener("contextmenu", e => e.preventDefault());
 function show(id) { for (const s of ["title", "pause", "dead", "inv", "forge", "help", "finale", "back"]) $(s).classList.toggle("hidden", s !== id); $("hud").classList.toggle("hidden", id === "title"); }
 function lock() { audio(); renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock(); }
 function showPause() { $("bonusQ").classList.toggle("hidden", !(quest && quest.done && !quest.bonus)); $("swapQ").classList.toggle("hidden", !(quest && !quest.done && swapDay !== dayNum && !quest.key)); const gate = portals.find(p => p.need > 0 && WORLDS[p.to]);
-  const bossInfo = WORLD === "sakura" ? (unlocked.has("crown") ? " · 👑 Pharaoh beaten" : " · 👑 Pharaoh: not beaten yet") : WORLD === "egypt" ? (bosses.scorpion ? " · 🦂 Scorpion King beaten" : ` · 🦂 Scorpion King: ${questsDone >= LAIR_NEED ? "his door is open!" : `door opens at ${LAIR_NEED} quests`}`)
+  const bossInfo = WORLD === "valley" ? " · 🌸 a calm valley: no enemies here" : WORLD === "sakura" ? (unlocked.has("crown") ? " · 👑 Pharaoh beaten" : " · 👑 Pharaoh: not beaten yet") : WORLD === "egypt" ? (bosses.scorpion ? " · 🦂 Scorpion King beaten" : ` · 🦂 Scorpion King: ${questsDone >= LAIR_NEED ? "his door is open!" : `door opens at ${LAIR_NEED} quests`}`)
     : WORLD === "babylon" ? (bosses.dragon ? " · 🐉 Marduk's dragon beaten" : ` · 🐉 Marduk's dragon: ${questsDone >= ZIG_NEED ? "the ziggurat gate is open!" : `the ziggurat gate opens at ${ZIG_NEED} quests`}`)
     : (bosses.centurion ? " · 🛡 Iron Centurion beaten" : ` · 🛡 Iron Centurion: ${questsDone >= CENTURION_NEED ? "waiting in the Colosseum!" : `fights you at ${CENTURION_NEED} quests`}`);
   $("pauseInfo").textContent = `${WORLDS[WORLD].icon} ${WORLDS[WORLD].name} · Day ${dayNum} · quests completed: ${questsDone}${bossInfo}${gate && !gate.opened ? ` · portal to ${WORLDS[gate.to].name}: ${Math.min(questsDone, gate.need)} / ${gate.need}` : ""}${WORLD === "rome" ? (unlocked.has("laurel") ? " · 🏆 Champion of Rome!" : ` · Champion of Rome: ${Math.min(questsDone, CHAMPION)} / ${CHAMPION}`) : ""} · ${FOE.many} defeated: ${kills}`; show("pause"); }
@@ -3186,7 +3229,7 @@ function newWorld() {
   for (const f of [...fishes]) removeFish(f);
   for (const h of [...horses]) removeHorse(h);
   clearQuest(); quest = null; chests = {}; player.spawn = null; regrow = [];
-  portals = []; pyramids = []; genWorldFor(Math.floor(Math.random() * 1e9)); if (!portals.length) addPortals(); tod = 0.08; dayNum = 1; kills = 0; respawn(); buildAll(); spawnHerd(); newQuest(); save();
+  portals = []; pyramids = []; genWorldFor(Math.floor(Math.random() * 1e9)); if (!portals.length) addPortals(); if (WORLD === "sakura") addValleyPortal(); tod = 0.08; dayNum = 1; kills = 0; respawn(); buildAll(); spawnHerd(); newQuest(); save();
 }
 
 // ---------- Main loop ----------
@@ -3294,7 +3337,7 @@ function step(dt) {
   player.hurtT -= dt; player.regenT += dt;
   if (!player.dead && player.hurtT <= 0 && player.hp < maxHp() && player.regenT > 3) { player.hp = Math.min(maxHp(), player.hp + 1); player.regenT = 0; }
   // zombies
-  if (night && !player.dead && !peaceful) { spawnT -= dt; const max = Math.min(16, 3 + dayNum * 2);
+  if (night && !player.dead && !peaceful && WORLD !== "valley") { spawnT -= dt; const max = Math.min(16, 3 + dayNum * 2);
     if (spawnT <= 0 && zombies.filter(z => !z.mummy && !z.arena).length < max) { spawnT = 3.5; spawnZombie(); } }
   updateZombies(dt, night);
   updateHorses(dt);
@@ -3384,6 +3427,8 @@ if (fresh) { genWorldFor(Math.floor(Math.random() * 1e9)); respawn(); applyProfi
   if (WORLD !== "sakura") setTimeout(() => toast(`🎒 You arrive with a starter kit: ${ITEMS[HOTBAR[0]].name}, a ${ITEMS[HOTBAR[2]].name.toLowerCase()}, a pickaxe and some blocks. Your armour and treasures came with you; your other things wait for you back home. Find new weapons at this world's forge!`, true), 7000); }
 fixHotbar();
 if (!portals.length) addPortals();
+if (WORLD === "sakura" && !portals.some(p => p.to === "valley")) { addValleyPortal(); if (!fresh) setTimeout(() => toast("🌸 A new cherry-blossom portal has grown near the start! It leads to Sakura Valley: a calm world with no enemies, a farmhouse and a horse paddock.", true), 3000); }
+if (WORLD === "valley" && fresh) setTimeout(() => toast("🏡 Welcome to Sakura Valley! No enemies here, ever. Your farmhouse is right next to you, with a bed, a chest, a forge and a campfire. Tame three wild horses and ride them into the paddock!", true), 1500);
 giveBlockStock();
 if (WORLD === "rome" && fresh) setTimeout(() => toast("🏛️ Welcome to Ancient Rome! Follow the road east to the Colosseum. The Circus Maximus for horse races is south. Ghost legionaries march at night!", true), 1500);
 { const arrived = localStorage.getItem("sakuraworld_arrived"); localStorage.removeItem("sakuraworld_arrived");
@@ -3393,14 +3438,14 @@ if (WORLD === "babylon" && fresh) setTimeout(() => toast("🦁 Welcome to Babylo
 if (WORLD === "egypt" && fresh) setTimeout(() => toast("🏜️ Welcome to Ancient Egypt! Camels roam the desert, pyramids hide treasure, and mummies walk at night. The portal home is right next to you.", true), 1500);
 buildAll(); buildHotbar(); buildHeld();
 for (let i = 0; i < 12; i++) spawnFish();
-if (!horses.length) { spawnHerd(); if (WORLD === "sakura") setTimeout(() => toast("🐴 Wild horses are running in the meadows! Right-click one to tame it.", true), 4000); }
+if (!horses.length) { spawnHerd(); if (KIT === "sakura") setTimeout(() => toast("🐴 Wild horses are running in the meadows! Right-click one to tame it.", true), 4000); }
 if (!quest || quest.day < dayNum) newQuest(); else spawnQuestObjs();
 if (grown) setTimeout(() => toast("🏔️ Your world grew! Look east: a big mountain with caves to explore.", true), 800);
 requestAnimationFrame(frame);
 window.__sw = { saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, mats, jarsLeft, smashJar, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, mats, jarsLeft, smashJar, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>

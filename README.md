@@ -64,6 +64,8 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 
 **🌸 Sakura World** is where you start. Near the start stands a **magic portal** with rune pillars. Its pad stays grey and asleep until you've completed **20 quests** in the sakura world **and** beaten the Pharaoh in the mountain's tomb. Then it wakes up, glowing and sparkling. Step on it to travel to:
 
+**🏡 Sakura Valley** is a calm side world for relaxed play, open from day one. Its portal stands near the start of the sakura world and is easy to tell apart: **cherry-wood pillars with a pink blossom roof** and pink and green sparkles (the Egypt portal is grey stone with a gold block). The valley looks like the sakura world, but with **no enemies at all**, not even at night, and no mountain or bosses. A **farmhouse** is waiting for you (bed, chest, forge, lantern and a campfire outside), next to a **fenced paddock with a gate and a water trough**, big enough for three horses. Tame wild horses and ride them in. Quests, the forge and the sakura weapons work as usual. A cherry-blossom portal by the start takes you home.
+
 **🏜️ Ancient Egypt**
 - A bigger world than the sakura one: desert dunes, the Nile with palm trees, two oases and a ruined temple.
 - Five **pyramids**, each with a corridor to a secret treasure chamber.
