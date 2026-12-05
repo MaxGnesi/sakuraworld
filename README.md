@@ -34,7 +34,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 
 - **Daily quest:** every morning there's a new quest, shown at the top of the screen. It might be a treasure hunt, a tower to build, fish to catch or a fossil to dig up. Win it and you get a prize. If you don't finish, nothing bad happens.
 - **Treasure map:** on hunt days, press `M` (or Y) to see a pirate map with a red circle. The treasure is somewhere inside the circle.
-- **Night:** a day lasts 20 minutes and a night 10. Zombies come out at night. Sleep in a bed to skip the night. Done with the quest quickly? Pause the game and pick **One more quest today** for a bonus quest (one per day). The bed also becomes your home spawn point.
+- **Night:** a day lasts 20 minutes and a night 10. Zombies come out at night. Sleep in a bed to skip the night. Done with the quest quickly? Pause the game and pick **One more quest today** for a bonus quest (one per day). Don't like today's quest? **Swap today's quest** once a day. Only 🔑 key quests can't be swapped: their prize is gear you need against a boss, and they keep coming until you've won it. The bed also becomes your home spawn point.
 - **Forge:** put a forge down and right-click it. It turns coal, iron, gold, diamonds, crystals and feathers into katanas, shuriken, samurai armour, pickaxes and more.
 - **Falling:** falls of up to 3 blocks are safe. Each block more costs half a heart, so build stairs! Water, the Tengu Wings and the Spring boots keep you safe.
 - **Precious blocks:** iron, gold, diamond, crystal and rainbow blocks are counted (the number shows on the hotbar). The forge makes them one at a time, rainbow blocks come 16 at a time from quests, and breaking one you placed gives it back. All other blocks are unlimited.
@@ -56,7 +56,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 
 ## Worlds
 
-**🌸 Sakura World** is where you start. Near the start stands a **magic portal** with rune pillars. Its pad stays grey and asleep until you've completed **20 quests** in the sakura world. Then it wakes up, glowing and sparkling. Step on it to travel to:
+**🌸 Sakura World** is where you start. Near the start stands a **magic portal** with rune pillars. Its pad stays grey and asleep until you've completed **20 quests** in the sakura world **and** beaten the Pharaoh in the mountain's tomb. Then it wakes up, glowing and sparkling. Step on it to travel to:
 
 **🏜️ Ancient Egypt**
 - A bigger world than the sakura one: desert dunes, the Nile with palm trees, two oases and a ruined temple.
@@ -64,17 +64,20 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - The **Great Sphinx**, looking west towards the pyramids. There's a tunnel between its paws… and the secret room hides the golden **Khopesh of Anubis**, a sword that hits every enemy in front of you.
 - **Camels** to tame and ride.
 - **Mummies** walk at night.
+- **Boss: the Scorpion King.** After 15 quests in Egypt, a sealed door deep under the great pyramid crashes open (steps lead down on its south side). His shell is very hard… watch him closely. He spits poison: the **Sun Shield**, the prize of your first pyramid quest, protects you.
 - New quests such as "Pyramid treasure", and the top of the great pyramid is the summit to climb.
 
-The portal home is next to where you arrive. The other portal opens after **25 quests in Egypt** and leads to:
+The portal home is next to where you arrive. The other portal opens after **25 quests in Egypt** and beating the Scorpion King, and leads to:
 
 **🏛️ Ancient Rome**
 - Green hills, the river Tiber with a stone bridge, cypresses and umbrella pines, villas with red roofs, a brick aqueduct, the temple of Jupiter and the Pantheon.
 - **The Colosseum:** on arena days, walk into the arena and fight **gladiators** or **lions** while the crowd cheers. A bar shows how much strength they have left. Gladiators sometimes block with their shields (a charged slash breaks through), and lions crouch before they pounce: get out of the way! Your first win earns a Roman **Scutum** shield, so everything hurts you less.
 - **The Circus Maximus:** on race days, ride a horse two laps round the long middle wall, through the four golden arches (they turn green as you pass). Each lap is timed, and your best lap is your record.
 - **Ghost legionaries** march at night.
+- **Cobbled streets**, a forum with a fountain, and the **Roman baths**: a cold pool in a courtyard with columns, and a steaming hot bath that slowly fills your hearts.
+- **Boss: the Iron Centurion.** After 20 quests in Rome, walk into the Colosseum and his **war elephant** charges in first. Then the Centurion himself, behind a tower shield…
 - Portals take you back to Egypt or straight home.
-- **The end:** win **25 quests in Rome** to become the **Champion of Rome**. You get the 🌿 Golden Laurel (5 more hearts) and a fireworks finale. After that the worlds are still yours to play.
+- **The end:** beat the Iron Centurion and win **25 quests in Rome** to become the **Champion of Rome**. You get the 🌿 Golden Laurel (5 more hearts) and a fireworks finale. After that the worlds are still yours to play.
 
 **Going back:** when you return to a world you've played before, you can carry on or start its quests again. Your buildings stay, and an opened portal stays open.
 
@@ -93,6 +96,8 @@ Your things (katanas, tools, materials, fossils) travel with you. Each world kee
 | ![The Colosseum](screenshots/rome_colosseum.png) | ![Gladiator and lion in the arena](screenshots/rome_fight.png) |
 | ![The Circus Maximus](screenshots/rome_circus.png) | ![The aqueduct](screenshots/rome_aqueduct.png) |
 | ![The temple of Jupiter](screenshots/rome_temple.png) | ![Ghost legionaries at night](screenshots/rome_night.png) |
+| ![The Roman baths](screenshots/rome_baths.png) | ![The race arches](screenshots/rome_race_arches.png) |
+| ![The Scorpion King](screenshots/egypt_scorpion_king.png) | |
 
 ## Pictures
 
