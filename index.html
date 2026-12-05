@@ -1953,8 +1953,8 @@ function spawnBird() {
   const beak = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.09), new THREE.MeshLambertMaterial({ color: 0xffa020 })); beak.position.set(0, 0.04, 0.37); g.add(beak);
   const wing = sx => { const piv = new THREE.Group(); const w = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.22), mat); w.position.x = sx * 0.23; piv.add(w); piv.position.x = sx * 0.09; g.add(piv); return piv; };
   const r = 6 + Math.random() * 14, cx = r + Math.random() * (W - 2 * r), cz = r + Math.random() * (D - 2 * r);
-  const b = { g, wl: wing(-1), wr: wing(1), cx, cz, r, a: Math.random() * 6.28, w: (0.25 + Math.random() * 0.3) * (Math.random() < 0.5 ? -1 : 1), alt: 30, t: Math.random() * 10, retarget: 10 + Math.random() * 20, leaving: false, pos: g.position };
-  scene.add(g); birds.push(b);
+  const b = { g, wl: wing(-1), wr: wing(1), cx, cz, r, a: Math.random() * 6.28, w: (2.5 + Math.random() * 2) / r * (Math.random() < 0.5 ? -1 : 1), alt: 30, t: Math.random() * 10, retarget: 10 + Math.random() * 20, leaving: false, pos: g.position };
+  g.scale.setScalar(1.6); scene.add(g); birds.push(b);
 }
 function removeBird(b) { scene.remove(b.g); b.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); birds.splice(birds.indexOf(b), 1); }
 function updateBirds(dt, night) {
@@ -1972,7 +1972,7 @@ function updateBirds(dt, night) {
     b.wl.rotation.z = Math.sin(b.t * 12) * 0.7; b.wr.rotation.z = -Math.sin(b.t * 12) * 0.7;
   }
 }
-function targetBird(o, d, max) { let best = null, bt = max; for (const b of birds) { const p = b.pos, t = rayBox(o, d, [p.x - 0.45, p.y - 0.3, p.z - 0.45], [p.x + 0.45, p.y + 0.3, p.z + 0.45]); if (t != null && t < bt) { bt = t; best = b; } } return best ? { b: best, t: bt } : null; }
+function targetBird(o, d, max) { let best = null, bt = max; for (const b of birds) { const p = b.pos, t = rayBox(o, d, [p.x - 0.8, p.y - 0.5, p.z - 0.8], [p.x + 0.8, p.y + 0.5, p.z + 0.8]); if (t != null && t < bt) { bt = t; best = b; } } return best ? { b: best, t: bt } : null; }
 function hitBird(b) {
   burst(b.pos.x, b.pos.y, b.pos.z, 0xffffff, 14, 3); removeBird(b);
   const n = Math.random() < 0.4 ? 2 : 1; mats.feather += n; saveDirty = true; SFX.ding(); toast(`🐦 Got it! +${n} 🪶 Feather`); questEvent("bird");
