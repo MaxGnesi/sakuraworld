@@ -71,6 +71,9 @@
   #invName { height: 22px; font-size: 16px; color: #ffb7d5; }
   .matrow { font-size: 18px; font-weight: 700; margin: 4px 0 10px; }
   .matrow span { margin: 0 8px; }
+  #shopList { display: grid; grid-template-columns: 52px 260px 160px 110px; gap: 6px 10px; align-items: center; text-align: left; margin-bottom: 12px; }
+  #shopList .cost .no { color: #f88; }
+  #shopList small { color: #abc; }
   #forgeList { display: grid; grid-template-columns: 52px 220px 200px 110px; gap: 6px 10px; align-items: center; text-align: left; margin-bottom: 12px; }
   #forgeList .cost .no { color: #f88; }
   #forgeList small { color: #abc; }
@@ -138,6 +141,7 @@
     <b>Tip</b><span>Katanas and pickaxes wear out and go blunt. Repair them at the forge with 1 of their metal and 1 coal.</span>
     <b>Tip</b><span>Sleep in a bed to skip the night (not with enemies close by). Quest done quickly? Take a bonus quest from this menu.</span>
     <b>Tip</b><span>The cherry-blossom portal near the start leads to Sakura Valley: a calm world with no enemies, a farmhouse and a paddock for three horses. It's open from day one.</span>
+    <b>Tip</b><span>Every world has a market stall with a trader: right-click the counter to swap fish, feathers and metal for special gear (a samurai shield, papyrus sandals, a lapis amulet, a Roman helmet) and tasty food.</span>
     <b>Tip</b><span>Build a campfire: cook fish on it (heals twice as much), rest by it to heal, and hold a bow and right-click it to light 🔥 fire arrows (1 coal = 8).</span>
     <b>Tip</b><span>Lakes can't be filled in, but you can build bridges and docks on the water.</span>
     <b>Tip</b><span>Fossils are rare and deep. Some only turn up on fossil map days. Collect all six animals!</span>
@@ -169,6 +173,13 @@
   <h2>The game is paused.</h2>
   <div class="keys" id="helpKeys"></div>
   <button class="btn" id="helpDone">Back to the game (H)</button>
+</div>
+<div id="shop" class="screen menu hidden">
+  <h1 id="shopTitle">MARKET</h1>
+  <h2 id="shopGreet"></h2>
+  <div id="shopMats" class="matrow"></div>
+  <div id="shopList"></div>
+  <button class="btn" id="shopDone">Done (E)</button>
 </div>
 <div id="forge" class="screen menu hidden">
   <h1>FORGE</h1>
@@ -225,7 +236,7 @@ const IRON_BLOCK = 41, GOLD_BLOCK = 42, DIAMOND_BLOCK = 43, RAINBOW = 44, CRYSTA
 const FOSSIL0 = 51; // six fossil blocks: 51..56
 const isFossil = b => b >= FOSSIL0 && b < FOSSIL0 + 6;
 const SANDSTONE = 62, PALM = 63, PALM_LEAVES = 64, PORTAL = 65, PORTAL_STONE = 66, PORTAL_OFF = 67, MARBLE = 68, ROOF = 69, SHOJI = 70, TATAMI = 71, LACQUER = 72, MOSAIC = 73, LANTERN = 74, SEAL = 75; // ...and Rome's marble and red roof tiles // Egypt, and the magic portals between worlds
-const MUDBRICK = 76, GLAZED = 77, GLAZED_LION = 78, GLAZED_DRAGON = 79, BASALT = 80, GATE_SEAL = 81, CANOPIC = 82, CAMPFIRE = 83, ROSETTA = 84, PAPYRUS = 85, FIELD = 86; // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
+const MUDBRICK = 76, GLAZED = 77, GLAZED_LION = 78, GLAZED_DRAGON = 79, BASALT = 80, GATE_SEAL = 81, CANOPIC = 82, CAMPFIRE = 83, ROSETTA = 84, PAPYRUS = 85, FIELD = 86, STALL = 87; // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
 let tomb = null; // the mummy's tomb: a labyrinth deep in the mountain
 const TRANSP = { [PAPYRUS]: 1, [CAMPFIRE]: 1, [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
 const LEAFY = { [PAPYRUS]: 1, [LEAVES]: 1, [BLOSSOM]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
@@ -946,6 +957,59 @@ function pyramidPrize(pyr, delay) {
   else { mats.gold += 6; mats.diamond += 2; msg = "+6 🪙 Gold, +2 💎 Diamonds!"; }
   setTimeout(() => { SFX.fanfare(); burst(player.pos.x, player.pos.y + 2, player.pos.z, 0xf2c440, 30, 5); toast(`🔺 The treasure of ${pyr.name}: ${msg}<br><i>${pyr.fact}</i>`, true); }, delay);
 }
+// ---------- Markets ----------
+// Each world has a trader at a market stall. Right-click the counter to swap fish, feathers and metal for special gear and food.
+const SHOPS = {
+  sakura: { title: "🏮 KENJI'S STALL", greet: "Irasshaimase! Welcome! I trade fine things for fish, feathers and metal.", hat: "straw", robe: 0x3a4a8a, cloth: [LACQUER, SHOJI],
+    goods: [["gear", "tate", { iron: 4, gold: 2 }], ["mat", "onigiri", { fish: 2 }, 2], ["mat", "feather", { fish: 3 }, 2], ["mat", "diamond", { gold: 6 }, 1]] },
+  egypt: { title: "🐪 NEFERTARI'S MARKET", greet: "Welcome, traveller! Honey from the Nile, sandals of papyrus… what will you give me?", hat: "cloth", robe: 0xeee6d0, cloth: [SNOW, GLAZED],
+    goods: [["gear", "sandals", { gold: 3, feather: 2 }], ["mat", "honeycake", { fish: 2 }, 2], ["mat", "feather", { gold: 1 }, 2], ["mat", "diamond", { gold: 6 }, 1]] },
+  babylon: { title: "🦁 THE BAZAAR OF BABYLON", greet: "Shalom, friend! Lapis from the mountains, dates from the palm groves. A fair trade, by the laws of Hammurabi!", hat: "cap", robe: 0x8a2a5a, cloth: [GLAZED, MUDBRICK],
+    goods: [["gear", "amulet", { diamond: 2, gold: 2 }], ["mat", "dates", { fish: 2 }, 2], ["mat", "firearrow", { gold: 1 }, 8], ["mat", "diamond", { gold: 6 }, 1]] },
+  rome: { title: "🏛️ MARCUS'S TABERNA", greet: "Salve! The best shop in the Forum. Helmets for the brave, olives for the hungry!", hat: "none", robe: 0xf0ece0, cloth: [ROOF, MARBLE],
+    goods: [["gear", "galea", { iron: 5, gold: 1 }], ["mat", "olives", { fish: 2 }, 2], ["mat", "pilum", { iron: 1 }, 6], ["mat", "diamond", { gold: 6 }, 1]] } };
+const SHOP = SHOPS[KIT] || SHOPS.sakura;
+let shop = null, traderMesh = null; // { x, y, z }: the counter
+function addShop() { // a market stall with a trader, near the world's busy spot
+  const anchor = { sakura: [SPAWN_X + 2, SPAWN_Z + 9], valley: [SPAWN_X - 6, SPAWN_Z + 8], egypt: [48, 38], babylon: [58, BAB.road + 9], rome: [90, 46] }[WORLD] || [SPAWN_X, SPAWN_Z + 8];
+  const solid = b => b && b !== WATER && !LEAFY[b] && !isLog(b);
+  const gTop = (x, z) => { let y = H - 2; while (y > 0) { const b = get(x, y, z); if (b && !LEAFY[b] && !isLog(b) && b !== PAPYRUS) break; y--; } return y; };
+  for (let r = 0; r <= 16; r++) for (let k = 0; k < Math.max(1, r * 8); k++) { const a = k / Math.max(1, r * 8) * Math.PI * 2, x = Math.round(anchor[0] + Math.cos(a) * r), z = Math.round(anchor[1] + Math.sin(a) * r);
+    if (x < 4 || z < 4 || x > W - 5 || z > D - 5) continue; const y = gTop(x, z); let ok = solid(get(x, y, z));
+    for (let dx = -2; dx <= 2 && ok; dx++) for (let dz = -2; dz <= 2 && ok; dz++) { const t = gTop(x + dx, z + dz); // gently uneven ground is fine: it gets levelled
+      if (Math.abs(t - y) > 1 || !solid(get(x + dx, t, z + dz)) || monumentAt(x + dx, y + 1, z + dz) || portals.some(p => Math.abs(p.x - x - dx) < 5 && Math.abs(p.z - z - dz) < 4)) ok = false;
+      for (let yy = t + 1; yy <= y + 5 && ok; yy++) { const b = get(x + dx, yy, z + dz); if (b && !LEAFY[b] && !isLog(b) && b !== PAPYRUS) ok = false; } }
+    if (!ok) continue;
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { if (gTop(x + dx, z + dz) < y) setB(x + dx, y, z + dz, get(x, y, z)); for (let yy = y + 1; yy <= y + 6; yy++) setB(x + dx, yy, z + dz, AIR); }
+    for (let dx = -1; dx <= 1; dx++) setB(x + dx, y + 1, z, dx ? PLANKS : STALL); // the counter
+    for (const dx of [-2, 2]) for (const dz of [-2, 0]) for (let yy = y + 1; yy <= y + 3; yy++) setB(x + dx, yy, z + dz, LOG); // posts
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 1; dz++) setB(x + dx, y + 4, z + dz, SHOP.cloth[(dx + 2) % 2]); // a striped awning
+    shop = { x, y: y + 1, z }; saveDirty = true; return; }
+}
+function makeTrader() { // a friendly trader standing behind the counter
+  if (traderMesh) scene.remove(traderMesh); if (!shop) return;
+  const g = new THREE.Group(), M = c => new THREE.MeshLambertMaterial({ color: c }), box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z); g.add(m); return m; };
+  box(0.5, 0.75, 0.3, 0x4a3a2a, 0, 0.375, 0); box(0.56, 0.75, 0.34, SHOP.robe, 0, 1.12, 0); box(0.16, 0.6, 0.16, SHOP.robe, -0.36, 1.1, 0); box(0.16, 0.6, 0.16, SHOP.robe, 0.36, 1.1, 0);
+  box(0.42, 0.42, 0.42, 0xd8a878, 0, 1.72, 0); box(0.07, 0.07, 0.02, 0x222222, -0.1, 1.76, 0.21); box(0.07, 0.07, 0.02, 0x222222, 0.1, 1.76, 0.21); box(0.16, 0.04, 0.02, 0xa04040, 0, 1.62, 0.21);
+  if (SHOP.hat === "straw") { box(0.9, 0.06, 0.9, 0xd8b860, 0, 1.96, 0); box(0.4, 0.14, 0.4, 0xd8b860, 0, 2.04, 0); }
+  else if (SHOP.hat === "cloth") { box(0.48, 0.18, 0.48, 0xf4f0e0, 0, 1.96, 0); box(0.48, 0.4, 0.08, 0xf4f0e0, 0, 1.7, -0.22); }
+  else if (SHOP.hat === "cap") box(0.4, 0.3, 0.4, 0xd8b030, 0, 2.06, 0);
+  g.position.set(shop.x + 0.5, shop.y, shop.z - 0.5); scene.add(g); traderMesh = g;
+}
+let shopTip = false;
+function updateTrader(dt) {
+  if (!traderMesh) return; const dx = player.pos.x - traderMesh.position.x, dz = player.pos.z - traderMesh.position.z, d = Math.hypot(dx, dz);
+  if (d < 10) traderMesh.rotation.y = Math.atan2(dx, dz); traderMesh.children[1].position.y = 1.12 + Math.sin(clock * 2) * 0.02;
+  if (d < 5 && !shopTip) { shopTip = true; toast(`${SHOP.title.split(" ")[0]} "${SHOP.greet}" Right-click the counter to trade.`); } else if (d > 12) shopTip = false;
+}
+function renderShop() {
+  $("shopTitle").textContent = SHOP.title; $("shopGreet").textContent = SHOP.greet; $("shopMats").innerHTML = matsHTML();
+  $("shopList").innerHTML = SHOP.goods.map(([kind, k, cost, n], i) => { const owned = kind === "gear" && unlocked.has(k), can = !owned && Object.keys(cost).every(m => mats[m] >= cost[m]);
+    const costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
+    const icon = kind === "gear" ? iconHTML(k) : MAT[k] ? MAT[k].icon : ITEMS[k] ? iconHTML(k) : "?", name = kind === "gear" ? ITEMS[k].name : `${n} × ${MAT[k] ? MAT[k].name : ITEMS[k].name}`;
+    const desc = kind === "gear" ? ITEMS[k].desc : MAT[k] && MAT[k].food ? "Special food: heals 8 ♥ (press F to eat)" : k === "feather" ? "For the glider and the best bows" : k === "firearrow" ? "Your bow shoots them first. Mummies burn!" : k === "pilum" ? "Roman throwing spears" : "Swap your gold for a diamond";
+    return `<div class="slot">${icon}</div><div><b>${name}</b><br><small>${desc}</small></div><div class="cost">${costH}</div><button class="btn" style="font-size:15px;padding:8px 14px" data-s="${i}" ${can ? "" : "disabled"}>${owned ? "✔ Have it" : "Trade"}</button>`; }).join("");
+}
 function readRosetta() {
   const site = egySites.find(s => s.key === "rosetta"); if (site && !site.read) { site.read = true; mats.diamond += 1; saveDirty = true; SFX.ding(); }
   toast("📜 <b>The Rosetta Stone!</b> The same message is written three times: in hieroglyphs, in Demotic (everyday Egyptian writing) and in Greek. People could still read Greek, so in 1822 Jean-François Champollion compared them and finally cracked the hieroglyphs! The real stone is in the British Museum in London.", true);
@@ -1212,7 +1276,7 @@ const jit = (R, c, v) => c.map(k => Math.max(0, Math.min(255, k + (R() - 0.5) * 
 const T = { GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, LOG_SIDE: 4, LOG_TOP: 5, LEAVES: 6, PLANKS: 7, GLASS: 8, SAND: 9, BEDROCK: 10, BRICK: 11, COBBLE: 12, BLOSSOM: 13, CHERRY_SIDE: 14, CHERRY_TOP: 15, PETAL_TOP: 16, PETAL_SIDE: 17, DOOR_LOW: 18, DOOR_UP: 19,
   WATER: 20, COAL_ORE: 21, IRON_ORE: 22, GOLD_ORE: 23, DIAMOND_ORE: 24, FORGE_FRONT: 25, FORGE_SIDE: 26, FORGE_TOP: 27, CHEST_FRONT: 28, CHEST_SIDE: 29, CHEST_TOP: 30, TREASURE_FRONT: 31, TREASURE_SIDE: 32,
   BED_TOP: 33, BED_SIDE: 34, BIRCH_SIDE: 35, BIRCH_TOP: 36, BIRCH_LEAVES: 37, PINE_SIDE: 38, PINE_TOP: 39, PINE_LEAVES: 40, MAPLE: 41, IRON_BLOCK: 42, GOLD_BLOCK: 43, DIAMOND_BLOCK: 44, RAINBOW: 45, CRYSTAL: 46, SNOW_TOP: 47, SNOW_SIDE: 48, GRANITE: 49, TOMB_BRICK: 50, TOMB_GLYPH: 51, LAMP: 52, FOSSIL0: 53,
-  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85 };
+  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87 };
 const doorWood = (x, y, R) => jit(R, x % 5 === 0 ? [120, 84, 46] : [158, 116, 66], 14);
 const stoneCol = (R) => R() < 0.12 ? jit(R, [100, 100, 104], 14) : jit(R, [128, 128, 130], 18);
 const ringTop = (bark, a, b) => (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7 ? bark : jit(R, Math.floor(d) % 3 === 0 ? a : b, 12); };
@@ -1317,6 +1381,9 @@ paint(T.ROSETTA, (x, y, R) => { const bg = () => jit(R, [62, 64, 72], 8); if (x 
 paint(T.PAPYRUS, (x, y, R) => { for (const sx of [3, 8, 12]) { if (x === sx && y > 3) return jit(R, [70, 140, 50], 14);
     if (y <= 4 && Math.abs(x - sx) <= (5 - y) * 0.7 + 0.3 && R() < 0.85) return jit(R, [150, 190, 70], 20); } return [0, 0, 0, 0]; }, 96);
 paint(T.FIELD, (x, y, R) => x % 4 === 3 ? jit(R, [96, 70, 40], 8) : y % 3 === 0 ? jit(R, [214, 180, 80], 16) : jit(R, [110, 160, 60], 16), 97); // rows of wheat and flax
+paint(T.STALL_SIDE, (x, y, R) => y < 3 ? jit(R, [150, 40, 40], 10) : y === 3 ? jit(R, [230, 190, 60], 10) : (x % 5 === 0 ? jit(R, [110, 76, 40], 10) : jit(R, [168, 124, 72], 12)), 98); // a market counter
+paint(T.STALL_TOP, (x, y, R) => { const k = (Math.floor(x / 4) + Math.floor(y / 4) * 3) % 5, c = [[230, 60, 50], [250, 190, 40], [120, 200, 70], [240, 140, 40], [190, 120, 220]][k], d = Math.hypot(x % 4 - 1.5, y % 4 - 1.5);
+  return d < 1.6 ? jit(R, c, 20) : jit(R, [168, 124, 72], 12); }, 99); // fruit and goods laid out to sell
 paint(T.CAMPFIRE_TOP, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 6.5 ? jit(R, [128, 126, 124], 18) : d > 5.2 ? jit(R, [70, 70, 74], 8) : d < 2.5 ? jit(R, [255, 220, 90], 30) : jit(R, R() < 0.5 ? [255, 120, 20] : [120, 40, 10], 30); }, 94);
 paint(T.GATE_SEAL, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5), a = Math.atan2(y - 7.5, x - 7.5), rim = 2.2 + 4.3 * Math.pow(Math.abs(Math.cos(4 * a)), 6);
   return x === 0 || y === 0 || x === 15 || y === 15 ? [190, 146, 40] : d < rim ? jit(R, [246, 206, 70], 16) : jit(R, [24, 60, 150], 10); }, 91); // Ishtar's eight-pointed star
@@ -1349,7 +1416,7 @@ function tileFor(b, f) { // faces: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z
     case FENCE: case GATE_X: case GATE_Z: case GATE_XO: case GATE_ZO: return T.PLANKS;
     case SANDSTONE: return tb ? T.SANDSTONE_TOP : T.SANDSTONE_SIDE;
     case PALM: return tb ? T.PALM_TOP : T.PALM_SIDE;
-    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
+    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
     case DIRT: return T.DIRT; case STONE: return T.STONE; case LEAVES: return T.LEAVES; case PLANKS: return T.PLANKS;
     case GLASS: return T.GLASS; case SAND: return T.SAND; case BEDROCK: return T.BEDROCK; case BRICK: return T.BRICK; case COBBLE: return T.COBBLE;
     case WATER: return T.WATER; case COAL_ORE: return T.COAL_ORE; case IRON_ORE: return T.IRON_ORE; case GOLD_ORE: return T.GOLD_ORE; case DIAMOND_ORE: return T.DIAMOND_ORE;
@@ -1485,8 +1552,9 @@ const zombies = [], arrows = [], parts = [], fishes = [], birds = [];
 let saveDirty = false, playing = false;
 // things you own: materials (counted) and unlocked special items (swords, armour, metal blocks...)
 const MAT = { coal: { icon: "⚫", name: "Coal" }, iron: { icon: "🔩", name: "Iron" }, gold: { icon: "🪙", name: "Gold" }, diamond: { icon: "💎", name: "Diamond" }, fish: { icon: "🐟", name: "Fish" },
-  feather: { icon: "🪶", name: "Feather" }, crystal: { icon: "🔮", name: "Crystal" }, cooked: { icon: "🍢", name: "Cooked fish" }, firearrow: { icon: "🔥", name: "Fire arrows" } };
-const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0, pilum: 0, cooked: 0, firearrow: 0 }; // shuriken: how many throwing stars you carry
+  feather: { icon: "🪶", name: "Feather" }, crystal: { icon: "🔮", name: "Crystal" }, cooked: { icon: "🍢", name: "Cooked fish" }, firearrow: { icon: "🔥", name: "Fire arrows" },
+  onigiri: { icon: "🍙", name: "Onigiri (rice balls)", food: 1 }, honeycake: { icon: "🍯", name: "Honey cakes", food: 1 }, dates: { icon: "🌴", name: "Dates", food: 1 }, olives: { icon: "🫒", name: "Olives and bread", food: 1 } };
+const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0, pilum: 0, cooked: 0, firearrow: 0, onigiri: 0, honeycake: 0, dates: 0, olives: 0 }; // shuriken: how many throwing stars you carry
 let blocksV1 = false; // precious blocks are counted (older saves get a starter stock once)
 const unlocked = new Set();
 // wear: how many times each katana / pickaxe has been used. When it reaches the item's "dur" it goes blunt (never disappears).
@@ -1625,7 +1693,7 @@ function burst(x, y, z, color, n = 10, spd = 3) {
     parts.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * spd, Math.random() * spd, (Math.random() - 0.5) * spd), life: 0.5 + Math.random() * 0.4 });
   }
 }
-const BLOCK_COL = { [ROSETTA]: 0x40424a, [PAPYRUS]: 0x5aa040, [FIELD]: 0x9ab050, [CAMPFIRE]: 0xff8a20, [GRASS]: 0x6aa83a, [DIRT]: 0x86603f, [STONE]: 0x808082, [LOG]: 0x6c5434, [LEAVES]: 0x3a7a28, [PLANKS]: 0xa88652, [GLASS]: 0xcfe8ff, [SAND]: 0xdbcda0, [BRICK]: 0x9a402e, [COBBLE]: 0x8a8a8c,
+const BLOCK_COL = { [STALL]: 0xe0503a, [ROSETTA]: 0x40424a, [PAPYRUS]: 0x5aa040, [FIELD]: 0x9ab050, [CAMPFIRE]: 0xff8a20, [GRASS]: 0x6aa83a, [DIRT]: 0x86603f, [STONE]: 0x808082, [LOG]: 0x6c5434, [LEAVES]: 0x3a7a28, [PLANKS]: 0xa88652, [GLASS]: 0xcfe8ff, [SAND]: 0xdbcda0, [BRICK]: 0x9a402e, [COBBLE]: 0x8a8a8c,
   [BLOSSOM]: 0xffb7d5, [CHERRY]: 0x56302e, [PETALGRASS]: 0x9ab060, [WATER]: 0x3a78d0, [COAL_ORE]: 0x333336, [IRON_ORE]: 0xd8aa82, [GOLD_ORE]: 0xfad232, [DIAMOND_ORE]: 0x5aebe6,
   [FORGE]: 0x707074, [CHEST]: 0xa06e37, [TREASURE]: 0xebb928, [BED]: 0xdc3c50, [BIRCH]: 0xdedcd4, [BIRCH_LEAVES]: 0x82b446, [PINE]: 0x4a3420, [PINE_LEAVES]: 0x2c5a36, [MAPLE_LEAVES]: 0xe0702a,
   [IRON_BLOCK]: 0xd7d7de, [GOLD_BLOCK]: 0xfacd3c, [DIAMOND_BLOCK]: 0x6ee6e4, [RAINBOW]: 0xff66cc, [CRYSTAL]: 0xc07cff, [SNOW]: 0xf0f4fa, [GRANITE]: 0x60525a, [MUDBRICK]: 0xc6a06c, [GLAZED]: 0x1c48a8, [GLAZED_LION]: 0x1c48a8, [GLAZED_DRAGON]: 0x1c48a8, [BASALT]: 0x36363c, [GATE_SEAL]: 0xf2c440, [CANOPIC]: 0xf0e8d2, [SHOJI]: 0xf4eedc, [TATAMI]: 0xc4be78, [LACQUER]: 0xd63022, [MOSAIC]: 0x285ca8, [SEAL]: 0x785630, [LANTERN]: 0xffb040, [TOMB_BRICK]: 0xd8c086, [TOMB_GLYPH]: 0xd8c086, [LAMP]: 0xffb040 };
@@ -2171,7 +2239,7 @@ function fossilClue(x, y, z) { // digging right next to the map's fossil shows b
   burst(x + 0.5, y + 0.5, z + 0.5, 0xf4ecd2, 22, 2.5); SFX.ding();
   if (!q.clued) { q.clued = true; toast("🦴 Bits of bone in the dirt… the fossil is right next to here!"); } else toast("🦴 More bits of bone… so close!");
 }
-const maxHp = () => 20 + (unlocked.has("mask") ? 8 : 0) + (unlocked.has("crown") ? 10 : 0) + (unlocked.has("laurel") ? 10 : 0) + (unlocked.has("tablet") ? 10 : 0);
+const maxHp = () => 20 + (unlocked.has("amulet") ? 4 : 0) + (unlocked.has("mask") ? 8 : 0) + (unlocked.has("crown") ? 10 : 0) + (unlocked.has("laurel") ? 10 : 0) + (unlocked.has("tablet") ? 10 : 0);
 
 // ---------- Birds (day only; shoot them for feathers) ----------
 let birdT = 0;
@@ -2457,6 +2525,10 @@ addItem("laurel", { gear: true, icon: "🌿", name: "Golden Laurel", need: "rome
 addItem("mask", { gear: true, icon: "🎭", name: "Khufu's Golden Mask", need: "pyramid_treasure", desc: "4 extra hearts. The treasure of the Great Pyramid!" });
 addItem("ankh", { gear: true, icon: "☥", name: "Ankh", need: "pyramid_treasure", desc: "The Egyptian sign of life: your hearts come back twice as fast. From the Step Pyramid" });
 addItem("scarab", { gear: true, icon: "🪲", name: "Golden Scarab", need: "pyramid_treasure", desc: "Gold you mine counts double. From the Bent Pyramid" });
+addItem("tate", { gear: true, icon: "🛡️", name: "Tate (samurai shield)", need: "shop", desc: "A wooden samurai shield: everything hurts you a bit less" });
+addItem("sandals", { gear: true, icon: "🩴", name: "Papyrus sandals", need: "shop", desc: "Light Egyptian sandals woven from papyrus: you walk and run faster" });
+addItem("amulet", { gear: true, icon: "🧿", name: "Lapis amulet", need: "shop", desc: "A blue lapis lazuli charm from Babylon: 2 extra hearts" });
+addItem("galea", { gear: true, icon: "🪖", name: "Galea (legion helmet)", need: "shop", desc: "A Roman soldier's helmet: falls hurt you half as much" });
 addItem("crown", { gear: true, icon: "👑", name: "Pharaoh's crown", need: "tomb", desc: "5 extra hearts. Only in the mummy's tomb!" });
 addItem("scutum", { gear: true, icon: "🛡", name: "Scutum (Roman shield)", need: "arena", desc: "A legionary's big shield. Everything hurts you less" });
 addItem("sunshield", { gear: true, icon: "☀️", name: "Sun Shield", need: "pyramid", desc: "A golden shield blessed by the sun god Ra. Scorpion poison can't hurt you" });
@@ -2537,7 +2609,7 @@ HARD[CHEST] = 0.5; HARD[BED] = 0.5; for (const b of [DOOR_A, DOOR_B, DOOR_AO, DO
 HARD[SHOJI] = 0.2; HARD[TATAMI] = 0.3; HARD[LACQUER] = 0.4; HARD[MOSAIC] = 0.6; HARD[LANTERN] = 0.2; HARD[CAMPFIRE] = 0.3; HARD[PAPYRUS] = 0.1; HARD[FIELD] = 0.4;
 HARD[MUDBRICK] = 0.5; HARD[GLAZED] = HARD[GLAZED_LION] = HARD[GLAZED_DRAGON] = 0.7; HARD[BASALT] = 1.2;
 HARD[SANDSTONE] = 0.6; HARD[PALM] = 0.4; HARD[MARBLE] = 0.7; HARD[ROOF] = 0.5;
-const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99, [SEAL]: 99, [GATE_SEAL]: 99, [CANOPIC]: 99 }; // granite needs an iron pickaxe; the tomb can't be broken at all
+const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99, [SEAL]: 99, [GATE_SEAL]: 99, [CANOPIC]: 99, [STALL]: 99 }; // granite needs an iron pickaxe; the tomb can't be broken at all
 let mining = null, lmb = false, tooHardT = 0, regrow = [];
 // ---------- Magic walls ----------
 // The great monuments of the ancient worlds can't be broken: a magic keeps them as they were. Treasure chests and jars inside still work,
@@ -2643,6 +2715,7 @@ function secondary() {
     if (isGate(hb)) { const open = hb <= GATE_Z; if (!open && cellHasEntity(hit.x, hit.y, hit.z)) return;
       setB(hit.x, hit.y, hit.z, open ? hb + 2 : hb - 2); tone("triangle", open ? 320 : 220, open ? 200 : 130, 0.12, 0.2); noiseBurst(0.05, 0.25, 800); cool = 0.25; return; }
     if (hb === FORGE) { openMenu("forge"); return; }
+    if (hb === STALL) { openMenu("shop"); return; }
     if (hb === ROSETTA) { readRosetta(); cool = 0.4; return; }
     if (hb === CAMPFIRE) { useCampfire(hit.x, hit.y, hit.z); cool = 0.3; return; }
     if (hb === CHEST) { openMenu("inv", hit.x + "," + hit.y + "," + hit.z); return; }
@@ -2688,7 +2761,7 @@ function perfectDodge() { // dodged just as something attacked: time slows down 
 function hurtPlayer(n, kx, kz, fall) {
   if (player.dead) return;
   if (dodgeT > 0 && !fall) { if (flurryT <= 0 && zombies.some(z => z.pos.distanceTo(player.pos) < 12)) perfectDodge(); return; }
-  player.hp -= n * armour() * (unlocked.has("scutum") ? 0.8 : 1) * (peaceful ? 0.5 : 1); player.hurtT = 5; SFX.hurt(); // peaceful: everything hurts half as much
+  player.hp -= n * armour() * (unlocked.has("scutum") ? 0.8 : 1) * (unlocked.has("tate") ? 0.85 : 1) * (fall && unlocked.has("galea") ? 0.5 : 1) * (peaceful ? 0.5 : 1); player.hurtT = 5; SFX.hurt(); // peaceful: everything hurts half as much
   player.vel.x += kx * 7; player.vel.z += kz * 7; player.vel.y = Math.max(player.vel.y, 4);
   const h = $("hurt"); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 180);
   if (player.hp <= 0.01) { player.hp = 0; player.dead = true; if (riding) dismount(); if (quest && quest.type === "survive" && !quest.done) { quest.failed = true; hudCache = ""; } document.exitPointerLock && document.exitPointerLock(); if (padPlay) leaveGame();
@@ -2705,8 +2778,10 @@ function useCampfire(x, y, z) { // hold a bow: dip arrows in pitch and light the
   toast(`🍢 Sizzle! A cooked fish (you have ${mats.cooked}). Press F to eat it: +6 ♥`); }
 function eatFish() {
   if (player.dead) return;
-  if (!mats.fish && !mats.cooked) { toast("No fish yet: catch one in a lake with your katana. Cook it on a campfire to heal more!"); return; }
+  const treat = ["onigiri", "honeycake", "dates", "olives"].find(k => mats[k] > 0);
+  if (!mats.fish && !mats.cooked && !treat) { toast("No food yet: catch a fish in a lake with your katana (cook it on a campfire to heal more), or buy food at the market!"); return; }
   if (player.hp >= maxHp()) { toast("You're not hungry, your hearts are full."); return; }
+  if (treat) { mats[treat]--; player.hp = Math.min(maxHp(), player.hp + 16); saveDirty = true; tone("sine", 450, 800, 0.2, 0.2); toast(`😋 ${MAT[treat].icon} ${MAT[treat].name}: delicious! +8 ♥`); return; }
   if (mats.cooked) { mats.cooked--; player.hp = Math.min(maxHp(), player.hp + 12); saveDirty = true; tone("sine", 400, 700, 0.2, 0.2); toast("😋 Yummy cooked fish! +6 ♥"); return; }
   mats.fish--; player.hp = Math.min(maxHp(), player.hp + 6); saveDirty = true; tone("sine", 400, 600, 0.15, 0.2); toast("😋 Raw fish… +3 ♥. Cooked on a campfire it heals twice as much!");
 }
@@ -3205,7 +3280,7 @@ const ammoHTML = key => { const it = ITEMS[key]; if (it.ammo) return `<i class="
 const slotHTML = (key, i, extra) => `<div class="slot${i === sel ? " sel" : ""}${extra || ""}" data-i="${i}" data-name="${esc(ITEMS[key].name)}"><span>${i + 1}</span>${iconHTML(key)}${ammoHTML(key)}</div>`;
 function buildHotbar() { $("hotbar").innerHTML = HOTBAR.map((k, i) => slotHTML(k, i)).join(""); }
 function selectSlot(i) { sel = (i + HOTBAR.length) % HOTBAR.length; buildHotbar(); buildHeld(); if (menu === "inv") renderInv(); }
-const matsHTML = () => Object.keys(MAT).map(m => `<span title="${MAT[m].name}">${MAT[m].icon} ${mats[m]}</span>`).join("");
+const matsHTML = () => Object.keys(MAT).filter(m => !MAT[m].food || mats[m]).map(m => `<span title="${MAT[m].name}">${MAT[m].icon} ${mats[m]}</span>`).join("");
 function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 let hudCache = "";
 function updateHud(night) {
@@ -3231,10 +3306,10 @@ let menu = null, chestKey = null, dragSrc = null;
 function renderInv() {
   $("invMats").innerHTML = matsHTML();
   $("invGrid").innerHTML = INV_ORDER.filter(k => !ITEMS[k].world || ITEMS[k].world === KIT).map(k => { const ok = have(k), it = ITEMS[k];
-    const tip = ok ? it.name : `${it.name}: ${it.need === "forge" ? "make it at the forge" : it.need === "tomb" ? "find it in the mummy's tomb" : it.need === "rome" ? "become the Champion of Rome" : it.need === "sphinx" ? "find it in the Great Sphinx's secret room" : it.need === "arena" ? "win an arena fight in the Colosseum" : it.need === "pyramid" ? "win a pyramid treasure quest in Egypt" : "win it in a daily quest"}`;
+    const tip = ok ? it.name : `${it.name}: ${it.need === "forge" ? "make it at the forge" : it.need === "tomb" ? "find it in the mummy's tomb" : it.need === "rome" ? "become the Champion of Rome" : it.need === "sphinx" ? "find it in the Great Sphinx's secret room" : it.need === "arena" ? "win an arena fight in the Colosseum" : it.need === "pyramid" ? "win a pyramid treasure quest in Egypt" : it.need === "shop" ? "trade for it at the market" : it.need === "pyramid_treasure" ? "find it in a pyramid in Egypt" : "win it in a daily quest"}`;
     return `<div class="slot pick${ok ? "" : " locked"}" ${ok ? 'draggable="true"' : ""} data-k="${k}" data-name="${esc(tip)}">${iconHTML(k)}</div>`; }).join("");
   $("invGear").innerHTML = GEAR_ORDER.map(k => { const ok = have(k), it = ITEMS[k];
-    return `<div class="slot ${ok ? "owned" : "locked"}" data-gear="1" data-name="${esc(it.name + ": " + it.desc + (ok ? " (you have it!)" : it.need === "forge" ? " (make it at the forge)" : it.need === "tomb" ? " (find it in the mummy's tomb)" : it.need === "rome" ? " (become the Champion of Rome)" : it.need === "sphinx" ? " (find it in the Great Sphinx's secret room)" : it.need === "arena" ? " (win an arena fight in the Colosseum)" : it.need === "pyramid" ? " (win a pyramid treasure quest in Egypt)" : " (win it in a daily quest)"))}">${iconHTML(k)}</div>`; }).join("");
+    return `<div class="slot ${ok ? "owned" : "locked"}" data-gear="1" data-name="${esc(it.name + ": " + it.desc + (ok ? " (you have it!)" : it.need === "forge" ? " (make it at the forge)" : it.need === "tomb" ? " (find it in the mummy's tomb)" : it.need === "rome" ? " (become the Champion of Rome)" : it.need === "sphinx" ? " (find it in the Great Sphinx's secret room)" : it.need === "arena" ? " (win an arena fight in the Colosseum)" : it.need === "pyramid" ? " (win a pyramid treasure quest in Egypt)" : it.need === "shop" ? " (trade for it at the market)" : it.need === "pyramid_treasure" ? " (find it in a pyramid in Egypt)" : " (win it in a daily quest)"))}">${iconHTML(k)}</div>`; }).join("");
   $("invFossils").innerHTML = FOSSILS.map((f, i) => { const n = fossils[f.key];
     return `<div class="slot ${n ? "owned" : "locked"}" data-gear="1" data-name="${esc(n ? `${f.name}: you found ${n}` : LOOSE_FOSSILS.includes(i) ? "??? Not found yet: rare, deep in the stone and the mountain" : "??? Not found yet: only found with a fossil map quest")}"><img src="${tileCanvas[T.FOSSIL0 + i].toDataURL()}"></div>`; }).join("");
   $("invBar").innerHTML = HOTBAR.map((k, i) => slotHTML(k, i, " pick").replace('class="slot', 'draggable="true" class="slot')).join("");
@@ -3266,7 +3341,7 @@ $("forgeList").addEventListener("click", e => {
 function openMenu(which, ck) {
   menu = which; chestKey = ck || null; for (const k in keys) keys[k] = false;
   if (mapOpen) toggleMap();
-  if (which === "inv") { renderInv(); $("invName").textContent = ""; } else if (which === "forge") renderForge();
+  if (which === "inv") { renderInv(); $("invName").textContent = ""; } else if (which === "forge") renderForge(); else if (which === "shop") renderShop();
   if (padPlay) { leaveGame(); show(which); } else if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
   else { leaveGame(); show(which); } // not playing with the mouse captured (e.g. the game was paused): just show it
 }
@@ -3302,7 +3377,12 @@ $("inv").addEventListener("drop", e => {
   }
   saveDirty = true; renderInv();
 });
-$("invDone").onclick = closeMenu; $("forgeDone").onclick = closeMenu; $("helpDone").onclick = closeMenu;
+$("invDone").onclick = closeMenu; $("forgeDone").onclick = closeMenu; $("shopDone").onclick = closeMenu;
+$("shopList").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b || b.disabled) return;
+  const [kind, k, cost, n] = SHOP.goods[+b.dataset.s]; for (const m in cost) mats[m] -= cost[m];
+  if (kind === "gear") { unlock(k); SFX.fanfare(); toast(`🤝 A good trade! You got: ${ITEMS[k].icon} ${ITEMS[k].name}. ${ITEMS[k].desc}.`, true); }
+  else { mats[k] += n; if (ITEMS[k] && ITEMS[k].ammo) unlock(k); SFX.ding(); toast(`🤝 +${n} ${MAT[k] ? MAT[k].icon + " " + MAT[k].name : ITEMS[k].name}`); }
+  saveDirty = true; buildHotbar(); renderShop(); }); $("helpDone").onclick = closeMenu;
 $("helpKeys").innerHTML = $("controls").innerHTML;
 $("showHelp").onclick = () => { menu = "help"; show("help"); };
 
@@ -3334,7 +3414,7 @@ addEventListener("mousemove", e => { if (document.pointerLockElement !== rendere
 renderer.domElement.addEventListener("mousedown", e => { if (document.pointerLockElement !== renderer.domElement) return; if (e.button === 0) { lmb = true; primary(); } if (e.button === 2) secondary(); });
 addEventListener("mouseup", e => { if (e.button === 0) { lmb = false; mining = null; } });
 addEventListener("contextmenu", e => e.preventDefault());
-function show(id) { for (const s of ["title", "pause", "dead", "inv", "forge", "help", "finale", "back"]) $(s).classList.toggle("hidden", s !== id); $("hud").classList.toggle("hidden", id === "title"); }
+function show(id) { for (const s of ["title", "pause", "dead", "inv", "forge", "shop", "help", "finale", "back"]) $(s).classList.toggle("hidden", s !== id); $("hud").classList.toggle("hidden", id === "title"); }
 function lock() { audio(); renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock(); }
 function showPause() { $("bonusQ").classList.toggle("hidden", !(quest && quest.done && !quest.bonus)); $("swapQ").classList.toggle("hidden", !(quest && !quest.done && swapDay !== dayNum && !quest.key)); const gate = portals.find(p => p.need > 0 && WORLDS[p.to]);
   const bossInfo = WORLD === "valley" ? " · 🌸 a calm valley: no enemies here" : WORLD === "sakura" ? (unlocked.has("crown") ? " · 👑 Pharaoh beaten" : " · 👑 Pharaoh: not beaten yet") : WORLD === "egypt" ? (bosses.scorpion ? " · 🦂 Scorpion King beaten" : ` · 🦂 Scorpion King: ${questsDone >= LAIR_NEED ? "his door is open!" : `door opens at ${LAIR_NEED} quests`}`)
@@ -3400,7 +3480,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, swapDay, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
-      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, placed: [...placedSet], egy: egySites, egyptV2: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, yaw: h.yaw })) }));
+      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, placed: [...placedSet], egy: egySites, shop, egyptV2: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, yaw: h.yaw })) }));
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && ITEMS[k].gear), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) {}
 }
 function applyProfile(newWorld) { // what travels between worlds: what you wear, your fossils, boss wins and records. Weapons, tools and materials stay in each world.
@@ -3440,7 +3520,7 @@ function load() {
     if (WORLD === "rome" && !o.streetsV1) { addStreets(); saveDirty = true; }
     if (WORLD === "rome" && !o.spinaV2) { const C = ROME.cir; for (let x = C.x0 + 4; x <= C.x1 - 4; x++) if (world[I(x, ROME.L + 1, C.cz)] === MARBLE && world[I(x, ROME.L + 2, C.cz)] === AIR) world[I(x, ROME.L + 2, C.cz)] = MARBLE; saveDirty = true; } // the middle wall grew one block
     applyProfile();
-    placedSet = new Set(o.placed || []); egySites = o.egy || [];
+    placedSet = new Set(o.placed || []); egySites = o.egy || []; shop = o.shop || null;
     if (WORLD === "egypt" && !o.egyptV2 && pyramids.length) { egyptUpgrade(); saveDirty = true; setTimeout(() => toast("🔺 Egypt has changed! Every pyramid is different now, each with its own treasure (two have mazes underneath). Look for the Rosetta Stone in the north, and Aswan and Abu Simbel in the south!", true), 2500); }
     if (o.tomb) { tomb = o.tomb; if (!tomb.jars) { addJars(); saveDirty = true; } } else if (!tomb && WORLD === "sakura") { addTomb(); saveDirty = true; setTimeout(() => toast("👑 Rumours say a mummy's tomb is hidden deep inside the mountain…", true), 12000); }
     if (!o.hb || !o.hb.some(k => ITEMS[k] && ITEMS[k].tool === "pick")) setTimeout(() => toast("⛏️ New: a pickaxe! Find it in your inventory (E). Hold left click to mine."), 6500);
@@ -3473,7 +3553,7 @@ function newWorld() {
   for (const f of [...fishes]) removeFish(f);
   for (const h of [...horses]) removeHorse(h);
   clearQuest(); quest = null; chests = {}; player.spawn = null; regrow = [];
-  portals = []; pyramids = []; genWorldFor(Math.floor(Math.random() * 1e9)); if (!portals.length) addPortals(); if (WORLD === "sakura") addValleyPortal(); tod = 0.08; dayNum = 1; kills = 0; respawn(); buildAll(); spawnHerd(); newQuest(); save();
+  portals = []; pyramids = []; genWorldFor(Math.floor(Math.random() * 1e9)); if (!portals.length) addPortals(); if (WORLD === "sakura") addValleyPortal(); shop = null; addShop(); makeTrader(); tod = 0.08; dayNum = 1; kills = 0; respawn(); buildAll(); spawnHerd(); newQuest(); save();
 }
 
 // ---------- Main loop ----------
@@ -3495,7 +3575,7 @@ function padStart() { audio(); if (player.dead) return; padPlay = true; playing 
 function leaveGame() { padPlay = false; playing = false; sprinting = false; lmb = false; mining = null; save(); }
 function pauseGame() { if (padPlay) { leaveGame(); showPause(); } else document.exitPointerLock && document.exitPointerLock(); }
 const deadZone = v => { const a = Math.abs(v); return a < 0.18 ? 0 : Math.sign(v) * (a - 0.18) / 0.82; };
-function visibleScreen() { return ["dead", "inv", "forge", "help", "pause", "title", "back", "finale"].find(id => !$(id).classList.contains("hidden")); }
+function visibleScreen() { return ["dead", "inv", "forge", "shop", "help", "pause", "title", "back", "finale"].find(id => !$(id).classList.contains("hidden")); }
 let jumpBtn = +(localStorage.getItem("sakuraworld_jumpbtn2") || 1), pickJump = false, padRawPrev = null, padCrouch = false; // which controller button jumps (controllers number their buttons differently)
 jumpLabel();
 function pollPad(dt) {
@@ -3561,7 +3641,7 @@ function step(dt) {
     if (wantSneak) { player.sneak = true; player.h = 1.5; }
     else if (player.sneak && !boxHits(player.pos.x, player.pos.y, player.pos.z, player.hw, 1.8)) { player.sneak = false; player.h = 1.8; }
     if (player.sneak || f <= 0) sprinting = false;
-    const spd = (player.sneak ? 1.6 : sprinting ? 7 : 4.6) * (wet ? 0.55 : 1);
+    const spd = (player.sneak ? 1.6 : sprinting ? 7 : 4.6) * (wet ? 0.55 : 1) * (unlocked.has("sandals") ? 1.15 : 1);
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     let mx = fx * f + rx * s, mz = fz * f + rz * s; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; } // a gently tilted stick walks slowly
     const k = Math.min(1, dt * (player.onGround || wet ? 12 : 3));
@@ -3597,7 +3677,7 @@ function step(dt) {
   updateFish(dt);
   updateBirds(dt, night);
   updateTomb(dt);
-  updateCampfires(dt);
+  updateCampfires(dt); updateTrader(dt);
   updateQuestObjs(dt, clock);
   // arrows
   for (const a of [...arrows]) {
@@ -3686,6 +3766,7 @@ if (WORLD === "rome" && fresh) setTimeout(() => toast("🏛️ Welcome to Ancien
     $("backTitle").textContent = `Welcome back to ${WORLDS[WORLD].icon} ${WORLDS[WORLD].name}!`; $("backInfo").textContent = `You've completed ${questsDone} quests here.`; menu = "back"; show("back"); } }
 if (WORLD === "babylon" && fresh) setTimeout(() => toast("🦁 Welcome to Babylon, the greatest city of the ancient world! Follow the road to the blue Ishtar Gate. The great ziggurat waits at the end of the Processional Way. Ghost warriors roam at night!", true), 1500);
 if (WORLD === "egypt" && fresh) setTimeout(() => toast("🏜️ Welcome to Ancient Egypt! Camels roam the desert, pyramids hide treasure, and mummies walk at night. The portal home is right next to you.", true), 1500);
+if (!shop) addShop(); makeTrader();
 buildAll(); buildHotbar(); buildHeld();
 for (let i = 0; i < 12; i++) spawnFish();
 if (!horses.length) { spawnHerd(); if (KIT === "sakura") setTimeout(() => toast("🐴 Wild horses are running in the meadows! Right-click one to tame it.", true), 4000); }
@@ -3695,7 +3776,7 @@ requestAnimationFrame(frame);
 window.__sw = { saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
