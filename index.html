@@ -41,6 +41,7 @@
   #toast { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); padding: 8px 18px; background: rgba(0,0,0,.6); border-radius: 10px; font-size: 18px; font-weight: 700; opacity: 0; transition: opacity .3s; text-align: center; max-width: 70vw; }
   #toast.big { font-size: 26px; color: #ffe08a; border: 2px solid #ffd54a; }
   #flurry { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(80,160,255,.5)); opacity: 0; }
+  #netOv { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s; background: repeating-linear-gradient(45deg, transparent 0 46px, rgba(140,100,55,.8) 46px 50px), repeating-linear-gradient(-45deg, transparent 0 46px, rgba(140,100,55,.8) 46px 50px); }
   #hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(200,0,0,.6)); opacity: 0; transition: opacity .15s; }
   #wateroverlay { position: absolute; inset: 0; background: rgba(30,80,170,.35); opacity: 0; }
   #sleep { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1s; }
@@ -94,7 +95,7 @@
   <div id="hotbar"></div>
   <div id="toast"></div>
   <canvas id="mazeMini" class="hidden" width="210" height="210"></canvas><div id="mapWrap" class="hidden"><canvas id="map" width="480" height="480"></canvas></div>
-  <div id="hurt"></div>
+  <div id="hurt"></div><div id="netOv"></div>
   <div id="flurry"></div>
   <div id="sleep"></div>
 </div>
@@ -2049,8 +2050,8 @@ function makeZombieMesh(kind) {
   if (kind === "lion") return makeLionMesh();
   if (kind === "scorpion") return makeScorpionMesh();
   if (kind === "elephant") return makeElephantMesh();
-  const C = { gladiator: [0xd8a070, 0xb83a2a, 0x6a4a2a, 0x222222], legion: [0x5c9a48, 0xa82a22, 0x6a4a2a, 0xff3a2a], centurion: [0xd8a070, 0x5a5a66, 0x3a3a44, 0x222222], assyrian: [0xa8c0c8, 0x2a4f9a, 0x6a4a2a, 0xff3a2a] }[kind] || (kind ? [0xd9cfae, 0xcfc4a0, 0xc2b690, 0x7dff5a] : [0x5c9a48, 0x2e6a86, 0x38386a, 0xff3a2a]); // mummies are wrapped in bandages
-  const roman = kind === "gladiator" || kind === "legion" || kind === "centurion";
+  const C = { gladiator: [0xd8a070, 0xb83a2a, 0x6a4a2a, 0x222222], retiarius: [0xc89060, 0x2a6ab0, 0xe8dcc0, 0x222222], spearman: [0xd8a070, 0x8a2a8a, 0x6a4a2a, 0x222222], legion: [0x5c9a48, 0xa82a22, 0x6a4a2a, 0xff3a2a], centurion: [0xd8a070, 0x5a5a66, 0x3a3a44, 0x222222], assyrian: [0xa8c0c8, 0x2a4f9a, 0x6a4a2a, 0xff3a2a] }[kind] || (kind ? [0xd9cfae, 0xcfc4a0, 0xc2b690, 0x7dff5a] : [0x5c9a48, 0x2e6a86, 0x38386a, 0xff3a2a]); // mummies are wrapped in bandages
+  const roman = kind === "gladiator" || kind === "legion" || kind === "centurion" || kind === "spearman";
   const skin = new THREE.MeshLambertMaterial({ color: C[0] }), shirt = new THREE.MeshLambertMaterial({ color: C[1] }), pants = new THREE.MeshLambertMaterial({ color: C[2] });
   const eye = new THREE.MeshBasicMaterial({ color: C[3] });
   const g = new THREE.Group(), box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -2064,13 +2065,20 @@ function makeZombieMesh(kind) {
     const bronze = new THREE.MeshLambertMaterial({ color: 0xb08840, emissive: 0x1a1000 }), black = new THREE.MeshLambertMaterial({ color: 0x1a1410 });
     for (const [w, y] of [[0.52, 1.98], [0.34, 2.12], [0.16, 2.25]]) { const hm = box(w, 0.14, w, bronze); hm.position.y = y; g.add(hm); }
     const bd = box(0.42, 0.3, 0.1, black); bd.position.set(0, 1.5, 0.25); g.add(bd); const sh = box(0.08, 0.52, 0.52, bronze); sh.position.set(-0.13, -0.42, 0); armL.add(sh); }
-  if (kind && !roman && kind !== "assyrian") for (let k = 0; k < 5; k++) { const band = box(0.52, 0.04, 0.3, pants); band.position.y = 0.8 + k * 0.14; band.rotation.z = (k % 2 ? 0.12 : -0.12); g.add(band); }
+  if (kind && !roman && kind !== "assyrian" && kind !== "retiarius") for (let k = 0; k < 5; k++) { const band = box(0.52, 0.04, 0.3, pants); band.position.y = 0.8 + k * 0.14; band.rotation.z = (k % 2 ? 0.12 : -0.12); g.add(band); }
   if (kind === "pharaoh") { // golden headdress
     const gold = new THREE.MeshLambertMaterial({ color: 0xf2c440, emissive: 0x332200 }), blue = new THREE.MeshLambertMaterial({ color: 0x2a4fb0 });
     const hat = box(0.56, 0.22, 0.56, gold); hat.position.y = 1.98; g.add(hat);
     for (const sx of [-0.27, 0.27]) { const flap = box(0.08, 0.5, 0.3, gold); flap.position.set(sx, 1.62, -0.04); g.add(flap); const st = box(0.09, 0.06, 0.31, blue); st.position.set(sx, 1.6, -0.04); g.add(st); }
     g.scale.setScalar(1.2);
   }
+  if (kind === "retiarius") { // the net-fighter: no helmet, a metal shoulder guard, a trident and a fishing net
+    const iron = new THREE.MeshLambertMaterial({ color: 0xc0c6cc, emissive: 0x111111 }), wood = new THREE.MeshLambertMaterial({ color: 0x6a4a2a }), rope = new THREE.MeshLambertMaterial({ color: 0xa8875a });
+    const hair = box(0.5, 0.12, 0.5, new THREE.MeshLambertMaterial({ color: 0x3a2614 })); hair.position.y = 1.98; g.add(hair);
+    const guard = box(0.26, 0.12, 0.3, iron); guard.position.set(0, 0.02, 0); guard.rotation.z = 0.4; armL.add(guard); const plate = box(0.06, 0.3, 0.3, iron); plate.position.set(-0.13, 0.12, 0); armL.add(plate);
+    const shaft = box(0.05, 1.7, 0.05, wood); shaft.position.set(0, -0.75, 0); armR.add(shaft);
+    for (const dz of [-0.11, 0, 0.11]) { const pr = box(0.04, dz ? 0.26 : 0.32, 0.04, iron); pr.position.set(0, -1.7, dz); armR.add(pr); } const bar = box(0.04, 0.04, 0.26, iron); bar.position.set(0, -1.58, 0); armR.add(bar);
+    const net = box(0.3, 0.3, 0.3, rope); net.position.set(0, -0.72, 0); armL.add(net); g.userData.net = net; }
   if (roman) { // a bronze helmet with a red crest; gladiators also carry a shield and a short sword
     const bronze = new THREE.MeshLambertMaterial({ color: 0xc8963a, emissive: 0x221400 }), red = new THREE.MeshLambertMaterial({ color: 0xd02a20 });
     const helm = box(0.54, 0.22, 0.54, bronze); helm.position.y = 1.9; g.add(helm);
@@ -2082,6 +2090,10 @@ function makeZombieMesh(kind) {
       const blade = box(0.07, 0.07, 0.9, new THREE.MeshLambertMaterial({ color: 0xd8dde4 })); blade.position.set(0, -0.62, 0.42); armR.add(blade);
       crest.scale.set(1, 1.4, 1); crest.rotation.y = Math.PI / 2; g.scale.setScalar(1.35); g.userData.shield = [shield, rim, eagle];
     }
+    if (kind === "spearman") { // a spear fighter (hoplomachus): a small round shield and a long spear
+      const sh = box(0.08, 0.46, 0.46, bronze); sh.position.set(-0.08, -0.45, 0); armL.add(sh);
+      const shaft = box(0.05, 2.0, 0.05, new THREE.MeshLambertMaterial({ color: 0x6a4a2a })); shaft.position.set(0, -0.8, 0); armR.add(shaft);
+      const tip = box(0.1, 0.24, 0.04, new THREE.MeshLambertMaterial({ color: 0xd8dde4 })); tip.position.set(0, -1.9, 0); armR.add(tip); }
     if (kind === "gladiator") {
       const shield = box(0.5, 0.66, 0.06, red); shield.position.set(-0.05, -0.4, 0.2); armL.add(shield); const boss = box(0.14, 0.14, 0.06, bronze); boss.position.set(-0.05, -0.4, 0.25); armL.add(boss);
       const blade = box(0.06, 0.06, 0.6, new THREE.MeshLambertMaterial({ color: 0xd8dde4 })); blade.position.set(0, -0.62, 0.3); armR.add(blade);
@@ -2112,7 +2124,7 @@ function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and t
   if (zb.boss === "elephant" && !zb.open) { tone("square", 500, 300, 0.1, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xa0a0a0, 8, 3); bossTip("🐘 Its skin is too thick! Dodge its charge (Q / Y) so it crashes into the wall, then hit it while it's dazed."); return; }
   if (zb.boss === "centurion") { if (pierce) { zb.shieldDown = 4; noiseBurst(0.2, 0.4, 1500); toast("💥 Shield broken! Hit him now!"); }
     else if (zb.shieldDown <= 0) { tone("square", 1100, 800, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xfff2a0, 8, 3); bossTip("🛡 His tower shield blocks everything… only a charged slash can break it!"); return; } }
-  if (zb.arena && !zb.lion && !zb.boss && !pierce && (zb.blockT || 0) <= 0 && Math.random() < 0.3) { // gladiators sometimes catch a hit on their shield
+  if (zb.arena && !zb.lion && !zb.boss && !zb.netter && !pierce && (zb.blockT || 0) <= 0 && Math.random() < 0.3) { // gladiators sometimes catch a hit on their shield
     zb.blockT = 1.2; tone("square", 1100, 800, 0.08, 0.12); noiseBurst(0.04, 0.2, 2500); burst(zb.pos.x, zb.pos.y + 1.2, zb.pos.z, 0xfff2a0, 8, 3); zb.vel.x += dir.x * 2; zb.vel.z += dir.z * 2;
     if (!shieldTip) { shieldTip = true; toast("🛡 Blocked by the shield! Hold the attack button and let go for a charged slash: it breaks through."); } return; }
   zb.hp -= dmg * (peaceful ? 2 : 1); zb.hurtT = 0.25; zb.vel.x += dir.x * 6; zb.vel.z += dir.z * 6; zb.vel.y = 4; SFX.hit();
@@ -2155,6 +2167,36 @@ function updateHazards(dt) {
       if (unlocked.has("sunshield")) burst(player.pos.x, player.pos.y + 1, player.pos.z, 0xffd54a, 4, 2); else { hurtPlayer(1, 0, 0); bossTip("☠️ Poison! Keep out of the green puddles. A Sun Shield would protect you."); } }
     if (pd.t <= 0) { scene.remove(pd.m); pd.m.geometry.dispose(); pd.m.material.dispose(); puddles.splice(puddles.indexOf(pd), 1); } }
 }
+const nets = [];
+function netMesh() { // a square fishing net with little lead weights on the corners
+  const v = [], n = 6, S = 0.85; for (let i = 0; i <= n; i++) { const t = -S + 2 * S * i / n; v.push(-S, 0, t, S, 0, t, t, 0, -S, t, 0, S); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+  const g = new THREE.Group(); g.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x9a7448 })));
+  for (const [x, z] of [[-S, -S], [S, -S], [-S, S], [S, S]]) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshLambertMaterial({ color: 0x555a60 })); w.position.set(x, -0.03, z); g.add(w); }
+  return g; }
+function throwNet(zb) { // the net flies in an arc to where you're going: run sideways or dodge!
+  const m = netMesh(); m.position.set(zb.pos.x, zb.pos.y + 1.8, zb.pos.z); m.scale.setScalar(0.35); scene.add(m);
+  const tx = player.pos.x + player.vel.x * 0.5, tz = player.pos.z + player.vel.z * 0.5, T = Math.max(0.4, Math.hypot(tx - zb.pos.x, tz - zb.pos.z) / 13);
+  nets.push({ m, vx: (tx - zb.pos.x) / T, vz: (tz - zb.pos.z) / T, vy: (player.pos.y + 1 - (zb.pos.y + 1.8)) / T + 8 * T, t: 0, land: 0 });
+  noiseBurst(0.12, 0.3, 900); }
+function clearNets() { for (const n of nets) { scene.remove(n.m); n.m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } nets.length = 0; player.netT = 0; $("netOv").style.opacity = 0; }
+function updateNets(dt) {
+  for (const n of [...nets]) { const p = n.m.position;
+    if (n.caught) { p.set(player.pos.x, player.pos.y + 1.0, player.pos.z); if (!(player.netT > 0)) n.land = 2; }
+    if (n.land) { n.land -= dt; if (n.caught && n.land > 0) { n.caught = false; p.y = Math.floor(player.pos.y) + 0.05; }
+      if (n.land <= 0) { scene.remove(n.m); n.m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); nets.splice(nets.indexOf(n), 1); } continue; }
+    if (n.caught) continue;
+    const ox = p.x, oz = p.z, oy = p.y; n.t += dt; n.vy -= 16 * dt; p.x += n.vx * dt; p.z += n.vz * dt; p.y += n.vy * dt; n.m.rotation.y += dt * 5; n.m.scale.setScalar(Math.min(1.1, 0.35 + n.t * 1.8));
+    const sx = p.x - ox, sz = p.z - oz, sl = sx * sx + sz * sz, u = sl ? Math.max(0, Math.min(1, ((player.pos.x - ox) * sx + (player.pos.z - oz) * sz) / sl)) : 1, cy = oy + (p.y - oy) * u; // closest point of this frame's flight
+    if (!player.dead && Math.hypot(ox + sx * u - player.pos.x, oz + sz * u - player.pos.z) < 1.0 && cy > player.pos.y - 0.2 && cy < player.pos.y + 2.1) {
+      if (dodgeT > 0) { if (!n.dodged) { n.dodged = true; if (flurryT <= 0) perfectDodge(); } continue; } // dashed right through it: slow motion!
+      n.caught = true; player.netT = 2.6; tone("sawtooth", 220, 140, 0.3, 0.12);
+      bossTip("🕸 Caught in the net! Click to slash it and cut yourself free."); continue; }
+    if (get(Math.floor(p.x), Math.floor(p.y - 0.1), Math.floor(p.z)) || n.t > 3) { n.land = 2.5; p.y = Math.floor(p.y) + 1.05; } }
+  if (player.netT > 0) { player.netT -= dt; if (player.dead) player.netT = 0; }
+  const o = player.netT > 0 ? 0.85 : 0; if ($("netOv").style.opacity != o) $("netOv").style.opacity = o; }
+function cutNet() { if (!(player.netT > 0)) return; player.netT -= 0.75; burst(player.pos.x, player.pos.y + 1.2, player.pos.z, 0x9a7448, 6, 2); noiseBurst(0.05, 0.3, 2500);
+  if (player.netT <= 0) { player.netT = 0; toast("✂️ Cut free!"); } }
 function clearHazards() { for (const a of [...spits, ...puddles]) { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); } spits.length = puddles.length = 0; }
 function updateBoss(zb, dt) {
   const p = player.pos, dx = p.x - zb.pos.x, dz = p.z - zb.pos.z, dist = Math.hypot(dx, dz) || 1, fx = dx / dist, fz = dz / dist, m = zb.mesh, alive = !player.dead;
@@ -2288,7 +2330,7 @@ const QUEST_FACTS = { // one fun fact at the end of a quest, about what you just
     tower: ["Babylon was built of mud bricks. Some were stamped with King Nebuchadnezzar's name! 🧱"], floor: ["Babylon was built of mud bricks. Some were stamped with King Nebuchadnezzar's name! 🧱"],
     zombies: ["Babylonian soldiers fought with bows, spears, maces and curved sickle-swords ⚔️"], horse: ["Horses pulled Babylonian war chariots with spoked wheels 🐴"],
     treasure: ["The real Ishtar Gate is in a museum in Berlin today. You can go and see it! 🦁"] },
-  rome: { arena: ["The Colosseum held about 50,000 people, more than many football stadiums! 🏟️", "Gladiators were like rock stars: Roman kids drew them on walls! ⚔️"],
+  rome: { arena: ["The Colosseum held about 50,000 people, more than many football stadiums! 🏟️", "Gladiators were like rock stars: Roman kids drew them on walls! ⚔️", "A retiarius fought with a fishing net and a trident, like a fisherman, and wore no helmet at all! 🔱"],
     race: ["The Circus Maximus had room for about 150,000 people. Chariot drivers were Rome's most famous sportsmen! 🏇"],
     fish: ["Legend says the twins Romulus and Remus were found by a wolf on the bank of the Tiber 🐺"],
     tower: ["Roman concrete gets stronger in seawater: their harbours still stand after 2000 years!"], floor: ["Roman concrete gets stronger in seawater: their harbours still stand after 2000 years!"],
@@ -2344,7 +2386,9 @@ function updateZombies(dt, night) {
       if (zb.charge > 0) { zb.charge -= dt; if (Math.random() < dt * 30) burst(zb.pos.x + (Math.random() - 0.5), zb.pos.y + 2.4, zb.pos.z + (Math.random() - 0.5), 0xf2c440, 1, 1.5);
         if (zb.charge <= 0) shockwave(zb); }
       else if (zb.swT <= 0 && dist < 7) { zb.charge = 0.9; zb.swT = 7 + Math.random() * 3; tone("sine", 200, 500, 0.9, 0.12); } }
-    const want = player.dead || (zb.mummy && dist > 16) || zb.crouch > 0 || zb.charge > 0 ? 0 : spd;
+    if (zb.netter && !player.dead) { zb.netT -= dt; zb.throwA = (zb.throwA || 0) - dt; zb.mesh.g.userData.net.visible = zb.netT < 4;
+      if (zb.netT <= 0 && dist > 2.5 && dist < 10 && !(player.netT > 0)) { zb.netT = 4.5 + Math.random() * 1.5; zb.throwA = 0.35; throwNet(zb); } }
+    const want = player.dead || (zb.mummy && dist > 16) || zb.crouch > 0 || zb.charge > 0 || zb.wind > 0 ? 0 : zb.reach && dist < zb.reach - 0.6 ? -1 : zb.netter && zb.netT < 2 && dist < 5 ? -spd * 0.6 : spd;
     if (!(zb.leapT > 0)) { zb.vel.x += (fx * want - zb.vel.x) * Math.min(1, dt * 6); zb.vel.z += (fz * want - zb.vel.z) * Math.min(1, dt * 6); }
     if (wet) zb.vel.y = Math.max(-2, Math.min(2, zb.vel.y + 6 * dt)); // they float up and paddle
     else zb.vel.y -= 28 * dt;
@@ -2358,8 +2402,11 @@ function updateZombies(dt, night) {
       if (low && !high && !above && !isDoor(low)) zb.vel.y = 8.2; // a single step: hop up (zombies never break blocks)
     }
     // attack, but not through a wall or a closed door
-    zb.atkT -= dt;
-    if (!player.dead && dist < 0.85 + (zb.hw || 0.3) && Math.abs(p.y - zb.pos.y) < 1.6 && zb.atkT <= 0) {
+    zb.atkT -= dt; zb.thrust = (zb.thrust || 0) - dt;
+    if (zb.wind > 0) { zb.wind -= dt; if (zb.wind <= 0) { zb.atkT = 1.3; zb.thrust = 0.2; noiseBurst(0.05, 0.25, 1800);
+        if (!player.dead && dist < zb.reach + 0.3 && Math.abs(p.y - zb.pos.y) < 1.6) { const zo = new THREE.Vector3(zb.pos.x, zb.pos.y + 1.5, zb.pos.z), dv = eye().sub(zo), L = dv.length(); if (!raycastBlock(zo, dv.normalize(), L)) hurtPlayer(zb.dmg, fx, fz); } } }
+    else if (zb.reach && !player.dead && dist < zb.reach && Math.abs(p.y - zb.pos.y) < 1.6 && zb.atkT <= 0) { zb.wind = 0.45; tone("triangle", 300, 520, 0.4, 0.08); } // pulls the spear back: step away!
+    else if (!zb.reach && !player.dead && dist < 0.85 + (zb.hw || 0.3) && Math.abs(p.y - zb.pos.y) < 1.6 && zb.atkT <= 0) {
       const zo = new THREE.Vector3(zb.pos.x, zb.pos.y + (zb.lion ? 1.1 : 1.5), zb.pos.z), dv = eye().sub(zo), L = dv.length(); dv.normalize();
       if (!raycastBlock(zo, dv, L)) { zb.atkT = 1.0; hurtPlayer(zb.dmg || (zb.pharaoh ? 3 : 2), fx, fz); }
     }
@@ -2373,6 +2420,8 @@ function updateZombies(dt, night) {
     zb.hurtT -= dt; zb.blockT = (zb.blockT || 0) - dt; const red = zb.hurtT > 0 ? 0.6 : zb.burn ? 0.35 + Math.random() * 0.3 : 0, white = zb.hurtT > 0.17 ? 0.9 : 0;
     for (const mt of m.mats) mt.emissive.setRGB(Math.max(red, white), zb.burn ? red * 0.4 : white, white);
     if (zb.crouch > 0) m.g.position.y -= 0.25; // a lion about to pounce
+    if (zb.reach) { m.armR.rotation.x = zb.wind > 0 ? -1.05 : -Math.PI / 2; m.armR.position.z = zb.wind > 0 ? -0.3 : zb.thrust > 0 ? 0.45 : 0; } // spear: pull back, then thrust
+    if (zb.throwA > 0) m.armL.rotation.x = -Math.PI * 0.95; // throwing the net
     if (zb.charge > 0) { m.armL.rotation.x = m.armR.rotation.x = -Math.PI; } // the Pharaoh raises his arms
   }
 }
@@ -2398,15 +2447,15 @@ function spawnArenaFoeAt(kind, x, z) {
   const zb = { pos: new THREE.Vector3(x + 0.5, ROME.L + 1, z + 0.5), vel: new THREE.Vector3(), hw: 0.3, h: 1.9, hp: 6, maxHp: 6, spd: 2.4, dmg: 2, atkT: 1, phase: 0, hurtT: 0, burn: 0, groanT: 1, arena: true, mesh: makeZombieMesh(kind) };
   zombies.push(zb); burst(zb.pos.x, ROME.L + 2, zb.pos.z, 0xffd54a, 10, 3); return zb; }
 function spawnArenaFoe(kind) {
-  const c = ROME.col, side = player.pos.x > c.cx ? -1 : 1, x = c.cx + side * (c.ai - 2) + 0.5, z = c.cz + 0.5, lion = kind === "lion";
-  zombies.push({ pos: new THREE.Vector3(x, ROME.L + 1, z), vel: new THREE.Vector3(), hw: lion ? 0.45 : 0.3, h: lion ? 1.4 : 1.9, hp: lion ? 14 : 10, maxHp: lion ? 14 : 10, spd: lion ? 3.4 : 2.4, dmg: lion ? 3 : 2,
-    atkT: 1, phase: 0, hurtT: 0, burn: 0, groanT: 1, arena: true, lion, mesh: makeZombieMesh(kind) });
+  const c = ROME.col, side = player.pos.x > c.cx ? -1 : 1, x = c.cx + side * (c.ai - 2) + 0.5, z = c.cz + 0.5, lion = kind === "lion", netter = kind === "retiarius", hp = lion ? 14 : netter ? 8 : 10;
+  zombies.push({ pos: new THREE.Vector3(x, ROME.L + 1, z), vel: new THREE.Vector3(), hw: lion ? 0.45 : 0.3, h: lion ? 1.4 : 1.9, hp, maxHp: hp, spd: lion ? 3.4 : netter ? 3.4 : kind === "spearman" ? 2.9 : 2.6, dmg: lion || kind === "spearman" ? 3 : 2,
+    atkT: 1, phase: 0, hurtT: 0, burn: 0, groanT: 1, arena: true, lion, netter, kind, reach: kind === "spearman" ? 2.5 : netter ? 1.9 : 0, netT: netter ? 2.5 : 0, mesh: makeZombieMesh(kind) });
   burst(x, ROME.L + 2, z, 0xffd54a, 12, 3);
 }
 function updateArena(dt) {
   if (WORLD !== "rome") return;
   const c = ROME.col, foes = zombies.filter(z => z.arena);
-  if (player.dead || Math.hypot(player.pos.x - c.cx, player.pos.z - c.cz) > 40) { for (const f of foes) removeZombie(f); arenaCheer = false; bossFight = null; return; }
+  if (player.dead || Math.hypot(player.pos.x - c.cx, player.pos.z - c.cz) > 40) { for (const f of foes) removeZombie(f); clearNets(); arenaCheer = false; bossFight = null; return; }
   if (bossFight) return;
   const aq = quest && quest.type === "arena" && !quest.done;
   if (!bosses.centurion && !aq && !foes.length && inArena(player.pos)) {
@@ -2414,9 +2463,10 @@ function updateArena(dt) {
       toast("🏛️ The crowd goes silent… The Emperor's champion sends in his WAR ELEPHANT!", true); return; }
     else bossTip(`🏛️ The Iron Centurion will fight you here after ${CENTURION_NEED} quests in Rome (you have done ${questsDone}).`); }
   const q = quest; if (!q || q.done || q.type !== "arena" || (!inArena(player.pos) && !foes.length)) return;
-  if (!arenaCheer) { arenaCheer = true; arenaT = 2.5; SFX.fanfare(); toast(q.foe === "lion" ? "🦁 The crowd roars! Here come the lions!" : "⚔️ The crowd cheers! The gladiators enter the arena!", true); }
+  if (!arenaCheer) { arenaCheer = true; arenaT = 2.5; SFX.fanfare(); toast(q.foe === "lion" ? "🦁 The crowd roars! Here come the lions!" : "⚔️ The crowd cheers! The gladiators enter the arena!", true);
+    setTimeout(() => toast(q.foe === "lion" ? "💡 When a lion crouches, press <b>Q</b> just as it pounces: ⚡ flurry, double damage!" : `💡 Press <b>Q</b> just as the net flies or the spear thrusts: ⚡ flurry! Hold attack and let go to dash-slash through shields.${unlocked.has("sandals") ? "" : " Papyrus sandals 🩴 (Egypt shop) make you faster!"}`), 3000); }
   arenaT -= dt;
-  if (arenaT <= 0 && foes.length < (q.foe === "lion" ? 1 : 2) && q.n + foes.length < q.goal) { arenaT = 3; spawnArenaFoe(q.foe); }
+  if (arenaT <= 0 && foes.length < (q.foe === "lion" ? 1 : 2) && q.n + foes.length < q.goal) { arenaT = 3; q.k = (q.k || 0) + 1; spawnArenaFoe(q.foe === "lion" ? "lion" : ["retiarius", "spearman", "gladiator"][(q.k - 1) % 3]); }
 }
 function raceColours() { const q = quest; for (const o of questObjs) if (o.arch) o.mat.color.setHex(q && q.seen && q.seen.includes(o.i) && q.start != null ? 0x5aff7a : 0xffd54a); }
 function confetti() { SFX.fanfare(); for (let k = 0; k < 6; k++) setTimeout(() => { const a = Math.random() * 6.28; burst(player.pos.x + Math.cos(a) * 3, player.pos.y + 4 + Math.random() * 2, player.pos.z + Math.sin(a) * 3, [0xffd54a, 0xff5aa8, 0x5ad0ff, 0x9aff5a, 0xffffff][k % 5], 20, 5); }, k * 120); }
@@ -3125,6 +3175,7 @@ const crackMesh = new THREE.Mesh(new THREE.BoxGeometry(1.004, 1.004, 1.004), new
 crackMesh.visible = false; scene.add(crackMesh);
 function primary() {
   if (player.dead || cool > 0) return;
+  cutNet();
   const o = eye(), d = lookDir(), it = item(), hit = raycastBlock(o, d, 6);
   if (hit && hit.t < 4.5 && get(hit.x, hit.y, hit.z) === CANOPIC) { swingT = 0.25; smashJar(hit.x, hit.y, hit.z); return; } // canopic jars break with one hit of anything
   if (it.tool === "cat") { toggleCat(); cool = 0.5; return; }
@@ -3336,7 +3387,7 @@ function newQuest() {
   if (q.type === "birds") q.goal = 3 + Math.floor(Math.random() * 3);
   if (q.type === "pyramid") { const py = pick(pyramids.filter(p => !p.looted).length ? pyramids.filter(p => !p.looted) : pyramids); setB(...py.chest, TREASURE); q.chest = py.chest;
     const a = Math.random() * Math.PI * 2, off = Math.random() * 3; q.center = [py.entrance[0] + Math.cos(a) * off, py.entrance[1] + Math.sin(a) * off]; q.r = 7; }
-  if (q.type === "arena") { q.foe = Math.random() < 0.35 ? "lion" : "gladiator"; q.goal = q.foe === "lion" ? 2 : 3 + (Math.random() < 0.5 ? 1 : 0); arenaCheer = false; }
+  if (q.type === "arena") { q.foe = Math.random() < 0.35 ? "lion" : "gladiator"; q.goal = q.foe === "lion" ? 3 : 4; arenaCheer = false; }
   if (q.type === "race") { q.goal = 2; q.start = null; q.seen = []; }
   if (q.type === "paddock") q.goal = Math.min(horses.length, 2 + (Math.random() < 0.4 ? 1 : 0));
   if (q.type === "horse") { q.ride = !horses.some(h => !h.tame); q.goal = q.ride ? 150 + 50 * Math.floor(Math.random() * 3) : 1; } // tame one, or (all tame) go for a long ride
@@ -3365,8 +3416,8 @@ function questText(q) {
       : { title: "⛏️ Miner", desc: `Mine ${q.goal} ${MAT[q.mat].icon} ${MAT[q.mat].name} ore. Dig down into the stone!`, prog: `${q.n} / ${q.goal}` };
     case "cave": return { title: "🕳️ Cave treasure", desc: "A treasure chest is hidden in a cave inside the mountain (east). The red circle on your map (M) shows where to search." };
     case "summit": return { title: "🏔️ Climber", desc: WORLD === "egypt" ? "Climb to the very top of the great pyramid and touch the red flag!" : WORLD === "rome" ? "A red flag waves on the highest roof in Rome. Climb up and touch it!" : WORLD === "valley" ? "A red flag waves on the highest hill in the valley. Climb up and touch it!" : "Climb to the very top of the mountain in the east and touch the red flag!" };
-    case "arena": return q.foe === "lion" ? { title: "🦁 Lions in the arena", desc: `Walk into the Colosseum arena (along the road, east) and defeat ${q.goal} lions! They're fast: hit hard.`, prog: `${q.n} / ${q.goal}` }
-      : { title: "⚔️ Gladiator", desc: `Walk into the Colosseum arena (along the road, east) and defeat ${q.goal} gladiators! Repair your katana first.`, prog: `${q.n} / ${q.goal}` };
+    case "arena": return q.foe === "lion" ? { title: "🦁 Lions in the arena", desc: `Walk into the Colosseum arena (along the road, east) and defeat ${q.goal} lions! They're fast: press Q to dash aside when one pounces.`, prog: `${q.n} / ${q.goal}` }
+      : { title: "⚔️ Gladiator", desc: `Walk into the Colosseum arena (along the road, east) and defeat ${q.goal} gladiators: a net-fighter with a trident, a spearman and a swordsman! Dodge the net, or click to cut yourself free.`, prog: `${q.n} / ${q.goal}` };
     case "race": return { title: "🏇 Circus race", desc: `Ride a horse ${q.goal} times all the way round the Circus Maximus track (follow the road south from the temple). Go round the long wall in the middle!`, prog: `Laps: ${q.n} / ${q.goal}${q.start != null ? ` · arches ${q.seen.length} / 4 · ⏱ ${Math.max(0, clock - (q.lapT0 || clock)).toFixed(1)} s` : ""}${raceBest ? ` · 🏆 record ${raceBest.toFixed(1)} s` : ""}` };
     case "fossil": { const f = FOSSILS[q.kind]; return { title: "🦴 Fossil hunter", desc: `Find the ${f.icon} ${f.name}! It's buried deep (3 to 6 blocks down) somewhere in the circle on your map (M). When you dig right next to it you'll see bits of bone!` }; }
     case "tomb": return { title: "👑 The mummy's tomb", desc: "Deep in the mountain is a labyrinth. Find the tomb, defeat the Pharaoh mummy and open his treasure! The entrance is in the circle on your map (M)." };
@@ -3788,7 +3839,7 @@ function updateHud(night) {
   $("clock").textContent = (night ? `🌙 Night ${dayNum} · sunrise in ${fmt((tod < NIGHT_END ? NIGHT_END - tod : 1 - tod + NIGHT_END) * DAY_LEN)}` : `☀️ Day ${dayNum} · night in ${fmt(toNight)}`) + (night && unlocked.has("astrolabe") ? astroHint() : "");
   { const q = quest, bz = zombies.find(z => (z.pharaoh || z.boss) && z.pos.distanceTo(player.pos) < 30) || zombies.filter(z => z.arena).sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos))[0];
     $("boss").classList.toggle("hidden", !bz);
-    if (bz) { const name = bz.boss === "dragon" ? "🐉 Mušḫuššu, Marduk's dragon" : bz.boss === "scorpion" ? "🦂 The Scorpion King" : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
+    if (bz) { const name = bz.boss === "dragon" ? "🐉 Mušḫuššu, Marduk's dragon" : bz.boss === "scorpion" ? "🦂 The Scorpion King" : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : bz.kind === "retiarius" ? "🔱 Retiarius (net-fighter)" : bz.kind === "spearman" ? "🗡 Spear fighter" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
       if ($("boss").firstChild.textContent !== name) $("boss").firstChild.textContent = name; $("boss").lastChild.firstChild.style.width = Math.max(0, bz.hp / (bz.maxHp || 10) * 100) + "%"; } }
   $("kills").textContent = `${FOE.icon} ${kills}   ·   ${FOE.many} near: ${zombies.length}`;
   const mh = matsHTML(); if ($("mats").innerHTML !== mh) $("mats").innerHTML = mh;
@@ -4145,7 +4196,7 @@ function step(dt) {
     if (wantSneak) { player.sneak = true; player.h = 1.5; }
     else if (player.sneak && !boxHits(player.pos.x, player.pos.y, player.pos.z, player.hw, 1.8)) { player.sneak = false; player.h = 1.8; }
     if (player.sneak || f <= 0) sprinting = false;
-    const spd = (player.sneak ? 1.6 : sprinting ? 7 : 4.6) * (wet ? 0.55 : 1) * (unlocked.has("sandals") ? 1.15 : 1);
+    const spd = (player.sneak ? 1.6 : sprinting ? 7 : 4.6) * (wet ? 0.55 : 1) * (unlocked.has("sandals") ? 1.15 : 1) * (player.netT > 0 ? 0.25 : 1);
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     let mx = fx * f + rx * s, mz = fz * f + rz * s; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; } // a gently tilted stick walks slowly
     const k = Math.min(1, dt * (player.onGround || wet ? 12 : 3));
@@ -4175,7 +4226,7 @@ function step(dt) {
     if (spawnT <= 0 && zombies.filter(z => !z.mummy && !z.arena).length < max) { spawnT = 3.5; spawnZombie(); } }
   updateZombies(dt, night);
   updateHorses(dt);
-  updatePortals(dt); updateArena(dt); updateRace(); updateCharge(dt); updateWaves(dt); updateHazards(dt); updateLair(dt); updateBaths(dt); updateZig(dt); updateBabylonQuests(dt, night); bossTipT -= dt;
+  updatePortals(dt); updateArena(dt); updateRace(); updateCharge(dt); updateWaves(dt); updateHazards(dt); updateNets(dt); updateLair(dt); updateBaths(dt); updateZig(dt); updateBabylonQuests(dt, night); bossTipT -= dt;
   // fish: keep the lakes lively
   fishT -= dt; if (fishT <= 0) { fishT = 4; if (fishes.length < 16) spawnFish(); }
   updateFish(dt);
