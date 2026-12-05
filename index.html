@@ -40,6 +40,7 @@
   #boss > div > div { height: 100%; background: linear-gradient(#ff6a5a, #c0201a); transition: width .15s; }
   #toast { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); padding: 8px 18px; background: rgba(0,0,0,.6); border-radius: 10px; font-size: 18px; font-weight: 700; opacity: 0; transition: opacity .3s; text-align: center; max-width: 70vw; }
   #toast.big { font-size: 26px; color: #ffe08a; border: 2px solid #ffd54a; }
+  #flurry { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(80,160,255,.5)); opacity: 0; }
   #hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(200,0,0,.6)); opacity: 0; transition: opacity .15s; }
   #wateroverlay { position: absolute; inset: 0; background: rgba(30,80,170,.35); opacity: 0; }
   #sleep { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1s; }
@@ -90,6 +91,7 @@
   <div id="toast"></div>
   <div id="mapWrap" class="hidden"><canvas id="map" width="480" height="480"></canvas></div>
   <div id="hurt"></div>
+  <div id="flurry"></div>
   <div id="sleep"></div>
 </div>
 <div id="padCursor"></div>
@@ -103,15 +105,16 @@
     <b>Shift</b><span>crouch (you can't fall off edges)</span>
     <b>Mouse / arrow keys</b><span>look around (arrows work while you walk)</span>
     <b>Left click</b><span>sword: hit (<b>hold</b> and let go: charged slash) · bow: shoot · shuriken: throw · pickaxe or block in hand: <b>hold</b> to break blocks</span>
-    <b>Right click</b><span>place block · use doors, chests, beds and the forge</span>
+    <b>Right click</b><span>place block · use doors, chests, beds, the forge and campfires</span>
     <b>Right click a horse</b><span>climb on and tame it (wild horses throw you off at first: keep trying!) · <b>Shift</b> get off</span>
     <b>1 – 9 / wheel</b><span>choose tool or block</span>
     <b>E</b><span>inventory (drag items into your hotbar)</span>
     <b>M</b><span>treasure map (on treasure-hunt days)</span>
-    <b>F</b><span>eat a fish (heals you)</span>
+    <b>Q</b><span>dodge (dodge just as a boss attacks: ⚡ slow motion, double damage!)</span>
+    <b>F</b><span>eat a fish (cook it on a campfire first: it heals twice as much)</span>
     <b>H</b><span>pause and show these controls</span>
     <b>N</b><span>sound on / off · <b>Esc</b> pause</span>
-    <b>🎮 Controller</b><span>left stick walk (press it: run) · right stick look (press it: crouch / get off a horse) · <b class="jumpName">A</b> jump · <b>B</b> crouch (hold) / get off a horse · <b>ZR</b> hit / hold to break · <b>ZL</b> place / use · <b>L R</b> choose · <b>X</b> inventory · <b>Y</b> map · ↓ eat fish · <b>−</b> controls · <b>+</b> pause / play. In menus: stick moves the pointer, <b>A</b> clicks, <b>B</b> goes back.</span>
+    <b>🎮 Controller</b><span>left stick walk (press it: run) · right stick look (press it: crouch / get off a horse) · <b class="jumpName">A</b> jump · <b>B</b> crouch (hold) / get off a horse · <b>ZR</b> hit / hold to break · <b>ZL</b> place / use · <b>L R</b> choose · <b>X</b> inventory · <b>Y</b> dodge · ↑ map · ↓ eat fish · <b>−</b> controls · <b>+</b> pause / play. In menus: stick moves the pointer, <b>A</b> clicks, <b>B</b> goes back.</span>
   </div>
   <div id="note"></div>
 </div>
@@ -133,6 +136,7 @@
     <b>Tip</b><span>Build a paddock for your horses: fences are too tall to jump over. Use a fence gate to get in and out.</span>
     <b>Tip</b><span>Katanas and pickaxes wear out and go blunt. Repair them at the forge with 1 of their metal and 1 coal.</span>
     <b>Tip</b><span>Sleep in a bed to skip the night (not with enemies close by). Quest done quickly? Take a bonus quest from this menu.</span>
+    <b>Tip</b><span>Build a campfire: cook fish on it (heals twice as much), rest by it to heal, and hold a bow and right-click it to light 🔥 fire arrows (1 coal = 8).</span>
     <b>Tip</b><span>Lakes can't be filled in, but you can build bridges and docks on the water.</span>
     <b>Tip</b><span>Fossils are rare and deep. Some only turn up on fossil map days. Collect all six animals!</span>
     <b>Tip</b><span>A labyrinth with a mummy's tomb is hidden deep in the mountain. The Pharaoh guards a crown!</span>
@@ -218,9 +222,9 @@ const IRON_BLOCK = 41, GOLD_BLOCK = 42, DIAMOND_BLOCK = 43, RAINBOW = 44, CRYSTA
 const FOSSIL0 = 51; // six fossil blocks: 51..56
 const isFossil = b => b >= FOSSIL0 && b < FOSSIL0 + 6;
 const SANDSTONE = 62, PALM = 63, PALM_LEAVES = 64, PORTAL = 65, PORTAL_STONE = 66, PORTAL_OFF = 67, MARBLE = 68, ROOF = 69, SHOJI = 70, TATAMI = 71, LACQUER = 72, MOSAIC = 73, LANTERN = 74, SEAL = 75; // ...and Rome's marble and red roof tiles // Egypt, and the magic portals between worlds
-const MUDBRICK = 76, GLAZED = 77, GLAZED_LION = 78, GLAZED_DRAGON = 79, BASALT = 80, GATE_SEAL = 81; // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
+const MUDBRICK = 76, GLAZED = 77, GLAZED_LION = 78, GLAZED_DRAGON = 79, BASALT = 80, GATE_SEAL = 81, CANOPIC = 82, CAMPFIRE = 83; // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
 let tomb = null; // the mummy's tomb: a labyrinth deep in the mountain
-const TRANSP = { [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
+const TRANSP = { [CAMPFIRE]: 1, [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
 const LEAFY = { [LEAVES]: 1, [BLOSSOM]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
 const isLog = b => b === LOG || b === CHERRY || b === BIRCH || b === PINE || b === PALM;
 const isDoor = b => b >= DOOR_A && b <= DOOR_BO;
@@ -965,7 +969,7 @@ function addTomb() {
   }
   const deco = dx ? [[0, -1], [0, 2]] : [[-1, 0], [2, 0]]; // doorway pillars on both sides of the last step
   for (let y = fy; y <= fy + 3; y++) for (const [a, b] of deco) if (inB(px + a, y, pz + b)) world[I(px + a, y, pz + b)] = TOMB_GLYPH;
-  tomb = { x0, z0, y: y0, S, chest, entrance: [px + 0.5 + (dx ? 0 : 0.5), pz + 0.5 + (dx ? 0.5 : 0)], pharaohDown: false };
+  tomb = { x0, z0, y: y0, S, chest, jars: null, entrance: [px + 0.5 + (dx ? 0 : 0.5), pz + 0.5 + (dx ? 0.5 : 0)], pharaohDown: false }; addJars();
 }
 // first air cell above the ground (water doesn't count as ground)
 function surfaceY(x, z) { for (let y = H - 1; y >= 0; y--) { const b = get(x, y, z); if (b && b !== WATER) return y + 1; } return 1; }
@@ -989,7 +993,7 @@ const jit = (R, c, v) => c.map(k => Math.max(0, Math.min(255, k + (R() - 0.5) * 
 const T = { GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, LOG_SIDE: 4, LOG_TOP: 5, LEAVES: 6, PLANKS: 7, GLASS: 8, SAND: 9, BEDROCK: 10, BRICK: 11, COBBLE: 12, BLOSSOM: 13, CHERRY_SIDE: 14, CHERRY_TOP: 15, PETAL_TOP: 16, PETAL_SIDE: 17, DOOR_LOW: 18, DOOR_UP: 19,
   WATER: 20, COAL_ORE: 21, IRON_ORE: 22, GOLD_ORE: 23, DIAMOND_ORE: 24, FORGE_FRONT: 25, FORGE_SIDE: 26, FORGE_TOP: 27, CHEST_FRONT: 28, CHEST_SIDE: 29, CHEST_TOP: 30, TREASURE_FRONT: 31, TREASURE_SIDE: 32,
   BED_TOP: 33, BED_SIDE: 34, BIRCH_SIDE: 35, BIRCH_TOP: 36, BIRCH_LEAVES: 37, PINE_SIDE: 38, PINE_TOP: 39, PINE_LEAVES: 40, MAPLE: 41, IRON_BLOCK: 42, GOLD_BLOCK: 43, DIAMOND_BLOCK: 44, RAINBOW: 45, CRYSTAL: 46, SNOW_TOP: 47, SNOW_SIDE: 48, GRANITE: 49, TOMB_BRICK: 50, TOMB_GLYPH: 51, LAMP: 52, FOSSIL0: 53,
-  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79 };
+  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82 };
 const doorWood = (x, y, R) => jit(R, x % 5 === 0 ? [120, 84, 46] : [158, 116, 66], 14);
 const stoneCol = (R) => R() < 0.12 ? jit(R, [100, 100, 104], 14) : jit(R, [128, 128, 130], 18);
 const ringTop = (bark, a, b) => (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7 ? bark : jit(R, Math.floor(d) % 3 === 0 ? a : b, 12); };
@@ -1076,6 +1080,18 @@ const tileArt = (art, col, col2) => (x, y, R) => { const a = x >= 2 && x < 14 &&
 paint(T.GLAZED_LION, tileArt(BAB_LION, [238, 198, 92], [204, 124, 50]), 88);
 paint(T.GLAZED_DRAGON, tileArt(BAB_DRAGON, [244, 214, 120]), 89);
 paint(T.BASALT, (x, y, R) => { const cx = x % 4, cy = y % 5, wedge = (cy === 1 && cx <= 2) || (cy === 2 && cx === 0); return cy === 4 ? jit(R, [34, 34, 38], 6) : wedge && x > 0 && x < 15 ? jit(R, [130, 126, 118], 10) : jit(R, [54, 54, 60], 10); }, 90); // black stone with cuneiform wedges
+paint(T.CANOPIC, (x, y, R) => { // a canopic jar: a white jar with a golden jackal-head lid, glowing in the dark tomb
+  const half = y >= 6 && y <= 14 ? [3, 4, 5, 5, 5, 5, 4, 4, 3][y - 6] : 0, lid = y >= 2 && y <= 5 && Math.abs(x - 7.5) < (y === 5 ? 4 : 3), ear = (y === 0 || y === 1) && (x === 5 || x === 10);
+  if (ear || lid) return (y === 3 && (x === 6 || x === 9)) ? [30, 20, 10] : jit(R, [240, 196, 60], 14);
+  if (half && Math.abs(x - 7.5) < half) return (y === 9 || y === 10) && x >= 5 && x <= 10 ? jit(R, [40, 90, 170], 10) : jit(R, [240, 232, 210], 8);
+  return jit(R, [60, 44, 28], 8); }, 92);
+paint(T.CAMPFIRE_SIDE, (x, y, R) => { // a campfire: a ring of stones, crossed logs and flames licking up (see-through around the flames)
+  if (y >= 13) return (x + (y === 14 ? 2 : 0)) % 4 === 3 ? jit(R, [70, 70, 74], 8) : jit(R, [128, 126, 124], 18);
+  if (y >= 10) return (x === 2 || x === 13) ? jit(R, [160, 120, 70], 10) : jit(R, [104, 70, 38], 16);
+  const w = [0, 1, 1, 2, 2, 3, 4, 5, 6, 6][y] || 0, cx = 7.5 + Math.sin(y * 1.3) * 1.2, dx = Math.abs(x - cx);
+  if (dx > w) return [0, 0, 0, 0];
+  return dx < w * 0.35 && y > 4 ? jit(R, [255, 240, 150], 20) : dx < w * 0.7 ? jit(R, [255, 170, 30], 24) : jit(R, [230, 80, 20], 24); }, 93);
+paint(T.CAMPFIRE_TOP, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 6.5 ? jit(R, [128, 126, 124], 18) : d > 5.2 ? jit(R, [70, 70, 74], 8) : d < 2.5 ? jit(R, [255, 220, 90], 30) : jit(R, R() < 0.5 ? [255, 120, 20] : [120, 40, 10], 30); }, 94);
 paint(T.GATE_SEAL, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5), a = Math.atan2(y - 7.5, x - 7.5), rim = 2.2 + 4.3 * Math.pow(Math.abs(Math.cos(4 * a)), 6);
   return x === 0 || y === 0 || x === 15 || y === 15 ? [190, 146, 40] : d < rim ? jit(R, [246, 206, 70], 16) : jit(R, [24, 60, 150], 10); }, 91); // Ishtar's eight-pointed star
 paint(T.PORTAL_OFF, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5), a = Math.atan2(y - 7.5, x - 7.5); return d > 7.2 ? [40, 34, 52] : Math.sin(d * 1.4 - a * 2) > 0.15 ? jit(R, [92, 84, 108], 14) : jit(R, [52, 46, 64], 12); }, 77); // a sleeping portal: grey, no glow
@@ -1107,7 +1123,7 @@ function tileFor(b, f) { // faces: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z
     case FENCE: case GATE_X: case GATE_Z: case GATE_XO: case GATE_ZO: return T.PLANKS;
     case SANDSTONE: return tb ? T.SANDSTONE_TOP : T.SANDSTONE_SIDE;
     case PALM: return tb ? T.PALM_TOP : T.PALM_SIDE;
-    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL;
+    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE;
     case DIRT: return T.DIRT; case STONE: return T.STONE; case LEAVES: return T.LEAVES; case PLANKS: return T.PLANKS;
     case GLASS: return T.GLASS; case SAND: return T.SAND; case BEDROCK: return T.BEDROCK; case BRICK: return T.BRICK; case COBBLE: return T.COBBLE;
     case WATER: return T.WATER; case COAL_ORE: return T.COAL_ORE; case IRON_ORE: return T.IRON_ORE; case GOLD_ORE: return T.GOLD_ORE; case DIAMOND_ORE: return T.DIAMOND_ORE;
@@ -1139,7 +1155,7 @@ atlasTex.magFilter = atlasTex.minFilter = THREE.NearestFilter; atlasTex.generate
 const matSolid = new THREE.MeshLambertMaterial({ map: atlasTex, vertexColors: true, alphaTest: 0.5 });
 const matGlass = new THREE.MeshLambertMaterial({ map: atlasTex, vertexColors: true, transparent: true, depthWrite: false });
 const matWater = new THREE.MeshLambertMaterial({ map: atlasTex, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-const matGlow = new THREE.MeshBasicMaterial({ map: atlasTex, vertexColors: true }); // crystals shine even in a dark cave
+const matGlow = new THREE.MeshBasicMaterial({ map: atlasTex, vertexColors: true, alphaTest: 0.5 }); // crystals shine even in a dark cave
 const hemi = new THREE.HemisphereLight(0xdfefff, 0x5a4a3a, 1.2); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2dd, 2.0); scene.add(sun); scene.add(sun.target);
 
@@ -1166,7 +1182,7 @@ function buildChunk(cx, cz) {
   const pushUV = (o, t, u, v) => { const tu = (t % AT) / AT, tv = Math.floor(t / AT) / AT, e = 0.0005; o.u.push(tu + e + u * (1 / AT - 2 * e), 1 - (tv + e + (1 - v) * (1 / AT - 2 * e))); };
   for (let y = 0; y < H; y++) for (let z = cz * CH; z < cz * CH + CH; z++) for (let x = cx * CH; x < cx * CH + CH; x++) {
     const b = get(x, y, z); if (!b) continue;
-    const o = b === WATER ? A.w : b === GLASS ? A.g : (b === CRYSTAL || b === LAMP || b === LANTERN || b === PORTAL) ? A.e : A.s;
+    const o = b === WATER ? A.w : b === GLASS ? A.g : (b === CRYSTAL || b === LAMP || b === LANTERN || b === PORTAL || b === CANOPIC || b === CAMPFIRE) ? A.e : A.s;
     if (SHAPE[b]) { // doors, stairs, beds, fences: draw each box, texture cut to the box size
       const dt = isDoor(b) ? (isDoor(get(x, y - 1, z)) ? T.DOOR_UP : T.DOOR_LOW) : -1;
       for (const q of shapeOf(b, x, y, z)) for (let f = 0; f < 6; f++) {
@@ -1243,8 +1259,8 @@ const zombies = [], arrows = [], parts = [], fishes = [], birds = [];
 let saveDirty = false, playing = false;
 // things you own: materials (counted) and unlocked special items (swords, armour, metal blocks...)
 const MAT = { coal: { icon: "⚫", name: "Coal" }, iron: { icon: "🔩", name: "Iron" }, gold: { icon: "🪙", name: "Gold" }, diamond: { icon: "💎", name: "Diamond" }, fish: { icon: "🐟", name: "Fish" },
-  feather: { icon: "🪶", name: "Feather" }, crystal: { icon: "🔮", name: "Crystal" } };
-const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0, pilum: 0 }; // shuriken: how many throwing stars you carry
+  feather: { icon: "🪶", name: "Feather" }, crystal: { icon: "🔮", name: "Crystal" }, cooked: { icon: "🍢", name: "Cooked fish" }, firearrow: { icon: "🔥", name: "Fire arrows" } };
+const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0, pilum: 0, cooked: 0, firearrow: 0 }; // shuriken: how many throwing stars you carry
 let blocksV1 = false; // precious blocks are counted (older saves get a starter stock once)
 const unlocked = new Set();
 // wear: how many times each katana / pickaxe has been used. When it reaches the item's "dur" it goes blunt (never disappears).
@@ -1365,16 +1381,28 @@ const SFX = {
 
 // ---------- Particles, messages ----------
 const partGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+const flameGeo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
+function flame(x, y, z, color) { const m = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color })); m.position.set(x, y, z); scene.add(m);
+  parts.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * 0.4, 1 + Math.random(), (Math.random() - 0.5) * 0.4), life: 0.4 + Math.random() * 0.3, g: -1 }); }
+let fires = [], fireScanT = 0, warmT = 0;
+function updateCampfires(dt) { // find campfires near you, let them flicker, and slowly heal you while you rest by one
+  fireScanT -= dt; if (fireScanT <= 0) { fireScanT = 0.7; fires = []; const px = Math.floor(player.pos.x), py = Math.floor(player.pos.y), pz = Math.floor(player.pos.z);
+    for (let y = py - 5; y <= py + 5; y++) for (let z = pz - 14; z <= pz + 14; z++) for (let x = px - 14; x <= px + 14; x++) if (get(x, y, z) === CAMPFIRE) fires.push([x, y, z]); }
+  let near = false;
+  for (const [x, y, z] of fires) { if (Math.random() < dt * 9) flame(x + 0.3 + Math.random() * 0.4, y + 0.7, z + 0.3 + Math.random() * 0.4, Math.random() < 0.6 ? 0xff9a20 : 0xffe070);
+    if (Math.random() < dt * 2) flame(x + 0.5, y + 1.2, z + 0.5, 0x555555);
+    if (Math.hypot(player.pos.x - x - 0.5, player.pos.z - z - 0.5) < 3.5 && Math.abs(player.pos.y - y) < 3) near = true; }
+  if (near && !player.dead && player.hp < maxHp()) { warmT += dt; if (warmT >= 2.5) { warmT = 0; player.hp = Math.min(maxHp(), player.hp + 1); } } else warmT = 0; }
 function burst(x, y, z, color, n = 10, spd = 3) {
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(partGeo, new THREE.MeshLambertMaterial({ color })); m.position.set(x, y, z); scene.add(m);
     parts.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * spd, Math.random() * spd, (Math.random() - 0.5) * spd), life: 0.5 + Math.random() * 0.4 });
   }
 }
-const BLOCK_COL = { [GRASS]: 0x6aa83a, [DIRT]: 0x86603f, [STONE]: 0x808082, [LOG]: 0x6c5434, [LEAVES]: 0x3a7a28, [PLANKS]: 0xa88652, [GLASS]: 0xcfe8ff, [SAND]: 0xdbcda0, [BRICK]: 0x9a402e, [COBBLE]: 0x8a8a8c,
+const BLOCK_COL = { [CAMPFIRE]: 0xff8a20, [GRASS]: 0x6aa83a, [DIRT]: 0x86603f, [STONE]: 0x808082, [LOG]: 0x6c5434, [LEAVES]: 0x3a7a28, [PLANKS]: 0xa88652, [GLASS]: 0xcfe8ff, [SAND]: 0xdbcda0, [BRICK]: 0x9a402e, [COBBLE]: 0x8a8a8c,
   [BLOSSOM]: 0xffb7d5, [CHERRY]: 0x56302e, [PETALGRASS]: 0x9ab060, [WATER]: 0x3a78d0, [COAL_ORE]: 0x333336, [IRON_ORE]: 0xd8aa82, [GOLD_ORE]: 0xfad232, [DIAMOND_ORE]: 0x5aebe6,
   [FORGE]: 0x707074, [CHEST]: 0xa06e37, [TREASURE]: 0xebb928, [BED]: 0xdc3c50, [BIRCH]: 0xdedcd4, [BIRCH_LEAVES]: 0x82b446, [PINE]: 0x4a3420, [PINE_LEAVES]: 0x2c5a36, [MAPLE_LEAVES]: 0xe0702a,
-  [IRON_BLOCK]: 0xd7d7de, [GOLD_BLOCK]: 0xfacd3c, [DIAMOND_BLOCK]: 0x6ee6e4, [RAINBOW]: 0xff66cc, [CRYSTAL]: 0xc07cff, [SNOW]: 0xf0f4fa, [GRANITE]: 0x60525a, [MUDBRICK]: 0xc6a06c, [GLAZED]: 0x1c48a8, [GLAZED_LION]: 0x1c48a8, [GLAZED_DRAGON]: 0x1c48a8, [BASALT]: 0x36363c, [GATE_SEAL]: 0xf2c440, [SHOJI]: 0xf4eedc, [TATAMI]: 0xc4be78, [LACQUER]: 0xd63022, [MOSAIC]: 0x285ca8, [SEAL]: 0x785630, [LANTERN]: 0xffb040, [TOMB_BRICK]: 0xd8c086, [TOMB_GLYPH]: 0xd8c086, [LAMP]: 0xffb040 };
+  [IRON_BLOCK]: 0xd7d7de, [GOLD_BLOCK]: 0xfacd3c, [DIAMOND_BLOCK]: 0x6ee6e4, [RAINBOW]: 0xff66cc, [CRYSTAL]: 0xc07cff, [SNOW]: 0xf0f4fa, [GRANITE]: 0x60525a, [MUDBRICK]: 0xc6a06c, [GLAZED]: 0x1c48a8, [GLAZED_LION]: 0x1c48a8, [GLAZED_DRAGON]: 0x1c48a8, [BASALT]: 0x36363c, [GATE_SEAL]: 0xf2c440, [CANOPIC]: 0xf0e8d2, [SHOJI]: 0xf4eedc, [TATAMI]: 0xc4be78, [LACQUER]: 0xd63022, [MOSAIC]: 0x285ca8, [SEAL]: 0x785630, [LANTERN]: 0xffb040, [TOMB_BRICK]: 0xd8c086, [TOMB_GLYPH]: 0xd8c086, [LAMP]: 0xffb040 };
 for (let b = DOOR_A; b <= DOOR_BO; b++) BLOCK_COL[b] = 0x9e7442;
 for (let b = FENCE; b <= GATE_ZO; b++) BLOCK_COL[b] = 0xb08850;
 Object.assign(BLOCK_COL, { [SANDSTONE]: 0xdcc58c, [PALM]: 0x9a7848, [PALM_LEAVES]: 0x5ea040, [PORTAL]: 0xb060ff, [PORTAL_STONE]: 0x463c58, [PORTAL_OFF]: 0x40384c, [MARBLE]: 0xf0eee8, [ROOF]: 0xc85a34 });
@@ -1515,8 +1543,12 @@ function removeZombie(zb) { scene.remove(zb.mesh.g); zb.mesh.g.traverse(o => { i
 function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and thrown things, "marduk" for the Bow of Marduk
   if (zb.boss === "dragon") { if (!src) { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xfff2a0, 8, 3); bossTip("🐉 Clang! Blades bounce off its golden scales… In the old story, Marduk beat a dragon with his bow."); return; }
     if (src === "marduk") dmg *= 2; }
+  if (zb.pharaoh && jarsLeft()) { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xf2c440, 10, 3);
+    bossTip(`👑 A golden glow protects the Pharaoh! In old Egypt, canopic jars kept a mummy safe. Four jars hold his power: find them in the labyrinth and smash them! (${jarsLeft()} left)`); return; }
+  if (zb.pharaoh && src !== "fire") { tone("square", 700, 400, 0.1, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xd9cfae, 8, 3);
+    bossTip("👑 His wrappings soak up every hit! Old dry linen burns like paper… 🔥 FIRE ARROWS! Place a campfire, hold your bow and right-click the fire (1 coal = 8 arrows)."); return; }
   if (zb.boss === "scorpion" && !zb.open) { tone("square", 900, 600, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, 0xfff2a0, 6, 3); bossTip("🦂 Clang! The shell is too hard. Wait until it raises its tail, then hit its glowing belly!"); return; }
-  if (zb.boss === "elephant" && !zb.open) dmg *= 0.2, bossTip("🐘 Its skin is too thick! Dodge its charge so it crashes into the wall, then hit it while it's dazed.");
+  if (zb.boss === "elephant" && !zb.open) { tone("square", 500, 300, 0.1, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xa0a0a0, 8, 3); bossTip("🐘 Its skin is too thick! Dodge its charge (Q / Y) so it crashes into the wall, then hit it while it's dazed."); return; }
   if (zb.boss === "centurion") { if (pierce) { zb.shieldDown = 4; noiseBurst(0.2, 0.4, 1500); toast("💥 Shield broken! Hit him now!"); }
     else if (zb.shieldDown <= 0) { tone("square", 1100, 800, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xfff2a0, 8, 3); bossTip("🛡 His tower shield blocks everything… only a charged slash can break it!"); return; } }
   if (zb.arena && !zb.lion && !zb.boss && !pierce && (zb.blockT || 0) <= 0 && Math.random() < 0.3) { // gladiators sometimes catch a hit on their shield
@@ -1731,6 +1763,7 @@ function updateZombies(dt, night) {
   for (const zb of [...zombies]) {
     if (zb.boss) { updateBoss(zb, dt); continue; }
     if (!night && !zb.burn && !zb.mummy && !zb.arena) zb.burn = 2.5 + Math.random() * 1.5; // sunrise: zombies burn (mummies stay safe in their tomb)
+    if (zb.fireT > 0) { zb.fireT -= dt; if (Math.random() < dt * 30) flame(zb.pos.x + (Math.random() - 0.5) * 0.6, zb.pos.y + 0.3 + Math.random() * 1.5, zb.pos.z + (Math.random() - 0.5) * 0.6, Math.random() < 0.5 ? 0xff7a10 : 0xffd040); }
     if (zb.burn) { zb.burn -= dt; if (Math.random() < dt * 20) burst(zb.pos.x, zb.pos.y + 1 + Math.random(), zb.pos.z, Math.random() < 0.5 ? 0xff8a20 : 0x444444, 1, 1.5);
       if (zb.burn <= 0) { burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, 0x333333, 14, 3); removeZombie(zb); continue; } }
     const dx = p.x - zb.pos.x, dz = p.z - zb.pos.z, dist = Math.hypot(dx, dz) || 1, wet = inWater(zb);
@@ -1739,6 +1772,7 @@ function updateZombies(dt, night) {
     if (zb.lion && !player.dead) { zb.pcd = (zb.pcd ?? 0.4) - dt; zb.leapT = (zb.leapT || 0) - dt;
       if (zb.crouch > 0) { zb.crouch -= dt; if (zb.crouch <= 0) { zb.vel.x = fx * 11; zb.vel.z = fz * 11; zb.vel.y = 6.5; zb.leapT = 0.7; tone("sawtooth", 160, 70, 0.4, 0.25); } }
       else if (zb.pcd <= 0 && dist > 2 && dist < 8 && zb.onGround) { zb.crouch = 0.7; zb.pcd = 4 + Math.random() * 2; tone("sawtooth", 80, 60, 0.6, 0.18); } }
+    if (zb.pharaoh && jarsLeft() && Math.random() < dt * 10) burst(zb.pos.x + (Math.random() - 0.5) * 0.8, zb.pos.y + Math.random() * 2.2, zb.pos.z + (Math.random() - 0.5) * 0.8, 0xffd54a, 1, 0.6); // the golden glow
     if (zb.pharaoh && !player.dead) { zb.swT = (zb.swT ?? 4) - dt;
       if (!zb.summoned && zb.hp < zb.maxHp / 2) { zb.summoned = true; spawnMummy(false); spawnMummy(false); SFX.groan(); toast("👑 The Pharaoh calls his guards!"); }
       if (zb.charge > 0) { zb.charge -= dt; if (Math.random() < dt * 30) burst(zb.pos.x + (Math.random() - 0.5), zb.pos.y + 2.4, zb.pos.z + (Math.random() - 0.5), 0xf2c440, 1, 1.5);
@@ -1867,12 +1901,21 @@ function catchFish(f) { removeFish(f);
 // ---------- Mummies in the tomb ----------
 let mummyT = 0;
 const inTomb = p => tomb && p.x >= tomb.x0 && p.x < tomb.x0 + tomb.S && p.z >= tomb.z0 && p.z < tomb.z0 + tomb.S && p.y > tomb.y - 1 && p.y < tomb.y + 5;
-function spawnMummy(pharaoh) {
-  const t = tomb; let x = t.x0 + 10.5, z = t.z0 + 12.5;
-  if (!pharaoh) for (let k = 0; k < 20; k++) { x = t.x0 + 2 + 3 * Math.floor(Math.random() * 8); z = t.z0 + 2 + 3 * Math.floor(Math.random() * 8); if (Math.hypot(x - player.pos.x, z - player.pos.z) > 7 && Math.abs(x - t.x0 - 12) + Math.abs(z - t.z0 - 12) > 4) break; }
-  const zb = { pos: new THREE.Vector3(x, t.y + 1, z), vel: new THREE.Vector3(), hw: pharaoh ? 0.38 : 0.3, h: pharaoh ? 2.3 : 1.9, hp: pharaoh ? 30 : 8, maxHp: pharaoh ? 30 : 8, atkT: 0, phase: Math.random() * 6, hurtT: 0, burn: 0,
+function spawnMummy(pharaoh, ax, az) {
+  const t = tomb; let x = ax || t.x0 + 10.5, z = az || t.z0 + 12.5;
+  if (!pharaoh && ax == null) for (let k = 0; k < 20; k++) { x = t.x0 + 2 + 3 * Math.floor(Math.random() * 8); z = t.z0 + 2 + 3 * Math.floor(Math.random() * 8); if (Math.hypot(x - player.pos.x, z - player.pos.z) > 7 && Math.abs(x - t.x0 - 12) + Math.abs(z - t.z0 - 12) > 4) break; }
+  const zb = { pos: new THREE.Vector3(x, t.y + 1, z), vel: new THREE.Vector3(), hw: pharaoh ? 0.38 : 0.3, h: pharaoh ? 2.3 : 1.9, hp: pharaoh ? 40 : 8, maxHp: pharaoh ? 40 : 8, atkT: 0, phase: Math.random() * 6, hurtT: 0, burn: 0,
     groanT: 2 + Math.random() * 4, mummy: true, pharaoh, mesh: makeZombieMesh(pharaoh ? "pharaoh" : "mummy") };
   zombies.push(zb);
+}
+function addJars() { // four canopic jars in corners of the labyrinth: while one is whole, the Pharaoh can't be hurt
+  const t = tomb, N = 8; t.jars = [[0, 0], [N - 1, 0], [N - 1, N - 1], [0, N - 1]].map(([i, j]) => [t.x0 + 3 * i + 1 + (i ? 1 : 0), t.y + 1, t.z0 + 3 * j + 1 + (j ? 1 : 0)]);
+  if (!t.pharaohDown) for (const j of t.jars) setB(...j, CANOPIC); }
+const jarsLeft = () => tomb && tomb.jars ? tomb.jars.filter(j => get(...j) === CANOPIC).length : 0;
+function smashJar(x, y, z) {
+  setB(x, y, z, AIR); burst(x + 0.5, y + 0.6, z + 0.5, 0xf2c440, 24, 4); noiseBurst(0.25, 0.4, 2500); tone("triangle", 900, 300, 0.4, 0.15); cool = 0.3; hudCache = "";
+  const n = jarsLeft(); spawnMummy(false, x + 0.5, z + 0.5);
+  if (n) toast(`🏺 Smash! A canopic jar breaks and a guard jumps out! ${n} more to go.`); else { SFX.fanfare(); toast("🏺 The last jar is smashed! His golden glow fades… but swords can't cut his thick linen wrappings. Old dry linen burns: shoot him with 🔥 fire arrows! (Hold a bow, right-click a campfire.)", true); }
 }
 function updateTomb(dt) {
   if (!tomb) return;
@@ -2165,6 +2208,7 @@ addItem("gate", { gate: true, name: "Fence gate (right-click to open / close)" }
 addItem("stairsW", { stairs: STAIR_W, name: "Wooden stairs" });
 addItem("stairsC", { stairs: STAIR_C, name: "Stone stairs" });
 addItem("b" + FORGE, { block: FORGE, name: "Forge (right-click it to craft)" });
+addItem("b" + CAMPFIRE, { block: CAMPFIRE, name: "Campfire (right-click: cook a fish · with a bow in hand: light fire arrows)" });
 addItem("b" + CHEST, { block: CHEST, name: "Chest (right-click it to store things)" });
 addItem("b" + BED, { block: BED, name: "Bed (right-click: sleep / set your home)" });
 addItem("b" + IRON_BLOCK, { block: IRON_BLOCK, name: "Iron block", need: "forge", desc: "Shiny building block" });
@@ -2255,10 +2299,10 @@ for (let k = 0; k < 4; k++) HARD[STAIR_C + k] = 0.7;
 for (let i = 0; i < 6; i++) HARD[FOSSIL0 + i] = 1.2;
 for (let b = FENCE; b <= GATE_ZO; b++) HARD[b] = 0.4;
 HARD[CHEST] = 0.5; HARD[BED] = 0.5; for (const b of [DOOR_A, DOOR_B, DOOR_AO, DOOR_BO]) HARD[b] = 0.4;
-HARD[SHOJI] = 0.2; HARD[TATAMI] = 0.3; HARD[LACQUER] = 0.4; HARD[MOSAIC] = 0.6; HARD[LANTERN] = 0.2;
+HARD[SHOJI] = 0.2; HARD[TATAMI] = 0.3; HARD[LACQUER] = 0.4; HARD[MOSAIC] = 0.6; HARD[LANTERN] = 0.2; HARD[CAMPFIRE] = 0.3;
 HARD[MUDBRICK] = 0.5; HARD[GLAZED] = HARD[GLAZED_LION] = HARD[GLAZED_DRAGON] = 0.7; HARD[BASALT] = 1.2;
 HARD[SANDSTONE] = 0.6; HARD[PALM] = 0.4; HARD[MARBLE] = 0.7; HARD[ROOF] = 0.5;
-const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99, [SEAL]: 99, [GATE_SEAL]: 99 }; // granite needs an iron pickaxe; the tomb can't be broken at all
+const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99, [SEAL]: 99, [GATE_SEAL]: 99, [CANOPIC]: 99 }; // granite needs an iron pickaxe; the tomb can't be broken at all
 let mining = null, lmb = false, tooHardT = 0, regrow = [];
 function startMining(hit) {
   const b = world[I(hit.x, hit.y, hit.z)], it = item(), tier = it.tool === "pick" && !worn(it) ? it.tier : 0;
@@ -2294,12 +2338,14 @@ crackMesh.visible = false; scene.add(crackMesh);
 function primary() {
   if (player.dead || cool > 0) return;
   const o = eye(), d = lookDir(), it = item(), hit = raycastBlock(o, d, 6);
+  if (hit && hit.t < 4.5 && get(hit.x, hit.y, hit.z) === CANOPIC) { swingT = 0.25; smashJar(hit.x, hit.y, hit.z); return; } // canopic jars break with one hit of anything
   if (it.tool === "bow") {
     cool = 0.55; SFX.bow();
     const m = it.proj === "stone" ? new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), new THREE.MeshLambertMaterial({ color: 0x8a8580 }))
       : new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, it.proj === "bolt" ? 0.45 : 0.7), new THREE.MeshLambertMaterial({ color: it.glow ? 0xffd54a : it.proj === "bolt" ? 0x5a4a3a : 0xd9c7a0 }));
+    const fire = it.proj !== "stone" && mats.firearrow > 0; if (fire) { mats.firearrow--; saveDirty = true; buildHotbar(); m.material.emissive.setHex(0xff5a00); }
     m.position.copy(o).addScaledVector(d, 0.6); scene.add(m);
-    arrows.push({ m, pos: m.position, vel: d.clone().multiplyScalar(it.speed), life: 6, stuck: false, dmg: it.dmg, marduk: it.key === "bow_marduk" });
+    arrows.push({ m, pos: m.position, vel: d.clone().multiplyScalar(it.speed), life: 6, stuck: false, dmg: it.dmg, marduk: it.key === "bow_marduk", fire });
     return;
   }
   if (it.tool === "shuriken") {
@@ -2312,7 +2358,7 @@ function primary() {
   const sword = it.tool === "sword", reach = sword ? (it.reach || 3.4) : 2.6;
   const zt = targetZombie(o, d, reach), ft = targetFish(o, d, reach);
   if (ft && (!zt || ft.t < zt.t) && (!hit || ft.t < hit.t)) { cool = 0.3; swingT = 0.25; if (sword) slash(); catchFish(ft.f); return; }
-  if (zt && (!hit || zt.t < hit.t)) { cool = sword ? 0.4 : 0.5; swingT = 0.25; if (sword) { slash(); hitStop = 0.06; } const dm = sword ? (worn(it) ? ITEMS.sword.dmg : it.dmg) : it.tool === "pick" ? 2 : 1;
+  if (zt && (!hit || zt.t < hit.t)) { cool = sword ? 0.4 : 0.5; swingT = 0.25; if (sword) { slash(); hitStop = 0.06; } const dm = (sword ? (worn(it) ? ITEMS.sword.dmg : it.dmg) : it.tool === "pick" ? 2 : 1) * (flurryT > 0 ? 2 : 1);
     hurtZombie(zt.zb, dm, d); if (it.cleave) for (const o of frontFoes(reach + 0.4, 0.5)) if (o !== zt.zb) hurtZombie(o, dm, d); if (sword) wearOut(it);
     if (it.key === "sword_sakura") burst(zt.zb.pos.x, zt.zb.pos.y + 1.2, zt.zb.pos.z, 0xffb7d5, 10, 3); return; }
   if (sword) { cool = 0.3; swingT = 0.25; SFX.swing(); slash(); return; } // katanas fight, they don't dig (use a pickaxe or a block to break things)
@@ -2328,6 +2374,7 @@ function secondary() {
     if (isGate(hb)) { const open = hb <= GATE_Z; if (!open && cellHasEntity(hit.x, hit.y, hit.z)) return;
       setB(hit.x, hit.y, hit.z, open ? hb + 2 : hb - 2); tone("triangle", open ? 320 : 220, open ? 200 : 130, 0.12, 0.2); noiseBurst(0.05, 0.25, 800); cool = 0.25; return; }
     if (hb === FORGE) { openMenu("forge"); return; }
+    if (hb === CAMPFIRE) { useCampfire(hit.x, hit.y, hit.z); cool = 0.3; return; }
     if (hb === CHEST) { openMenu("inv", hit.x + "," + hit.y + "," + hit.z); return; }
     if (hb === TREASURE) { openTreasure(hit.x, hit.y, hit.z); return; }
     if (hb === BED) { useBed(hit.x, hit.y, hit.z); cool = 0.4; return; }
@@ -2356,19 +2403,41 @@ function secondary() {
   SFX.place(); cool = 0.15;
 }
 const armour = () => unlocked.has("armor_diamond") ? 0.45 : unlocked.has("armor_iron") ? 0.7 : 1;
-function hurtPlayer(n, kx, kz) {
+let dodgeT = 0, dodgeCool = 0, flurryT = 0;
+function dodge() { // a quick hop sideways or back: nothing can hit you while you dodge
+  if (player.dead || riding || dodgeCool > 0 || !playing) return;
+  const cl = v => Math.max(-1, Math.min(1, v)), f = cl((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + pad.mz), s = cl((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pad.mx);
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  let mx = fx * f + rx * s, mz = fz * f + rz * s, l = Math.hypot(mx, mz); if (l < 0.2) { mx = -fx; mz = -fz; l = 1; } // no direction: hop back
+  dashDir.set(mx / l, 0, mz / l); dashT = 0.17; dodgeT = 0.4; dodgeCool = 0.75; if (player.onGround) player.vel.y = 3.5;
+  noiseBurst(0.15, 0.25, 2200); burst(player.pos.x, player.pos.y + 0.2, player.pos.z, 0xdddddd, 6, 2); }
+function perfectDodge() { // dodged just as something attacked: time slows down and your sword hits twice as hard
+  flurryT = 2.2; cool = 0; dodgeCool = 0; tone("sine", 1400, 500, 0.35, 0.2); tone("triangle", 700, 1400, 0.3, 0.12);
+  toast("⚡ PERFECT DODGE! Everything slows down: ATTACK NOW!"); }
+function hurtPlayer(n, kx, kz, fall) {
   if (player.dead) return;
-  player.hp -= n * armour() * (unlocked.has("scutum") ? 0.8 : 1) * (peaceful ? 0.5 : 1); // peaceful: everything hurts half as much player.hurtT = 5; SFX.hurt();
+  if (dodgeT > 0 && !fall) { if (flurryT <= 0 && zombies.some(z => z.pos.distanceTo(player.pos) < 12)) perfectDodge(); return; }
+  player.hp -= n * armour() * (unlocked.has("scutum") ? 0.8 : 1) * (peaceful ? 0.5 : 1); player.hurtT = 5; SFX.hurt(); // peaceful: everything hurts half as much
   player.vel.x += kx * 7; player.vel.z += kz * 7; player.vel.y = Math.max(player.vel.y, 4);
   const h = $("hurt"); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 180);
   if (player.hp <= 0.01) { player.hp = 0; player.dead = true; if (riding) dismount(); if (quest && quest.type === "survive" && !quest.done) { quest.failed = true; hudCache = ""; } document.exitPointerLock && document.exitPointerLock(); if (padPlay) leaveGame();
     $("deadInfo").textContent = `You survived until day ${dayNum} · ${FOE.many} defeated: ${kills}. You keep all your things.`; show("dead"); }
 }
+function useCampfire(x, y, z) { // hold a bow: dip arrows in pitch and light them (1 coal = 8). Otherwise: cook a fish.
+  const it = item(), pop = c => { for (let i = 0; i < 6; i++) flame(x + 0.3 + Math.random() * 0.4, y + 1, z + 0.3 + Math.random() * 0.4, c); };
+  if (it.tool === "bow" && it.proj !== "stone") {
+    if (!mats.coal) { toast("🔥 Fire arrows need 1 ⚫ coal (it makes 8). Mine some coal first!"); return; }
+    mats.coal--; mats.firearrow += 8; saveDirty = true; buildHotbar(); pop(0xff8a20); noiseBurst(0.3, 0.3, 700);
+    toast(`🔥 +8 fire arrows (you have ${mats.firearrow}). Your bow shoots them first. Mummies and dry linen burn!`); return; }
+  if (!mats.fish) { toast(mats.cooked ? `🍢 You have ${mats.cooked} cooked fish. Press F to eat one!` : "🔥 Catch a fish in a lake, then cook it here: a cooked fish heals twice as much! (Hold a bow to light fire arrows.)"); return; }
+  mats.fish--; mats.cooked++; saveDirty = true; pop(0xffd060); tone("sine", 300, 500, 0.2, 0.15); noiseBurst(0.4, 0.15, 500);
+  toast(`🍢 Sizzle! A cooked fish (you have ${mats.cooked}). Press F to eat it: +6 ♥`); }
 function eatFish() {
   if (player.dead) return;
-  if (!mats.fish) { toast("No fish yet: catch one in a lake with your katana."); return; }
+  if (!mats.fish && !mats.cooked) { toast("No fish yet: catch one in a lake with your katana. Cook it on a campfire to heal more!"); return; }
   if (player.hp >= maxHp()) { toast("You're not hungry, your hearts are full."); return; }
-  mats.fish--; player.hp = Math.min(maxHp(), player.hp + 6); saveDirty = true; tone("sine", 400, 600, 0.15, 0.2); toast("😋 Yum! +3 ♥");
+  if (mats.cooked) { mats.cooked--; player.hp = Math.min(maxHp(), player.hp + 12); saveDirty = true; tone("sine", 400, 700, 0.2, 0.2); toast("😋 Yummy cooked fish! +6 ♥"); return; }
+  mats.fish--; player.hp = Math.min(maxHp(), player.hp + 6); saveDirty = true; tone("sine", 400, 600, 0.15, 0.2); toast("😋 Raw fish… +3 ♥. Cooked on a campfire it heals twice as much!");
 }
 function respawn() {
   const s = player.spawn; player.fallTop = null;
@@ -2452,7 +2521,7 @@ function newQuest() {
     }
   }
   if (q.type === "tomb") { // the Pharaoh rises again and his treasure is back
-    const [cx, cy, cz] = tomb.chest; setB(cx, cy, cz, TREASURE); tomb.pharaohDown = false;
+    const [cx, cy, cz] = tomb.chest; setB(cx, cy, cz, TREASURE); tomb.pharaohDown = false; addJars();
     const a = Math.random() * Math.PI * 2, off = Math.random() * 4; q.center = [tomb.entrance[0] + Math.cos(a) * off, tomb.entrance[1] + Math.sin(a) * off]; q.r = 7;
   }
   if (q.type === "birds") q.goal = 3 + Math.floor(Math.random() * 3);
@@ -2846,7 +2915,7 @@ function iconHTML(key) {
   return `<img src="${iconCache[key]}">`;
 }
 const esc = s => String(s).replace(/"/g, "&quot;");
-const ammoHTML = key => { const it = ITEMS[key]; if (it.ammo) return `<i class="cnt">${mats[it.ammo]}</i>`;
+const ammoHTML = key => { const it = ITEMS[key]; if (it.ammo) return `<i class="cnt">${mats[it.ammo]}</i>`; if (it.tool === "bow" && it.proj !== "stone" && mats.firearrow) return `<i class="cnt">🔥${mats.firearrow}</i>`;
   if (!it.dur || !used[key]) return ""; if (worn(it)) return `<i class="blunt">💥</i>`;
   const f = 1 - used[key] / it.dur; return `<b class="wear"><b style="width:${Math.round(f * 100)}%;background:${f > 0.5 ? "#5d5" : f > 0.2 ? "#ec3" : "#e44"}"></b></b>`; };
 const slotHTML = (key, i, extra) => `<div class="slot${i === sel ? " sel" : ""}${extra || ""}" data-i="${i}" data-name="${esc(ITEMS[key].name)}"><span>${i + 1}</span>${iconHTML(key)}${ammoHTML(key)}</div>`;
@@ -2861,7 +2930,7 @@ function updateHud(night) {
   $("clock").textContent = night ? `🌙 Night ${dayNum} · sunrise in ${fmt((tod < NIGHT_END ? NIGHT_END - tod : 1 - tod + NIGHT_END) * DAY_LEN)}` : `☀️ Day ${dayNum} · night in ${fmt(toNight)}`;
   { const q = quest, bz = zombies.find(z => (z.pharaoh || z.boss) && z.pos.distanceTo(player.pos) < 30) || zombies.filter(z => z.arena).sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos))[0];
     $("boss").classList.toggle("hidden", !bz);
-    if (bz) { const name = bz.boss === "dragon" ? "🐉 Mušḫuššu, Marduk's dragon" : bz.boss === "scorpion" ? "🦂 The Scorpion King" : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.pharaoh ? "👑 The Pharaoh" : (bz.lion ? "🦁 Lion" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
+    if (bz) { const name = bz.boss === "dragon" ? "🐉 Mušḫuššu, Marduk's dragon" : bz.boss === "scorpion" ? "🦂 The Scorpion King" : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jars protect him` : ""}` : (bz.lion ? "🦁 Lion" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
       if ($("boss").firstChild.textContent !== name) $("boss").firstChild.textContent = name; $("boss").lastChild.firstChild.style.width = Math.max(0, bz.hp / (bz.maxHp || 10) * 100) + "%"; } }
   $("kills").textContent = `${FOE.icon} ${kills}   ·   ${FOE.many} near: ${zombies.length}`;
   const mh = matsHTML(); if ($("mats").innerHTML !== mh) $("mats").innerHTML = mh;
@@ -2968,6 +3037,7 @@ addEventListener("keydown", e => {
   if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code[5] - 1);
   if (e.code === "KeyM" && !e.repeat && playing) toggleMap();
   if (e.code === "KeyF" && !e.repeat && playing) eatFish();
+  if (e.code === "KeyQ" && !e.repeat && playing) dodge();
   if (e.code === "KeyN") muted = !muted;
   if (e.code === "Space" || e.code.startsWith("Shift") || e.code.startsWith("Arrow")) e.preventDefault(); });
 addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "KeyW") sprinting = false; });
@@ -3083,7 +3153,7 @@ function load() {
     if (WORLD === "rome" && !o.streetsV1) { addStreets(); saveDirty = true; }
     if (WORLD === "rome" && !o.spinaV2) { const C = ROME.cir; for (let x = C.x0 + 4; x <= C.x1 - 4; x++) if (world[I(x, ROME.L + 1, C.cz)] === MARBLE && world[I(x, ROME.L + 2, C.cz)] === AIR) world[I(x, ROME.L + 2, C.cz)] = MARBLE; saveDirty = true; } // the middle wall grew one block
     applyProfile();
-    if (o.tomb) tomb = o.tomb; else if (!tomb && WORLD === "sakura") { addTomb(); saveDirty = true; setTimeout(() => toast("👑 Rumours say a mummy's tomb is hidden deep inside the mountain…", true), 12000); }
+    if (o.tomb) { tomb = o.tomb; if (!tomb.jars) { addJars(); saveDirty = true; } } else if (!tomb && WORLD === "sakura") { addTomb(); saveDirty = true; setTimeout(() => toast("👑 Rumours say a mummy's tomb is hidden deep inside the mountain…", true), 12000); }
     if (!o.hb || !o.hb.some(k => ITEMS[k] && ITEMS[k].tool === "pick")) setTimeout(() => toast("⛏️ New: a pickaxe! Find it in your inventory (E). Hold left click to mine."), 6500);
     return true; } catch (_) { return false; }
 }
@@ -3156,7 +3226,8 @@ function pollPad(dt) {
     if (down(4) || down(14)) selectSlot(sel - 1); // L / R and the d-pad: choose
     if (down(5) || down(15)) selectSlot(sel + 1);
     if (down(3)) openMenu("inv");                // X: inventory
-    if (down(2) || down(12)) toggleMap();        // Y or d-pad up: map
+    if (down(2)) dodge();                        // Y: dodge
+    if (down(12)) toggleMap();                   // d-pad up: map
     if (down(13)) eatFish();                     // d-pad down: eat a fish
     if (down(8)) openMenu("help");               // -: controls
     if (down(9)) pauseGame();                    // +: pause
@@ -3214,7 +3285,7 @@ function step(dt) {
   if (wet || gliding || player.dead) player.fallTop = null;
   else if (!player.onGround) player.fallTop = Math.max(player.fallTop ?? player.pos.y, player.pos.y);
   else { if (player.fallTop != null) { const d = player.fallTop - player.pos.y - (unlocked.has("boots_spring") ? 6 : 3);
-      if (d >= 1) { hurtPlayer(Math.floor(d), 0, 0); player.vel.y = 0; if (!player.dead && d >= 4) toast("💥 Ouch! That was a long fall."); } }
+      if (d >= 1) { hurtPlayer(Math.floor(d), 0, 0, true); player.vel.y = 0; if (!player.dead && d >= 4) toast("💥 Ouch! That was a long fall."); } }
     player.fallTop = null; }
   }
   if (player.pos.y < -10) { player.fallTop = null; player.pos.y = surfaceY(Math.floor(player.pos.x), Math.floor(player.pos.z)); player.vel.set(0, 0, 0); }
@@ -3231,6 +3302,7 @@ function step(dt) {
   updateFish(dt);
   updateBirds(dt, night);
   updateTomb(dt);
+  updateCampfires(dt);
   updateQuestObjs(dt, clock);
   // arrows
   for (const a of [...arrows]) {
@@ -3238,17 +3310,18 @@ function step(dt) {
     if (!a.stuck) {
       const prev = a.pos.clone(); a.vel.y -= (a.star ? 4 : 12) * dt; a.pos.addScaledVector(a.vel, dt);
       if (a.star && !a.jav) a.m.rotateZ(dt * 30); else a.m.lookAt(a.pos.clone().add(a.vel));
+      if (a.fire && Math.random() < dt * 40) flame(a.pos.x, a.pos.y, a.pos.z, Math.random() < 0.5 ? 0xff7a10 : 0xffd040);
       const seg = a.pos.clone().sub(prev), len = seg.length(), dir = seg.clone().normalize();
       const zt = targetZombie(prev, dir, len), bt = targetBird(prev, dir, len);
       if (bt && (!zt || bt.t < zt.t)) { hitBird(bt.b); a.life = 0; }
-      else if (zt) { const zp = zt.zb.pos.clone(); hurtZombie(zt.zb, a.dmg, dir, false, a.marduk ? "marduk" : "proj"); if (a.star) { a.stuck = true; a.life = 60; a.pos.set(zp.x, zp.y + 0.12, zp.z); a.m.rotation.set(-Math.PI / 2, 0, 0); } else a.life = 0; }
+      else if (zt) { const zp = zt.zb.pos.clone(); hurtZombie(zt.zb, a.dmg, dir, false, a.marduk ? "marduk" : a.fire ? "fire" : "proj"); if (a.fire) zt.zb.fireT = 3; if (a.star) { a.stuck = true; a.life = 60; a.pos.set(zp.x, zp.y + 0.12, zp.z); a.m.rotation.set(-Math.PI / 2, 0, 0); } else a.life = 0; }
       else if (raycastBlock(prev, dir, len)) { a.stuck = true; a.life = a.star ? 60 : Math.min(a.life, 4); }
     } else if (a.star && !player.dead && a.pos.distanceTo(eye()) < 2.2) { // walk up to a stuck shuriken to pick it up
       mats[a.ammo || "shuriken"]++; saveDirty = true; buildHotbar(); SFX.ding(); a.life = 0; }
     if (a.life <= 0) { scene.remove(a.m); if (!a.star) a.m.geometry.dispose(); arrows.splice(arrows.indexOf(a), 1); }
   }
   // particles
-  for (const q of [...parts]) { q.life -= dt; q.v.y -= 14 * dt; q.m.position.addScaledVector(q.v, dt); q.m.rotation.x += dt * 5;
+  for (const q of [...parts]) { q.life -= dt; q.v.y -= (q.g ?? 14) * dt; q.m.position.addScaledVector(q.v, dt); q.m.rotation.x += dt * 5;
     if (q.life <= 0) { scene.remove(q.m); q.m.material.dispose(); parts.splice(parts.indexOf(q), 1); } }
   cool -= dt; swingT -= dt; slashT -= dt;
   updateMining(dt);
@@ -3296,7 +3369,8 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   let night = tod > NIGHT_START && tod < NIGHT_END;
   pollPad(dt);
-  const sdt = hitStop > 0 ? dt * 0.1 : dt; hitStop -= dt;
+  const sdt = hitStop > 0 ? dt * 0.1 : flurryT > 0 ? dt * 0.3 : dt; hitStop -= dt;
+  dodgeT -= dt; dodgeCool -= dt; if (flurryT > 0) { flurryT -= dt; cool -= dt * 0.7; } $("flurry").style.opacity = flurryT > 0 ? Math.min(1, flurryT * 2) : 0; // in a flurry your sword is as fast as ever
   if (playing) { const n = Math.ceil(sdt / 0.02); for (let i = 0; i < n; i++) night = step(sdt / n); }
   renderFrame(night);
   requestAnimationFrame(frame);
@@ -3324,7 +3398,7 @@ requestAnimationFrame(frame);
 window.__sw = { saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact });
+Object.assign(window.__sw, { STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, mats, jarsLeft, smashJar, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
