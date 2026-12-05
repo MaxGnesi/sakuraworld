@@ -128,7 +128,7 @@
 <div id="pause" class="screen hidden">
   <h1>PAUSED</h1>
   <h2 id="pauseInfo"></h2>
-  <canvas id="journey" width="560" height="170" style="max-width:100%;margin-bottom:8px"></canvas>
+  <canvas id="journey" width="560" height="230" style="max-width:100%;margin-bottom:8px"></canvas>
   <button class="btn" id="resume">Resume</button>
   <div class="row"><button class="btn hidden" id="bonusQ">🎯 One more quest today</button> <button class="btn hidden" id="swapQ">🎲 Swap today's quest</button></div>
   <div class="row"><button class="btn peaceBtn"></button> <button class="btn jumpPick">🎮 Choose jump button</button></div>
@@ -207,7 +207,7 @@
   <div style="max-width:640px;background:linear-gradient(#f4e6c4,#e8d4a8);color:#3a2410;border-radius:14px;padding:20px 28px;box-shadow:0 8px 30px rgba(0,0,0,.5);border:3px solid #a8783c">
     <h1 id="storyTitle" style="color:#7a2a10;font-size:30px;margin:4px 0 10px"></h1>
     <div id="storyText" style="font-size:18px;line-height:1.5;text-align:left"></div>
-    <canvas id="storyMap" width="560" height="170" style="margin-top:12px;max-width:100%"></canvas>
+    <canvas id="storyMap" width="560" height="230" style="margin-top:12px;max-width:100%"></canvas>
   </div>
   <button class="btn" id="storyGo" style="margin-top:16px">Let's go!</button>
 </div>
@@ -1074,7 +1074,7 @@ const VNAMES = { sakura: ["Haruto", "Sakura", "Kenta", "Yui", "Takumi", "Hana", 
 const VLINES = {
   samurai: ["A samurai's sword is his soul, they say. I keep mine very clean ⚔️", "I practise with a wooden bokken every morning, like you!"],
   townsfolk: ["Kenji's stall has good things, if you have iron and gold to trade 🏮", "At night the zombies come. We all go home and lock the door!"],
-  monk: ["Bring fruit to the offering box and the spirits will thank you 🙏", "Ring the great bell at sunset. Its voice carries across the whole valley 🔔", "Our tea kettle can brew potions, if you bring peaches, mikan, berries and tea leaves 🍵", "Sit on the mat in the zen garden and stay very still. A quiet mind is a strong mind 🧘"],
+  monk: ["Our temple has kept the secret of the time gate for a thousand years. We prepare brave travellers for the journey ⛩️", "The gate sends you through time. We only teach you how to come back safely!", "Bring fruit to the offering box and the spirits will thank you 🙏", "Ring the great bell at sunset. Its voice carries across the whole valley 🔔", "Our tea kettle can brew potions, if you bring peaches, mikan, berries and tea leaves 🍵", "Sit on the mat in the zen garden and stay very still. A quiet mind is a strong mind 🧘"],
   pilgrim: ["I walked many days to see this temple. The red torii gates mark the way into a sacred place ⛩️", "Wash your hands at the water basin before you pray. That's the custom 💧"],
   orchard: ["Pick all you like: the fruit grows back after a few minutes 🍑", "Tea leaves are picked by hand: only the young leaves at the top 🍵", "Peaches stand for long life in old stories from China and Japan"],
   bather: ["Fires under the floor heat the hot bath. We call it a hypocaust! 🔥", "First the warm room, then the hot bath, then a jump in the cold pool! 🛁", "No soap here: we rub oil on our skin and scrape it off with a strigil 🫒", "Everyone comes to the baths, rich and poor. It costs less than a loaf of bread!"],
@@ -4482,12 +4482,12 @@ function show(id) { for (const s of ["title", "pause", "dead", "inv", "forge", "
 function lock() { audio(); renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock(); }
 const STORY = {
   sakura: ["📜 The Time Gate", "Long ago, high in the mountains of old Japan, a strange gate opened <b>in time</b>. Through it fell a whole tomb from faraway Egypt, with a <b>Pharaoh mummy</b> inside, and it sank deep into the mountain. Since then the gate near the start has been asleep.<br><br>Defeat the Pharaoh, win his crown and do 20 quests: the gate will wake and carry you along the <b>Silk Road through time</b>, to the pyramids of Egypt, to Babylon and to Rome!<br><br><small>Japan really was the far end of the Silk Road: in Nara, a treasure house 1,250 years old still keeps glass from Persia.</small>"],
-  valley: ["🌸 Sakura Valley", "A gentle valley in old Japan, where no enemy ever comes. Monks guard a temple here, and with it the <b>Three Sacred Treasures</b> of Japan.<br><br>Do the Valley's quests and the monks will share the treasures with you, and teach you <b>special moves</b> for the hard journey through time."],
+  valley: ["🌸 Sakura Valley", "A gentle valley in old Japan, where no enemy ever comes. For a thousand years the monks of its temple have kept the <b>secret of the time gate</b>. They can't open it themselves: only beating the Pharaoh wakes it. But they know the journey through time is dangerous.<br><br>So they guard Japan's <b>Three Sacred Treasures</b> for brave travellers. Do the Valley's quests, and the monks will share the treasures with you and teach you their <b>special moves</b>, to protect you in every world and against every boss."],
   egypt: ["🏜️ Back in time: Ancient Egypt", "You step through the gate… the air is hot and dry. You've gone back more than <b>4,000 years</b>, to the land of the pharaohs, around 2500 BC, when the great pyramids were built.<br><br>The river Nile gives Egypt its life. Somewhere under the great pyramid, the <b>Scorpion King</b> guards the gate to Babylon…"],
   babylon: ["🦁 Forward in time: Babylon", "The gate drops you between two great rivers. You've jumped forward to about <b>600 BC</b>, the Babylon of King Nebuchadnezzar: blue gates with lions and dragons, a giant ziggurat, and gardens that hang in the sky.<br><br>But <b>Marduk's dragon</b> guards the way to Rome…"],
   rome: ["🏛️ Forward again: Ancient Rome", "About <b>100 AD</b>. Rome rules all the lands around the Mediterranean Sea, and Romans wear silk that has travelled all the way from China along the <b>Silk Road</b>.<br><br>Fight in the Colosseum, race in the Circus Maximus, and become the <b>Champion of Rome</b>!"] };
 function drawJourney(cv) { // the Silk Road through time: where each world lies, and which ones you've seen
-  if (!cv) return; const x = cv.getContext("2d"), w = cv.width, h = cv.height, P = (lon, lat) => [30 + (lon - 8) / (142 - 8) * (w - 70), 38 + (46 - lat) / 20 * (h - 76)];
+  if (!cv) return; const x = cv.getContext("2d"), w = cv.width, h = cv.height, mh = h - 62, P = (lon, lat) => [30 + (lon - 8) / (142 - 8) * (w - 70), 38 + (46 - lat) / 20 * (mh - 76)];
   x.clearRect(0, 0, w, h); const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#f2e2bc"); g.addColorStop(1, "#e2cc9c"); x.fillStyle = g;
   if (x.roundRect) { x.beginPath(); x.roundRect(1, 1, w - 2, h - 2, 12); x.fill(); x.strokeStyle = "#a8783c"; x.lineWidth = 2; x.stroke(); } else x.fillRect(0, 0, w, h);
   x.fillStyle = "rgba(90,150,200,.35)"; for (const [lon, lat, rx, ry] of [[22, 36.5, 46, 9], [131, 37, 10, 16], [50, 26.5, 14, 5]]) { const [px, py] = P(lon, lat); x.beginPath(); x.ellipse(px, py, rx, ry, 0, 0, 7); x.fill(); } // the Mediterranean, the Sea of Japan, the Gulf
@@ -4501,11 +4501,23 @@ function drawJourney(cv) { // the Silk Road through time: where each world lies,
   for (const [k, lo, la, date, up] of [["rome", 12.5, 41.9, "about 100 AD", 1], ["egypt", 31.1, 30, "about 2500 BC", 0], ["babylon", 44.4, 32.5, "about 600 BC", 1], ["sakura", 135.8, 34.7, "about 1600 AD", 0], ["valley", 137, 43.5, "", 1]]) {
     const [px, py] = P(lo, la), v = seen(k), r = k === "valley" ? 10 : 13;
     x.beginPath(); x.arc(px, py, r, 0, 7); x.fillStyle = v ? "#f2c440" : "#b8ab92"; x.fill(); x.lineWidth = k === WORLD ? 4 : 2; x.strokeStyle = k === WORLD ? "#c0302a" : "#6a4a2a"; x.stroke();
-    x.font = (k === "valley" ? 12 : 15) + "px sans-serif"; x.textBaseline = "middle"; x.fillStyle = "#3a2410"; x.fillText(v ? WORLDS[k].icon : "?", px, py + 1); x.textBaseline = "alphabetic";
-    const ly = up ? py - r - 5 : py + r + 13; x.font = "bold 12px Georgia, serif"; x.fillStyle = "#3a2410"; x.fillText(v ? WORLDS[k].name : "???", px, ly);
+    x.font = (k === "valley" ? 12 : 15) + "px sans-serif"; x.textBaseline = "middle"; x.fillStyle = "#3a2410"; x.globalAlpha = v ? 1 : 0.45; x.fillText(WORLDS[k].icon, px, py + 1); x.globalAlpha = 1; x.textBaseline = "alphabetic";
+    const step = { sakura: 1, egypt: 2, babylon: 3, rome: 4 }[k]; if (step) { x.beginPath(); x.arc(px + r * 0.8, py - r * 0.8, 7, 0, 7); x.fillStyle = "#7a2a10"; x.fill(); x.fillStyle = "#fff"; x.font = "bold 10px sans-serif"; x.textBaseline = "middle"; x.fillText(step, px + r * 0.8, py - r * 0.8 + 1); x.textBaseline = "alphabetic"; }
+    const ly = up ? py - r - 5 : py + r + 13; x.font = "bold 12px Georgia, serif"; x.fillStyle = v ? "#3a2410" : "#9a8a70"; x.fillText(WORLDS[k].name, px, ly);
     if (date) { x.font = "11px Georgia, serif"; x.fillStyle = "#6a4a2a"; x.fillText(date, px, up ? ly - 12 : ly + 12); }
     if (k === WORLD) { x.font = "bold 11px Georgia, serif"; x.fillStyle = "#c0302a"; x.textAlign = "right"; x.fillText("you are here ➜", px - r - 4, py + 4); x.textAlign = "center"; } }
+  x.strokeStyle = "rgba(168,120,60,.6)"; x.lineWidth = 1; x.beginPath(); x.moveTo(14, mh - 2); x.lineTo(w - 14, mh - 2); x.stroke(); drawTimeline(x, w, h);
 }
+function drawTimeline(x, w, h) { // the same journey in time order: back from samurai Japan to the pyramids, then forward again
+  const y = h - 34, X = yr => 40 + (yr + 2700) / 4400 * (w - 80); x.strokeStyle = "#6a4420"; x.lineWidth = 2; x.setLineDash([]);
+  x.beginPath(); x.moveTo(X(-2700), y); x.lineTo(X(1700), y); x.stroke(); x.font = "10px Georgia, serif"; x.fillStyle = "#6a4a2a"; x.textAlign = "center";
+  for (const yr of [-2000, -1000, 1000]) { x.beginPath(); x.moveTo(X(yr), y - 3); x.lineTo(X(yr), y + 3); x.stroke(); x.fillText(yr < 0 ? -yr + " BC" : yr ? yr + " AD" : "year 0", X(yr), y + 14); }
+  const seen = k => k === WORLD || !!localStorage.getItem(WORLDS[k].key), pts = [["sakura", 1600, 1], ["egypt", -2500, 2], ["babylon", -600, 3], ["rome", 100, 4]];
+  x.strokeStyle = "rgba(192,48,42,.7)"; x.lineWidth = 1.5; x.setLineDash([3, 3]); x.beginPath(); // the route through time: one big jump back, then forward
+  x.moveTo(X(1600), y - 10); x.bezierCurveTo(X(1000), y - 34, X(-1900), y - 34, X(-2500), y - 10); x.moveTo(X(-2500), y - 10); x.quadraticCurveTo(X(-1550), y - 24, X(-600), y - 10); x.moveTo(X(-600), y - 10); x.quadraticCurveTo(X(-250), y - 20, X(100), y - 10); x.stroke(); x.setLineDash([]);
+  for (const [k, yr, n] of pts) { const px = X(yr), v = seen(k); x.beginPath(); x.arc(px, y, 9, 0, 7); x.fillStyle = v ? "#f2c440" : "#c8bba2"; x.fill(); x.lineWidth = k === WORLD ? 3 : 1.5; x.strokeStyle = k === WORLD ? "#c0302a" : "#6a4a2a"; x.stroke();
+    x.fillStyle = "#3a2410"; x.font = "bold 10px sans-serif"; x.textBaseline = "middle"; x.fillText(n, px, y + 1); x.textBaseline = "alphabetic"; }
+  x.font = "bold 11px Georgia, serif"; x.fillStyle = "#6a4420"; x.textAlign = "left"; x.fillText("Your journey in time: 1 → 2 → 3 → 4", 14, h - 3); x.textAlign = "center"; }
 function showStory() { const st = STORY[WORLD]; if (!st) return false; const k = "sakuraworld_story_" + WORLD; if (localStorage.getItem(k)) return false; localStorage.setItem(k, "1");
   $("storyTitle").textContent = st[0]; $("storyText").innerHTML = st[1]; drawJourney($("storyMap")); menu = "story"; show("story"); return true; }
 function showPause() { drawJourney($("journey")); $("bonusQ").classList.toggle("hidden", !(quest && quest.done && !quest.bonus)); $("swapQ").classList.toggle("hidden", !(quest && !quest.done && swapDay !== dayNum && !quest.key)); const gate = portals.find(p => p.need > 0 && WORLDS[p.to]);
