@@ -1166,7 +1166,7 @@ function travel(to) {
   if (riding) dismount(); SFX.fanfare(); $("sleep").style.opacity = 1; playing = false; save();
   localStorage.setItem("sakuraworld_current", to); localStorage.setItem("sakuraworld_arrived", "1"); noSave = true; setTimeout(() => location.reload(), 1100);
 }
-let portalT = 0, portalsSeen = false, valleyTip = false;
+let portalT = 0, portalsSeen = false, valleyTip = false, portalCool = 5; // portalCool: after you arrive, portals ignore you for 5 s so you can walk away from the pad
 const PORTAL_NEED = { egypt: 20, babylon: 25, rome: 25 }; // quests needed to open the portal to each world
 const PORTAL_BOSS = { egypt: ["the Pharaoh", () => unlocked.has("crown"), "in the mummy's tomb inside the mountain"], babylon: ["the Scorpion King", () => bosses.scorpion, "under the great pyramid"], rome: ["Marduk's dragon", () => bosses.dragon, "on top of the great ziggurat"] }; // ...and the boss to beat first
 function updatePortals(dt) {
@@ -1185,8 +1185,9 @@ function updatePortals(dt) {
       toast("🏡 This cherry-blossom portal leads to <b>Sakura Valley</b>: a calm world with <b>no enemies</b>, a farmhouse and a paddock for your horses. Step on the pad!", true); } }
   const px = Math.floor(player.pos.x), py = Math.floor(player.pos.y - 0.05), pz = Math.floor(player.pos.z);
   const on = !player.dead && (get(px, py, pz) === PORTAL || get(px, py, pz) === PORTAL_OFF) ? portals.find(p => p.x === px && p.y === py && p.z === pz) : null;
+  portalCool = Math.max(0, portalCool - dt);
   if (!on) { portalArmed = true; return; }
-  if (!portalArmed) return; portalArmed = false;
+  if (!portalArmed || portalCool > 0) { portalArmed = false; return; } portalArmed = false;
   const dest = WORLDS[on.to];
   if (!dest) { toast("🏛️ This portal leads to Ancient Rome… it's still being built. Coming soon!", true); return; }
   if (!on.opened) { const B = PORTAL_BOSS[on.to], bossOk = !B || B[1]();
@@ -1595,13 +1596,13 @@ let chests = {}; // "x,y,z" -> array of 9 item keys (or null)
 
 // ---------- Physics ----------
 // all solid boxes (world coords) that overlap the given box
-function hits(x0, y0, z0, x1, y1, z1) {
+function hits(x0, y0, z0, x1, y1, z1, noLeaves) { // noLeaves: horses push through foliage, so they never end up standing on a treetop
   const out = [];
   for (let y = Math.floor(y0) - 1; y <= Math.floor(y1 - 1e-9); y++) // one row lower too: fences reach 1.5 blocks up
     for (let z = Math.floor(z0); z <= Math.floor(z1 - 1e-9); z++)
       for (let x = Math.floor(x0); x <= Math.floor(x1 - 1e-9); x++) {
         const b = (x < 0 || z < 0 || x >= W || z >= D) ? STONE : get(x, y, z); // invisible walls at the edge of the world
-        if (!b || b === WATER) continue;
+        if (!b || b === WATER || (noLeaves && LEAFY[b])) continue;
         for (const q of shapeOf(b, x, y, z, true) || FULL) {
           const a0 = x + q[0], b0 = y + q[1], c0 = z + q[2], a1 = x + q[3], b1 = y + q[4], c1 = z + q[5];
           if (a0 < x1 && a1 > x0 && b0 < y1 && b1 > y0 && c0 < z1 && c1 > z0) out.push([a0, b0, c0, a1, b1, c1]);
@@ -1609,7 +1610,7 @@ function hits(x0, y0, z0, x1, y1, z1) {
       }
   return out;
 }
-const hitsAt = (e, x, y, z) => hits(x - e.hw, y, z - e.hw, x + e.hw, y + e.h, z + e.hw);
+const hitsAt = (e, x, y, z) => hits(x - e.hw, y, z - e.hw, x + e.hw, y + e.h, z + e.hw, horses.includes(e));
 function boxHits(px, py, pz, hw, h) { return hits(px - hw, py, pz - hw, px + hw, py + h, pz + hw).length > 0; }
 const inWater = e => get(Math.floor(e.pos.x), Math.floor(e.pos.y + 0.4), Math.floor(e.pos.z)) === WATER || get(Math.floor(e.pos.x), Math.floor(e.pos.y + 1), Math.floor(e.pos.z)) === WATER;
 const STEP = 0.6; // highest ledge you walk onto without jumping (stairs 0.5, beds 0.56)
@@ -2577,7 +2578,7 @@ function rideHorse(dt, wet) { // the horse moves; you sit on it
     h.vel.x += (mx * spd - h.vel.x) * k; h.vel.z += (mz * spd - h.vel.z) * k;
     h.yaw = Math.atan2(-Math.sin(yaw), -Math.cos(yaw)); // the horse looks where you look
     if (wet) { if (jump) h.vel.y = h.hitWall ? 7.5 : Math.min(3, h.vel.y + 22 * dt); }
-    else if (jump && h.onGround) h.vel.y = uni ? 12 : cam ? 9 : 10;
+    else if (jump && h.onGround) h.vel.y = uni ? 14 : cam ? 11 : 12.5; // horses clear a 2-block wall (2.8 high), the unicorn 3.5, the camel just 2; on foot you jump 1.3
   }
   if (wet) h.vel.y = Math.max(-2.5, h.vel.y - 8 * dt); else h.vel.y = Math.max(-30, h.vel.y - 28 * dt);
   const ox = h.pos.x, oz = h.pos.z, sp = Math.hypot(h.vel.x, h.vel.z);
@@ -3397,13 +3398,19 @@ function buildHeld() {
       const seg = new THREE.Mesh(new THREE.BoxGeometry(style === "gladius" && i === n - 1 ? bw * 0.55 : bw, 0.1, 0.016), bladeMat); seg.position.set(bx + ux * 0.05, by + uy * 0.05, 0); seg.rotation.z = a; g.add(seg);
       if (!it.wood) { const edge = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.1, 0.018), new THREE.MeshBasicMaterial({ color: 0xffffff })); edge.position.x = 0.022; seg.add(edge); }
       bx += ux * 0.098; by += uy * 0.098; }
+    if (style === "katana") { // the kissaki: the point sweeps up from the edge to the back of the blade
+      const tp = new THREE.Shape(), th = 0.3; tp.moveTo(-bw / 2, 0); tp.lineTo(bw / 2, 0); tp.quadraticCurveTo(bw / 2 * 0.9, th * 0.55, -bw / 2, th); tp.lineTo(-bw / 2, 0);
+      const tip = new THREE.Mesh(new THREE.ExtrudeGeometry(tp, { depth: 0.016, bevelEnabled: false, curveSegments: 6 }), bladeMat);
+      tip.position.set(bx, by, -0.008); tip.rotation.z = (n - 1) * 0.04; g.add(tip);
+      if (!it.wood) { const L = Math.hypot(bw, th) * 1.05, e = new THREE.Mesh(new THREE.BoxGeometry(0.01, L, 0.018), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        e.position.set(bw * 0.2, th * 0.4, 0.008); e.rotation.z = Math.atan2(bw, th); tip.add(e); } } // the sharp edge runs on round the point
     if (style === "gladius") { const gold = new THREE.MeshLambertMaterial({ color: it.wood ? 0x8a6040 : 0xc8963a });
       const guard = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.035, 0.05), gold); guard.position.y = 0.02; g.add(guard);
       const pom = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), gold); pom.position.y = -0.24; g.add(pom); }
     const tsuba = style !== "katana" ? new THREE.Group() : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.025, 12), new THREE.MeshLambertMaterial({ color: it.wood ? 0x8a6040 : it.key === "sword_sakura" ? 0xffd34a : 0x2a2a30 })); tsuba.position.y = 0.02; g.add(tsuba);
     const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.05), new THREE.MeshLambertMaterial({ color: it.wood ? 0xa07a50 : it.key === "sword_sakura" ? 0xd04a8a : 0x1d2240 })); grip.position.y = -0.11; g.add(grip);
     if (!it.wood && style === "katana") for (let i = 0; i < 4; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.018, 0.056), new THREE.MeshLambertMaterial({ color: 0xeeeeee })); w.position.y = -0.02 - i * 0.06; w.rotation.y = 0.785; g.add(w); }
-    g.rotation.set(-0.3, 0, -0.35); held.add(g);
+    g.rotation.set(-0.3, 0.55, -0.35); held.add(g); // turned so the sharp edge leads the swing (a slash cuts with the edge, not the flat)
   } else if (it.tool === "shuriken") {
     const m = shurikenMesh(0.17); m.rotation.set(-0.35, 0.45, 0.3); m.position.set(-0.05, 0.05, 0); held.add(m);
   } else { // a yumi: a tall Japanese bow, held below the middle
