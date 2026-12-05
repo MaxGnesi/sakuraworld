@@ -1,6 +1,6 @@
 # 🌸 Sakura Ancient World
 
-A block-building adventure that starts in a world of cherry blossoms and travels back in time to Ancient Egypt, Babylon and Rome. Build by day, survive the night, and every morning brings a new quest with a prize. Along the way you pick up real history, a fun fact at a time.
+A block-building adventure that starts in a world of cherry blossoms and travels back in time to Ancient Egypt, Babylon, Rome and Samarkand on the Silk Road. Build by day, survive the night, and every morning brings a new quest with a prize. Along the way you pick up real history, a fun fact at a time.
 
 ![The Sakura-maru katana](screenshots/pic_slash.png)
 
@@ -133,12 +133,23 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
 - **Ghost legionaries** march at night.
 - **Cobbled streets**, a forum with a fountain, and the **Roman baths**: a cold pool in a courtyard with columns, and a steaming hot bath that slowly fills your hearts.
 - **Boss: the Iron Centurion.** After 20 quests in Rome, walk into the Colosseum and his **war elephant** charges in first. Then the Centurion himself, behind a tower shield…
-- Portals take you back to Babylon or straight home.
-- **The end:** beat the Iron Centurion and win **25 quests in Rome** to become the **Champion of Rome**. You get the 🌿 Golden Laurel (5 more hearts) and a fireworks finale. After that the worlds are still yours to play.
+- Portals take you back to Babylon, straight home, or on to Samarkand.
+- **Champion of Rome:** beat the Iron Centurion and win **25 quests in Rome** to become the **Champion of Rome**. You get the 🌿 Golden Laurel (5 more hearts) and fireworks, and a new portal next to the others opens the way east along the Silk Road:
+
+**🕌 Samarkand** (about 1420 AD, in today's Uzbekistan), the blue city of Timur and his grandson Ulugh Beg, halfway along the Silk Road.
+- **Blue-domed monuments:** the Registan with Ulugh Beg's madrasa, the huge Bibi-Khanym mosque, Gur-e-Amir (Timur's tomb under a ribbed dome like a melon), the street of tombs Shah-i-Zinda, Ulugh Beg's round observatory with its giant marble sextant, the caravanserai, the paper mill by the river and the Tomb of Daniel. The monuments and the ground they stand on are **magic** and can't be broken, but you can **build anywhere in the city** (a quick shelter from the night's divs, for example), and whatever you build you can break again. Mining works everywhere outside the monuments.
+- **🛍️ The bazaar:** a busy market on the Registan with 8 merchants at their stalls and lots of shoppers. Merchants call out their wares and wave them about, and shoppers walk from stall to stall, haggle, shake on a deal and go home carrying parcels. Right-click a merchant to trade melons, grapes, paper and silk for their goods.
+- **💍 The jewel box:** Gulnora's jewels, Yusuf's jade combs and mirrors, Li Wei's silk scarves, Shirin's rose perfume, Dilnoza's glass beads… 10 treasures in all, each with a little story of where it came from. Collect 5 for a gift of diamonds and all 10 for the **Jewelled Crown** (5 more hearts).
+- **🐶 Pets:** Bobur's animal pen by the bazaar sells a **puppy, kitten, lamb or peacock**. Your pet follows you through every world, runs off to sniff around and comes back, and you can pat it (right-click). The puppy even barks at enemies and nips them!
+- **🍈 Melons, grapes and mulberries** grow in the fields, vineyards and groves. Right-click to pick them; they grow back.
+- **Trade quests:** lead a **caravan run** to the caravanserai, make **Samarkand paper** from mulberry bark at the paper vat, **barter** in the bazaar, and on a clear night measure the stars with **Ulugh Beg's sextant** (🔑 this wins the **Star Lantern**).
+- **Divs** (horned demons from the old Persian stories) prowl at night.
+- **Boss: the White Div.** After 15 quests in Samarkand, the seal on his cave in the snowy southern mountains breaks. He's wrapped in freezing mist that no weapon can get through, stamps the ground and throws ice boulders… Shine the **Star Lantern** on him, and for a few seconds the light of the stars makes him real enough to hit. Beat him for the **Tiger Cloak** (5 more hearts).
+- The next portal (to **Ming China**, about 1500) is coming soon. After China, the time gate finally leads home to Japan.
 
 **Going back:** when you return to a world you've played before, you can carry on or start its quests again. Your buildings stay, and an opened portal stays open.
 
-**What travels:** what you wear (armour, the Pharaoh's crown, Sun Shield, Tablet of Destinies, Scutum, glider, boots, laurel), your fossils, boss wins and records. **What stays:** weapons, tools, materials and blocks stay in the world where you got them, waiting for you when you come back. In a new world you start with a starter kit and rebuild with that world's own weapons:
+**What travels:** what you wear (armour, the Pharaoh's crown, Sun Shield, Tablet of Destinies, Scutum, glider, boots, laurel, Jewelled Crown, Tiger Cloak), your pet and jewel box, your fossils, boss wins and records. **What stays:** weapons, tools, materials and blocks stay in the world where you got them, waiting for you when you come back. In a new world you start with a starter kit and rebuild with that world's own weapons:
 
 | | Starter | At the forge |
 |---|---|---|
@@ -146,10 +157,11 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
 | 🏜️ Egypt | Copper khopesh, sling | Iron, gold and lapis khopesh, Spear of Horus (long reach), Golden Bow of Ra, Staff of Ra (from Khafre's maze) |
 | 🦁 Babylon | Wooden mace, Babylonian bow | Iron sickle-sword (sapara), golden mace, lapis sickle-sword, composite bow |
 | 🏛️ Rome | Rudis (wooden gladius), Roman bow | Iron gladius, gold spatha (long reach), imperial gladius, crossbow, pilum javelins (1 iron = 4, pick them up again) |
+| 🕌 Samarkand | Wooden sabre, horse archer's bow | Iron shamshir, golden ox-head mace (gurz), Damascus sabre, Timurid recurve bow |
 
 Each world also keeps its own buildings, animals and quest count. The pause screen shows how close you are to the next portal.
 
-**The story: the Silk Road through time.** Why is there a pharaoh's tomb inside a Japanese mountain? Long ago a gate opened in time, and a whole tomb from Egypt fell through it, mummy and all. Beat the Pharaoh and the gate wakes up and carries you back to Egypt (about 2500 BC), then forward to Babylon (about 600 BC) and Rome (about 100 AD). Japan really was the far end of the Silk Road: a treasure house in Nara still keeps glass from Persia. In the story, the Valley's monks have kept the secret of the time gate for a thousand years. They can't open it, but they prepare travellers for the dangerous journey with the Three Sacred Treasures and their special moves. The first time you enter each world, a scroll tells its part of the story. The journey map also has a timeline: 1 Japan (about 1600 AD) → 2 a big jump back to Egypt (about 2500 BC) → 3 forward to Babylon (about 600 BC) → 4 Rome (about 100 AD, the Colosseum opened in 80 AD). The pause screen shows a **journey map**, with each world you've visited lit up in gold. Kenji the trader and the villagers tell bits of the story too.
+**The story: the Silk Road through time.** Why is there a pharaoh's tomb inside a Japanese mountain? Long ago a gate opened in time, and a whole tomb from Egypt fell through it, mummy and all. Beat the Pharaoh and the gate wakes up and carries you back to Egypt (about 2500 BC), then forward to Babylon (about 600 BC) and Rome (about 100 AD). Japan really was the far end of the Silk Road: a treasure house in Nara still keeps glass from Persia. In the story, the Valley's monks have kept the secret of the time gate for a thousand years. They can't open it, but they prepare travellers for the dangerous journey with the Three Sacred Treasures and their special moves. The first time you enter each world, a scroll tells its part of the story. The journey map also has a timeline: 1 Japan (about 1600 AD) → 2 a big jump back to Egypt (about 2500 BC) → 3 forward to Babylon (about 600 BC) → 4 Rome (about 100 AD, the Colosseum opened in 80 AD) → 5 east along the Silk Road to Samarkand (about 1420 AD). The pause screen shows a **journey map**, with each world you've visited lit up in gold. Kenji the trader and the villagers tell bits of the story too.
 
 **Starting a world again:** the pause screen has a **Reset this world** button (it asks twice). It deletes everything in the world you're in (buildings, items, quests and treasures) and starts it again from scratch, so you have to do the quests again before its portal to the next world opens. Your other worlds stay exactly as they are.
 
@@ -184,6 +196,16 @@ Each world also keeps its own buildings, animals and quest count. The pause scre
 | ![The Ishtar Gate](screenshots/babylon_gate.png) | ![The Processional Way](screenshots/babylon_way.png) |
 | ![The great ziggurat](screenshots/babylon_ziggurat.png) | ![The Hanging Gardens](screenshots/babylon_gardens.png) |
 | ![Marduk's dragon](screenshots/babylon_dragon.png) | ![Courtyard houses and streets](screenshots/babylon_houses.png) |
+
+![Samarkand: the Registan and the bazaar](screenshots/samarkand_registan.png)
+
+| | |
+|---|---|
+| ![The busy bazaar](screenshots/samarkand_bazaar.png) | ![Shoppers in the stall alley](screenshots/samarkand_bazaar_alley.png) |
+| ![Bibi-Khanym](screenshots/samarkand_bibi.png) | ![Gur-e-Amir, Timur's tomb](screenshots/samarkand_gur.png) |
+| ![Shah-i-Zinda](screenshots/samarkand_shah.png) | ![Ulugh Beg's observatory](screenshots/samarkand_obs.png) |
+| ![Samarkand from above](screenshots/samarkand_overview.png) | ![Bobur's animal pen](screenshots/samarkand_pen.png) |
+| ![The White Div in his cave](screenshots/samarkand_div.png) | ![The portal to Samarkand in Rome](screenshots/rome_portal_samarkand.png) |
 
 ## Pictures
 
