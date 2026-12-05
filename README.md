@@ -141,6 +141,8 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
 - **🛍️ The bazaar:** a busy market on the Registan with 8 merchants at their stalls and lots of shoppers. The stalls spill over with burlap sacks, open sacks heaped with spices and rice, crates, melons and stacks of colourful silk bolts. Merchants call out their wares and wave them about, and shoppers walk from stall to stall, haggle, shake on a deal and go home carrying parcels. Every shop has a wooden sign (💍 Jewels, 🧣 Silk, 🌹 Perfume, 🪞 Combs, 🧿 Beads, 📜 Books, 🍈 Fruit, 🐾 Pets), so you can find it from across the square. Right-click a merchant to trade melons, grapes, paper and silk for their goods.
 - **💍 The jewel box:** Gulnora's jewels, Yusuf's jade combs and mirrors, Li Wei's silk scarves, Shirin's rose perfume, Dilnoza's glass beads… 10 treasures in all, each with a little story of where it came from. Collect 5 for a gift of diamonds and all 10 for the **Jewelled Crown** (5 more hearts).
 - **🐶 Pets:** Bobur's stall (the one with the pink blossom awning and the 🐾 PETS sign, at the corner of the bazaar next to the animal pen and its doghouse) sells a **puppy, kitten, lamb or peacock**. Your pet follows you through every world, runs off to sniff around and comes back, and you can pat it (right-click). The puppy even barks at enemies and nips them!
+- **🗺️ Map of Samarkand:** in Samarkand the hard part is the trading chain, not finding your way, so a traveller gives you a map. It's in your inventory (E). Put it in your hotbar and click it to open or close a map in the top-right corner that moves with you (a red arrow shows where you are looking). It shows some places, not all: 🍈 melon fields, 🍇 vineyard, 🌳 mulberry trees, 📃 paper mill, 🛍️ bazaar, 🐾 pets, 🐫 caravanserai, 🔭 observatory, the 🌀 portals and your 🛏️ bed. The White Div's cave and quest targets are not on it.
+- **Where the trade goods come from:** 🍈 melons from the fields west of the city, 🍇 grapes from the vineyard (or 2 melons at Shirin's), 📃 paper from mulberry bark at the paper vat, 🧵 silk from Li Wei (3 grapes) or Mirzo (2 paper), 🪙 gold from mining or Mirzo (2 paper).
 - **🍈 Melons, grapes and mulberries** grow in the fields, vineyards and groves. Right-click to pick them; they grow back.
 - **Trade quests:** lead a **caravan run** to the caravanserai, make **Samarkand paper** from mulberry bark at the paper vat, **barter** in the bazaar, and on a clear night measure the stars with **Ulugh Beg's sextant** (🔑 this wins the **Star Lantern**).
 - **Divs** (horned demons from the old Persian stories) prowl at night.
@@ -206,7 +208,7 @@ Each world also keeps its own buildings, animals and quest count. The pause scre
 | ![Shah-i-Zinda](screenshots/samarkand_shah.png) | ![Ulugh Beg's observatory](screenshots/samarkand_obs.png) |
 | ![Sacks of spices and bolts of silk](screenshots/samarkand_bazaar_goods.png) | ![Samarkand from above](screenshots/samarkand_overview.png) |
 | ![Bobur's pet stall and animal pen](screenshots/samarkand_pets.png) | ![The White Div in his cave](screenshots/samarkand_div.png) |
-| ![The portal to Samarkand in Rome](screenshots/rome_portal_samarkand.png) | |
+| ![The portal to Samarkand in Rome](screenshots/rome_portal_samarkand.png) | ![The map of Samarkand moves with you](screenshots/samarkand_map.png) |
 
 ## Pictures
 

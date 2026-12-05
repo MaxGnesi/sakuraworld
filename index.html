@@ -45,6 +45,7 @@
   #hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(200,0,0,.6)); opacity: 0; transition: opacity .15s; }
   #wateroverlay { position: absolute; inset: 0; background: rgba(30,80,170,.35); opacity: 0; }
   #sleep { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1s; }
+  #cityMini { position: absolute; right: 12px; top: 44px; width: 230px; height: 230px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.5); pointer-events: none; z-index: 4; }
   #mazeMini { position: absolute; right: 12px; top: 44px; width: 210px; height: 210px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.5); pointer-events: none; z-index: 4; }
   #mapWrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
   #map { width: min(460px, 80vh); height: min(460px, 80vh); image-rendering: pixelated; filter: drop-shadow(0 6px 12px #000a); }
@@ -94,7 +95,7 @@
   <div id="hearts"></div>
   <div id="hotbar"></div>
   <div id="toast"></div>
-  <canvas id="mazeMini" class="hidden" width="210" height="210"></canvas><div id="mapWrap" class="hidden"><canvas id="map" width="480" height="480"></canvas></div>
+  <canvas id="mazeMini" class="hidden" width="210" height="210"></canvas><canvas id="cityMini" class="hidden" width="230" height="230"></canvas><div id="mapWrap" class="hidden"><canvas id="map" width="480" height="480"></canvas></div>
   <div id="hurt"></div><div id="netOv"></div>
   <div id="flurry"></div>
   <div id="sleep"></div>
@@ -3143,6 +3144,35 @@ function updateHawara(dt) {
     return; }
   hawaraT -= dt; if (hawaraT <= 0 && !player.dead && guards.length < (h.looted ? 2 : 4)) { hawaraT = 9; spawnGuard(); }
 }
+// ---------- the map of Samarkand: here the challenge is the trading chain, not finding your way, so the city gets a map that moves with you ----------
+let cityMapOn = localStorage.getItem("sakuraworld_citymap") === "1", cityBase = null, cityBaseT = 0, cityDrawT = 0; const tileAvg = {};
+function avgTile(t) { if (tileAvg[t]) return tileAvg[t]; const c = tileCanvas[t], d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } return tileAvg[t] = n ? [r / n, g / n, b / n] : [120, 160, 90]; }
+function buildCityBase() { // one pixel per block, seen from above, like a painting on parchment
+  const c = cityBase || (cityBase = document.createElement("canvas")); c.width = W; c.height = D; const x2 = c.getContext("2d"), im = x2.createImageData(W, D), hs = new Int16Array(W * D);
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) { let y = H - 1, b = 0; for (; y > 0; y--) { b = get(x, y, z); if (b) break; } hs[z * W + x] = y;
+    const [r, g, bl] = b === WATER ? [70, 130, 200] : avgTile(tileFor(b, 3)), sh = Math.max(0.75, Math.min(1.25, 1 + (y - SAM.L) * 0.012)), i = (z * W + x) * 4;
+    im.data[i] = (r * sh) * 0.85 + 232 * 0.15; im.data[i + 1] = (g * sh) * 0.85 + 216 * 0.15; im.data[i + 2] = (bl * sh) * 0.85 + 176 * 0.15; im.data[i + 3] = 255; }
+  for (let z = 1; z < D; z++) for (let x = 1; x < W; x++) { const d = hs[z * W + x] - hs[z * W + x - 1] + hs[z * W + x] - hs[(z - 1) * W + x], i = (z * W + x) * 4, f = d > 0 ? 1.12 : d < 0 ? 0.8 : 1; // light from the north-west
+    im.data[i] *= f; im.data[i + 1] *= f; im.data[i + 2] *= f; }
+  x2.putImageData(im, 0, 0); }
+function cityHints() { // some places, not all: no boss cave, no quest targets, no treasure
+  const h = [["🛍️", "Bazaar", 115, 72], ["🐾", "Pets", 135, 84], ["🍈", "Melons", 22, 88], ["🍇", "Grapes", 23, 38], ["🌳", "Mulberry", 123, 30], ["📃", "Paper mill", 103, 20],
+    ["🐫", "Caravanserai", 60, 75], ["🔭", "Observatory", SAM.obs.cx, SAM.obs.cz]];
+  for (const p of portals) h.push(["🌀", { sakura: "Japan", egypt: "Egypt", babylon: "Babylon", rome: "Rome", china: "China" }[p.to] || "Portal", p.x, p.z]);
+  if (player.spawn) h.push(["🛏️", "Home", player.spawn[0], player.spawn[2]]); return h; }
+function drawCityMini(dt) {
+  const cv = $("cityMini"), show = WORLD === "samarkand" && cityMapOn && playing && !player.dead && !menu; cv.classList.toggle("hidden", !show); if (!show) return;
+  cityDrawT -= dt; if (cityDrawT > 0) return; cityDrawT = 0.08; cityBaseT -= 0.08; if (!cityBase || cityBaseT <= 0) { buildCityBase(); cityBaseT = 12; }
+  const c = cv.getContext("2d"), P = cv.width, k = 2.2, px = player.pos.x, pz = player.pos.z, sx = px - P / 2 / k, sz = pz - P / 2 / k, X = x => (x - sx) * k, Z = z => (z - sz) * k;
+  c.save(); c.fillStyle = "#e8d8b0"; c.fillRect(0, 0, P, P); c.imageSmoothingEnabled = false; c.drawImage(cityBase, sx, sz, P / k, P / k, 0, 0, P, P);
+  c.textAlign = "center"; c.textBaseline = "middle";
+  for (const [ic, nm, x, z] of cityHints()) { const u = X(x + 0.5), v = Z(z + 0.5); if (u < -20 || v < -20 || u > P + 20 || v > P + 20) continue;
+    c.font = "17px sans-serif"; c.fillText(ic, u, v); c.font = "bold 10px system-ui, sans-serif"; c.lineWidth = 3; c.strokeStyle = "rgba(255,248,230,.9)"; c.strokeText(nm, u, v + 13); c.fillStyle = "#3a2410"; c.fillText(nm, u, v + 13); }
+  const d = lookDir(), a = Math.atan2(d.x, -d.z); c.translate(P / 2, P / 2); c.rotate(a); // you: a red arrowhead pointing the way you look
+  c.fillStyle = "#c0201a"; c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -9); c.lineTo(6.5, 7); c.lineTo(0, 3.5); c.lineTo(-6.5, 7); c.closePath(); c.fill(); c.stroke(); c.restore();
+  c.font = "bold 12px Georgia, serif"; c.fillStyle = "#5a3a14"; c.textAlign = "left"; c.textBaseline = "top"; c.fillText("N ↑", 8, 6);
+  c.strokeStyle = "#8a6a3a"; c.lineWidth = 4; c.strokeRect(2, 2, P - 4, P - 4); }
 function drawMazeMini() { // the labyrinth map, small in the top corner, so you can still see the mummies
   const cv = $("mazeMini"), show = !!hawara && hawara.map && inHawara(player.pos) && !player.dead; cv.classList.toggle("hidden", !show); if (!show) return;
   const h = hawara, c = cv.getContext("2d"), P = cv.width, m = 12, k = (P - 2 * m) / h.S, y = h.y + 1;
@@ -3537,6 +3567,7 @@ addItem("gurz", { world: "samarkand", tool: "sword", mace: true, dmg: 5.5, color
 addItem("shamshir_dmsk", { world: "samarkand", tool: "sword", dmg: 7, color: 0x5ff0e8, name: "Damascus sabre (diamond)", dur: 360, fixMat: "diamond", need: "forge", desc: "Wavy patterned steel, famous along the whole Silk Road. Very strong" });
 addItem("bow_turk", { world: "samarkand", tool: "bow", dmg: 4, speed: 32, color: 0x8a5a2a, name: "Horse archer's bow" });
 addItem("bow_timur", { world: "samarkand", tool: "bow", dmg: 6.5, speed: 44, color: 0x5a2a1a, name: "Timurid recurve bow", need: "forge", desc: "Horn, wood and sinew: the bow of the steppe riders. Shoots far and hard" });
+addItem("citymap", { world: "samarkand", tool: "map", icon: "🗺️", name: "Map of Samarkand", desc: "A painted traveller's map that moves with you: where the melons, grapes and mulberry trees grow, the paper mill, the bazaar and the pet market. Put it in your hotbar and click to open or close it (it stays open while you hold something else)" });
 addItem("starlamp", { world: "samarkand", tool: "starlamp", icon: "🏮", name: "Ulugh Beg's Star Lantern", need: "quest", desc: "It holds the light of the stars you measured. Click: a flash of starlight melts the White Div's mist (and little divs hate it!)" });
 addItem("bow_marduk", { world: "babylon", tool: "bow", dmg: 6, speed: 46, color: 0xf2c440, glow: true, name: "Bow of Marduk", need: "quest", desc: "The god Marduk beat a dragon with his bow. Twice as strong against dragons! Prize of a 🔑 clay-tablet quest" });
 addItem("pick_stone", { tool: "pick", speed: 2, tier: 1, color: 0x9a9a9a, name: "Stone pickaxe", dur: 250 });
@@ -4183,8 +4214,10 @@ function clutterBazaar() { // a real bazaar spills over: sacks, open sacks of sp
   SAM.stalls.forEach(([sx, sz]) => { for (const x of [sx - 3, sx - 1, sx + 1, sx + 3]) for (let y = L + 1; y <= L + 2; y++) { const b = get(x, y, sz - 2); if ((b === SPICE || b === GRAIN) && get(x, y + 1, sz - 2) === AIR) { // a little heap peeking out of each open sack
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.3, 7), VM(b === GRAIN ? 0xeee6d0 : pick([0xc83c1e, 0xe8962a, 0xeec42a]))); cone.position.set(x + 0.5, y + 1.15, sz - 1.5); out.push(cone); } } });
   return out; }
+function cityMapTip() { if (WORLD !== "samarkand" || localStorage.getItem("sakuraworld_citymap_tip")) return; localStorage.setItem("sakuraworld_citymap_tip", "1");
+  setTimeout(() => toast("🗺️ A traveller gives you a <b>Map of Samarkand</b>! It's in your inventory (E): put it in your hotbar and click it to open the map. It shows where melons, grapes and mulberry bark come from, and where the bazaar is.", true), 9000); }
 function makePen() { for (const m of penPets) scene.remove(m.g); penPets.length = 0; for (const s of marketSigns) scene.remove(s); marketSigns.length = 0; if (WORLD !== "samarkand") return; const [x0, z0, x1, z1] = SAM.pen;
-  decoratePetMarket(); for (const c of clutterBazaar()) { scene.add(c); marketSigns.push(c); } const [sx, sz] = SAM.stalls[11];
+  decoratePetMarket(); cityMapTip(); cityBase = null; for (const c of clutterBazaar()) { scene.add(c); marketSigns.push(c); } const [sx, sz] = SAM.stalls[11];
   const SIGNS = { jewel: "💍 JEWELS", silk: "🧣 SILK", perfume: "🌹 PERFUME", comb: "🪞 COMBS", glass: "🧿 BEADS", books: "📜 BOOKS", fruit: "🍈 FRUIT" }; // every special shop has its own sign
   for (const M of MERCH) if (SIGNS[M.key]) { const [mx, mz] = SAM.stalls[M.stall], sg = shopSign(SIGNS[M.key], mx + 0.5, SAM.L + 5.6, mz - 0.5, 3.4); scene.add(sg); marketSigns.push(sg); }
   for (const sg of [shopSign("🐾 PETS 🐶🐱", sx + 0.5, SAM.L + 6, sz - 0.5, 4.2), shopSign("🐾 BOBUR'S ANIMALS", (x0 + x1 + 1) / 2, SAM.L + 4.6, (z0 + z1 + 1) / 2, 5.2)]) { scene.add(sg); marketSigns.push(sg); }
@@ -4293,6 +4326,7 @@ function primary() {
   if (it.tool === "cat") { toggleCat(); cool = 0.5; return; }
   if (it.tool === "pet") { togglePet(it.pet); cool = 0.5; return; }
   if (it.tool === "starlamp") { useStarLamp(); cool = 0.4; return; }
+  if (it.tool === "map") { cityMapOn = !cityMapOn; localStorage.setItem("sakuraworld_citymap", cityMapOn ? "1" : ""); SFX.place(); cool = 0.4; return; }
   if (it.tool === "rod") { useRod(); cool = 0.3; return; }
   if (it.tool === "potion") { drinkPotion(it); cool = 0.6; return; }
   if (it.tool === "bow") {
@@ -4865,6 +4899,9 @@ function buildHeld() {
   } else if (it.tool === "starlamp") { // a brass lantern full of starlight
     const g = new THREE.Group(), brass = new THREE.MeshLambertMaterial({ color: 0xc89a3a, emissive: 0x332200 }), core = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 0.13), new THREE.MeshBasicMaterial({ color: 0xd8f0ff }));
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.04, 0.17), brass), base = cap.clone(); cap.position.y = 0.1; base.position.y = -0.1; g.add(core, cap, base); held.add(g);
+  } else if (it.tool === "map") { // a rolled-up parchment map with red ribbon
+    const g = new THREE.Group(), roll = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.34, 10), new THREE.MeshLambertMaterial({ color: 0xe8d6a8 })), rib = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 10), new THREE.MeshLambertMaterial({ color: 0xb02a2a }));
+    roll.rotation.z = rib.rotation.z = 1.2; g.add(roll, rib); held.add(g);
   } else if (it.tool === "potion") { // a little glass bottle with a cork
     const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.18, 0.17), new THREE.MeshLambertMaterial({ color: it.color, emissive: it.color, emissiveIntensity: 0.25 }));
     const neck = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 0.07), new THREE.MeshLambertMaterial({ color: 0xdde8f0 })); neck.position.y = 0.13;
@@ -4991,7 +5028,7 @@ function iconHTML(key) {
     else if (it.tool === "potion") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"), col = "#" + it.color.toString(16).padStart(6, "0");
       x.fillStyle = "#dde8f0"; x.fillRect(13, 5, 6, 8); x.fillStyle = "#9a6a3a"; x.fillRect(13, 2, 6, 4); x.beginPath(); x.arc(16, 20, 9, 0, Math.PI * 2); x.fillStyle = col; x.fill();
       x.lineWidth = 1.5; x.strokeStyle = "#fff"; x.stroke(); x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(11, 15, 3, 5); }
-    else if (it.tool === "cat" || it.tool === "pet" || it.tool === "starlamp") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.font = "24px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(it.tool === "cat" ? "🐱" : it.icon, 16, 18); }
+    else if (it.tool === "cat" || it.tool === "pet" || it.tool === "starlamp" || it.tool === "map") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.font = "24px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(it.tool === "cat" ? "🐱" : it.icon, 16, 18); }
     else if (it.tool === "pick") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d");
       x.lineWidth = 4; x.strokeStyle = "#7a5530"; x.beginPath(); x.moveTo(6, 27); x.lineTo(22, 11); x.stroke();
       x.lineWidth = 5; x.strokeStyle = "#" + it.color.toString(16).padStart(6, "0"); x.beginPath(); x.moveTo(10, 6); x.quadraticCurveTo(24, 6, 27, 20); x.stroke(); }
@@ -5473,7 +5510,7 @@ function step(dt) {
   fishT -= dt; if (fishT <= 0) { fishT = 4; if (fishes.length < 16) spawnFish(); }
   updateFish(dt);
   updateBirds(dt, night);
-  updateTomb(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updatePet(dt); updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini();
+  updateTomb(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updatePet(dt); updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
   updateCampfires(dt); updateTrader(dt); updateVillagers(dt, night);
   updateQuestObjs(dt, clock);
   // arrows
@@ -5578,7 +5615,7 @@ requestAnimationFrame(frame);
 window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { hurtZombie, sayV, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
