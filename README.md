@@ -153,6 +153,14 @@ Each world also keeps its own buildings, animals and quest count. The pause scre
 
 **Learning by doing:** in the ancient worlds the star trail becomes a trail of things to collect: 📜 papyrus scrolls in Egypt, 📜 clay tablets in Babylon and 🪙 Roman coins in Rome. Each one you pick up tells you a short, true "Did you know?" fact. Many quests also end with a fact about what you just did: a Colosseum fact after the arena, a Nile fact after fishing in Egypt, a Hanging Gardens fact after planting them.
 
+![The Temple of the Valley](screenshots/valley_temple.png)
+
+| | |
+|---|---|
+| ![The five-storey pagoda](screenshots/valley_pagoda.png) | ![The zen garden and the koi pond](screenshots/valley_zen_garden.png) |
+| ![The torii tunnel](screenshots/valley_torii.png) | ![Stone lanterns at night](screenshots/valley_lanterns_night.png) |
+| ![The orchards](screenshots/valley_orchards.png) | |
+
 ![Ancient Egypt](screenshots/egypt_overview.png)
 
 | | |
