@@ -10,7 +10,7 @@ A block-building adventure that starts in a world of cherry blossoms and travels
 
 Or download the files and open `index.html` in Chrome or Firefox. Click **Play**, or press **+** on a controller. The game saves by itself in your browser.
 
-**Moving your world:** each website keeps its own save. To take your worlds somewhere else, pause the game, click **💾 Save world to a file** (it saves all your worlds at once), then open the game in the other place and click **📂 Load world from a file**.
+**Moving your world:** each website keeps its own save. To take your worlds somewhere else, pause the game, click **💾 Back up the whole journey** (one file with every world, your gear, cat, pets, jewel box and potions; the game also saves by itself all the time), then open the game in the other place and click **📂 Load a backup**. Loading a backup replaces the journey in that browser, so two games never get mixed up. **Reset this world** starts just that world again, and its boss comes back too.
 
 ## Controls
 

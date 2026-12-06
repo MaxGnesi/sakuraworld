@@ -135,9 +135,10 @@
   <h2 id="pauseInfo"></h2>
   <canvas id="journey" width="560" height="230" style="max-width:100%;margin-bottom:8px"></canvas>
   <button class="btn" id="resume">Resume</button>
+  <div style="font-size:13px;opacity:.75;margin:-2px 0 6px">✓ The game saves by itself</div>
   <div class="row"><button class="btn hidden" id="bonusQ">🎯 Next quest now</button> <button class="btn hidden" id="swapQ">🎲 Swap today's quest</button></div>
   <div class="row"><button class="btn peaceBtn"></button> <button class="btn jumpPick">🎮 Choose jump button</button></div>
-  <div class="row"><button class="btn alt" id="exportWorld">💾 Save world to a file</button> <button class="btn alt" id="importWorld">📂 Load world from a file</button>
+  <div class="row"><button class="btn alt" id="exportWorld" title="The game saves by itself. This makes a backup file of your whole journey: every world, your gear, cat, pets and jewel box">💾 Back up the whole journey</button> <button class="btn alt" id="importWorld" title="Replaces this journey with the one in a backup file">📂 Load a backup</button>
     <button class="btn alt" id="showHelp">Controls (H)</button> <button class="btn alt" id="newworld">Reset this world</button></div>
   <input type="file" id="importFile" accept=".json,application/json" style="display:none">
   <div class="keys">
@@ -1667,7 +1668,7 @@ function makeVillagers2() {
     for (let i = 0; i < 2; i++) addVillager({ role: "pilgrim_sam", kind: "walk", at: vSpot(78, 29, 9, L + 2), anchor: [78, 29], r: 9, maxY: L + 2 });
     addVillager({ role: "guard", kind: "stand", at: [SAM.gur.cx + 2.5, L + 1, SAM.gur.cz - 9.5], yaw: Math.PI });
     for (let i = 0; i < 2; i++) addVillager({ role: "papermaker", kind: "walk", at: vSpot(104, 29, 3, L + 2), anchor: [104, 29], r: 3, maxY: L + 2 });
-    { const x = O.cx - 11, z = O.cz + 2; addVillager({ role: "ulugh", kind: "stand", at: [x + 0.5, surfaceY(x, z), z + 0.5], yaw: Math.PI / 2 }); }
+    { const x = O.cx - 11, z = O.cz + 2; const v = addVillager({ role: "ulugh", kind: "stand", at: [x + 0.5, surfaceY(x, z), z + 0.5], yaw: Math.PI / 2 }); if (v) v.name = "Ulugh Beg"; }
     for (const dz of [-3, 3]) addVillager({ role: "astro", kind: "star", at: [O.cx - 4.5, L + 5, O.cz + 0.5 + dz], yaw: Math.PI / 2 });
     for (const [ax, az] of [[22, 88], [24, 38]]) for (let i = 0; i < 2; i++) addVillager({ role: "farmer_sam", kind: "walk", at: vSpot(ax, az, 9), anchor: [ax, az], r: 9 });
     makePen(); }
@@ -2999,7 +3000,7 @@ function bossDown(zb) {
     toast(`🦂 The Scorpion King is defeated! +5 💎 +5 🪙<br>${questsDone >= PORTAL_NEED.babylon ? "The portal to Babylon is waking up!" : `The portal to Babylon opens after ${PORTAL_NEED.babylon} quests in Egypt (you have ${questsDone}).`}`, true); }
   if (zb.boss === "dragon") { bosses.dragon = true; mats.diamond += 5; mats.gold += 5; unlock("tablet"); player.hp = maxHp(); saveDirty = true;
     toast(`🐉 Marduk's dragon is defeated! You win the 📜 Tablet of Destinies (5 extra hearts), +5 💎 +5 🪙<br>${questsDone >= PORTAL_NEED.rome ? "The portal to Ancient Rome is waking up!" : `The portal to Rome opens after ${PORTAL_NEED.rome} quests in Babylon (you have ${questsDone}).`}`, true); }
-  if (zb.boss === "whitediv") { bosses.div = true; mats.diamond += 5; mats.gold += 5; mats.potion_heal += 3; unlock("tigercloak"); player.hp = maxHp(); saveDirty = true; for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); }
+  if (zb.boss === "whitediv") { bosses.div = true; mats.diamond += 5; mats.gold += 5; mats.potion_heal += 3; unlock("potion_heal"); unlock("tigercloak"); player.hp = maxHp(); saveDirty = true; for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); }
     toast(`👹 The White Div is defeated! Just like the hero Rustam in the Persian Book of Kings, you win the 🐯 <b>Tiger-skin cloak</b> (5 extra hearts), +5 💎 +5 🪙, and 3 💖 healing potions${zb.honour ? " · 🦁 a hero's victory!" : ""}<br>${WORLDS.china ? (questsDone >= PORTAL_NEED.china ? "The portal to China is waking up!" : `The portal to China opens after ${PORTAL_NEED.china} quests in Samarkand (you have ${questsDone}).`) : "The way on to China opens soon: the gate-builders are hard at work!"}`, true); }
   if (zb.boss === "elephant") { toast("🐘 The war elephant is down! But here comes its master… the IRON CENTURION!", true); setTimeout(() => { if (bossFight) { bossFight = "centurion"; spawnBoss("centurion", ROME.col.cx + ROME.col.ai - 3 + 0.5, ROME.L + 1, ROME.col.cz + 0.5); } }, 2500); }
   if (zb.boss === "centurion") { bosses.centurion = true; bossFight = null; mats.diamond += 5; saveDirty = true; for (const f of zombies.filter(z => z.arena && !z.boss)) { f.hp = 0.001; hurtZombie(f, 1, lookDir(), true); }
@@ -4395,7 +4396,7 @@ function samQuestText(q) {
   if (q.type === "paper") return { title: "📃 Samarkand paper", desc: "Pick 4 mulberry bark from the mulberry trees east of the paper mill (right-click the leaves with dark berries). Then go into the paper mill by the river and right-click the paper vat 4 times: soak, pound, scoop and dry!", prog: `🌿 Bark ${Math.min(mats.bark, 4)} / 4 · steps ${q.stage} / 4` };
   if (q.type === "observatory") return { title: "🔭 Ulugh Beg's star night", desc: "Prince Ulugh Beg needs help to map the stars! Wait for the night, go to his observatory on the hill (east), walk down into the great arc and right-click the shiny marble track 3 times to measure 3 stars.", prog: `Stars measured: ${q.n} / ${q.goal}` };
   return null; }
-function sayV(v, text, t = 4) { if (v.bubble) scene.remove(v.bubble); v.bubble = speechBubble(`${v.name}: "${text}"`); scene.add(v.bubble); v.bubbleT = t; }
+function sayV(v, text, t = 4) { if (v.bubble) { scene.remove(v.bubble); v.bubble.material.map.dispose(); v.bubble.material.dispose(); } v.bubble = speechBubble(`${v.name}: "${text}"`); scene.add(v.bubble); v.bubbleT = t; }
 function samQuestTalk(v) { const q = quest; if (!q || q.done) return false; const who = v.master ? "master" : v.merch;
   if (q.type === "caravan") { const want = q.step === 0 ? q.from : q.to; if (who !== want) return false;
     if (q.step === 0) { q.step = 1; samCenter(q); sayV(v, `Here's ${q.goods}. Careful, it's precious!`); toast(`📦 You take ${q.goods}. Now bring it to ${whoName(q.to)} ${whoWhere(q.to)}!`, true); SFX.ding(); }
@@ -4583,7 +4584,7 @@ function djinnMesh() { // a big blue djinn rising out of smoke, arms folded, wit
   box(0.7, 0.32, 0.66, white, 0, 0.72, 0, head); box(0.5, 0.18, 0.5, white, 0, 0.92, 0, head); box(0.14, 0.14, 0.06, M(0xe02a4a, 0x400010), 0, 0.72, 0.34, head); box(0.06, 0.3, 0.06, gold, 0, 1.1, 0.2, head); // turban with a ruby and a plume
   const glow = glowSprite(0x6aa8ff, 4.2, 0.35); glow.position.y = 1.6; g.add(glow);
   scene.add(g); return { g, tail, head }; }
-const lampHit = (o, d, hit) => { if (!djinn || djinn.state !== "lamp") return null; const l = djinn.pos, t = rayBox(o, d, new THREE.Vector3(l.x - 0.45, l.y - 0.05, l.z - 0.45), new THREE.Vector3(l.x + 0.45, l.y + 0.5, l.z + 0.45));
+const lampHit = (o, d, hit) => { if (!djinn || djinn.state !== "lamp") return null; const l = djinn.pos, t = rayBox(o, d, [l.x - 0.45, l.y - 0.05, l.z - 0.45], [l.x + 0.45, l.y + 0.5, l.z + 0.45]);
   return t != null && t < 6 && (!hit || hit.t >= t - 0.4) ? t : null; };
 function placeLamp() { const p = player.pos;
   for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 8 + Math.random() * 14, s = vSpot(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, 1);
@@ -4723,7 +4724,7 @@ function startMining(hit) {
   const mw = !NEED_TIER[b] && magicWall(hit.x, hit.y, hit.z, b);
   if (mw) { if (tooHardT <= 0) { tooHardT = 1.5; burst(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5, 0xffe9a0, 6, 1.5); tone("sine", 900, 1300, 0.12, 0.08);
       toast(`✨ A magic protects ${mw.name}: the masterpieces of the ancient world can't be broken.${mw.fact ? `<br><i>${mw.fact}</i>` : " (Blocks you build on it yourself can.)"}`, !!mw.fact); } return; }
-  if (NEED_TIER[b] && tier < NEED_TIER[b]) { if (tooHardT <= 0) { tooHardT = 1.5; toast(b === GATE_SEAL ? `🐉 A golden gate with Ishtar's star. It opens after ${ZIG_NEED} quests in Babylon (you have done ${questsDone}).` : b === SEAL ? `🦂 A sealed door with a scorpion carved on it. It opens after ${LAIR_NEED} quests in Egypt (you have done ${questsDone}).` : b === PORTAL || b === PORTAL_STONE || b === PORTAL_OFF ? "🌀 Magic portal stone: it can't be broken." : NEED_TIER[b] > 9 ? "✨ Ancient magic bricks: they can't be broken. Find your way through the labyrinth!" : "🪨 Too hard! Granite needs an iron pickaxe (make one at the forge)."); tone("square", 140, 110, 0.12, 0.15); } return; }
+  if (NEED_TIER[b] && tier < NEED_TIER[b]) { if (tooHardT <= 0) { tooHardT = 1.5; toast(b === GATE_SEAL && WORLD === "samarkand" ? `👹 A magic seal of ice. It breaks after ${DIV_NEED} quests in Samarkand (you have done ${questsDone}).` : b === GATE_SEAL ? `🐉 A golden gate with Ishtar's star. It opens after ${ZIG_NEED} quests in Babylon (you have done ${questsDone}).` : b === SEAL ? `🦂 A sealed door with a scorpion carved on it. It opens after ${LAIR_NEED} quests in Egypt (you have done ${questsDone}).` : b === PORTAL || b === PORTAL_STONE || b === PORTAL_OFF ? "🌀 Magic portal stone: it can't be broken." : NEED_TIER[b] > 9 ? "✨ Ancient magic bricks: they can't be broken. Find your way through the labyrinth!" : "🪨 Too hard! Granite needs an iron pickaxe (make one at the forge)."); tone("square", 140, 110, 0.12, 0.15); } return; }
   if (!HARD[b] || b === TREASURE) { breakBlock(hit.x, hit.y, hit.z); cool = Math.max(cool, 0.18); return; }
   mining = { x: hit.x, y: hit.y, z: hit.z, p: 0, tickT: 0 };
 }
@@ -4796,8 +4797,10 @@ const USABLE = new Set([FORGE, STALL, KETTLE, OFFERING, BELL, TORO, TORO_LIT, SC
 function smartKind() { // "now": use it at once (people, animals), "tap": a quick click uses or places, holding breaks; null: hit / mine / shoot as usual
   if (player.dead) return null; // works on a horse too: trade, talk and pick fruit from the saddle (enemies still come first)
   const o = eye(), d = lookDir(), it = item(), hit = raycastBlock(o, d, 6), ht = hit && hit.t <= 5.5 ? hit.t : 99;
-  if (sleepyDiv(o, d, hit) || lampHit(o, d, hit) != null) return "now"; // the old brass lamp: rub it // the sleeping White Div: a click wakes him (honourably)
-  const zt = targetZombie(o, d, (it.reach || 3.4) + 1); if (zt && zt.t < ht) return null; // an enemy in front of you: always fight
+  const zt = targetZombie(o, d, (it.reach || 3.4) + 1), lt = lampHit(o, d, hit);
+  if (sleepyDiv(o, d, hit)) return "now"; // the sleeping White Div: a click wakes him (honourably)
+  if (lt != null && !(zt && zt.t < lt)) return "now"; // the old brass lamp: rub it
+  if (zt && zt.t < ht) return null; // an enemy in front of you: always fight
   if (cat) { const cx = cat.pos.x - o.x, cz = cat.pos.z - o.z, t = cx * d.x + cz * d.z + (cat.pos.y + 0.4 - o.y) * d.y;
     if (t > 0 && t < 4 && Math.hypot(o.x + d.x * t - cat.pos.x, o.z + d.z * t - cat.pos.z, o.y + d.y * t - cat.pos.y - 0.4) < 0.5 && ht >= t - 0.3) return "now"; }
   if (pet && petPick(o, d, hit)) return "now";
@@ -4807,6 +4810,7 @@ function smartKind() { // "now": use it at once (people, animals), "tap": a quic
   if (ht <= 5.5 && stallMerchant(hit.x, hit.y, hit.z)) return "now";
   if (shop && Math.abs(hit.x - shop.x) <= 2 && hit.z - shop.z >= -2 && hit.z - shop.z <= 1 && hit.y >= shop.y && hit.y <= shop.y + 3) return "tap";
   if (isDoor(hb) || isGate(hb) || FRUIT[hb] || USABLE.has(hb) || (babq && WORLD === "babylon" && shadufAt(hit.x, hit.y, hit.z) >= 0)) return "tap";
+  if (["bow", "shuriken", "starlamp", "potion", "map", "rod", "cat", "pet"].includes(it.tool)) return null; // shooting, the Star Lantern and the like always just work
   { const mo = ht <= 5.5 && monumentInfo(hit.x, hit.y, hit.z); if (mo) return { mon: mo }; } // a monument: tell what it is
   return it.tool ? null : "tap"; } // a block in your hand: a quick click places it, holding breaks
 function stallMerchant(x, y, z) { // the whole stall counts: counter, goods, sacks, posts and awning, not just the merchant
@@ -4928,8 +4932,8 @@ function useCampfire(x, y, z) { // hold a bow: dip arrows in pitch and light the
   toast(`🍢 Sizzle! A cooked fish (you have ${mats.cooked}). Press F to eat it: +6 ♥`); }
 function eatFish() {
   if (player.dead) return;
-  const treat = ["onigiri", "honeycake", "dates", "olives"].find(k => mats[k] > 0);
-  const fruit = ["peach", "mikan", "berry"].find(k => mats[k] > 0);
+  const treat = ["onigiri", "honeycake", "dates", "olives", "non"].find(k => mats[k] > 0);
+  const fruit = ["peach", "mikan", "berry", "grapes", "melon"].find(k => mats[k] > 0); // melons and grapes last: they are trade goods too
   if (!mats.fish && !mats.cooked && !treat && !fruit) { toast("No food yet: catch a fish with a fishing rod (cook it on a campfire to heal more), or buy food at the market!"); return; }
   if (player.hp >= maxHp()) { toast("You're not hungry, your hearts are full."); return; }
   if (treat) { mats[treat]--; player.hp = Math.min(maxHp(), player.hp + 16); saveDirty = true; tone("sine", 450, 800, 0.2, 0.2); toast(`😋 ${MAT[treat].icon} ${MAT[treat].name}: delicious! +8 ♥`); return; }
@@ -5257,8 +5261,10 @@ function newDay() {
   dayNum++;
   if (regrowMountain()) setTimeout(() => toast("🏔️ The mountain healed overnight."), 5000);
   if (quest && quest.type === "survive" && !quest.done && !quest.failed) { completeQuest(); setTimeout(() => { if (quest && quest.day < dayNum) newQuest(); }, 4800); return; }
+  if (quest && !quest.done && !quest.failed && quest.day === dayNum - 1 && questStarted(quest)) return; // keep a quest you are in the middle of
   newQuest();
 }
+const questStarted = q => (q.n || 0) > 0 || (q.step || 0) > 0 || (q.found || 0) > 0;
 
 // ---------- Treasure map (M): an old pirate map, only on hunt days ----------
 const mapBase = document.createElement("canvas"); mapBase.width = W; mapBase.height = D;
@@ -5770,9 +5776,9 @@ document.addEventListener("pointerlockchange", () => {
 });
 document.addEventListener("pointerlockerror", () => { if (!playing && !player.dead && !menu) showPause(); });
 $("exportWorld").onclick = () => {
-  save(); const keys = {}; for (const k of [...Object.values(WORLDS).map(w => w.key), PROFILE_KEY]) { const v = localStorage.getItem(k); if (v) keys[k] = v; }
+  save(); const keys = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("sakuraworld")) keys[k] = localStorage.getItem(k); } // worlds, profile, cat, pets, jewel box, settings
   const data = JSON.stringify({ sakuraworld: 2, current: WORLD, keys });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = `sakuraworld-day${dayNum}.json`;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = `sakura-ancient-world-journey-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 };
 $("importWorld").onclick = () => $("importFile").click();
@@ -5781,9 +5787,11 @@ $("importFile").onchange = async e => {
   let txt, o; try { txt = await f.text(); o = JSON.parse(txt); } catch (_) { o = null; }
   const multi = o && o.keys && typeof o.keys === "object";
   if (!o || (!multi && ((typeof o.w !== "string" && typeof o.z !== "string") || !o.dayNum))) { alert("That file isn't a SakuraWorld world."); return; }
-  if (!confirm(`Load the worlds from "${f.name}"?\nThe world in this browser will be replaced. (Save it to a file first if you want to keep it.)`)) return;
+  if (!confirm(`Load the journey from "${f.name}"?\nYour whole journey in this browser (all worlds, gear, pets and jewels) will be replaced by the one in the file. Back it up first if you want to keep it.`)) return;
   noSave = true;
-  if (multi) { for (const k in o.keys) if (Object.values(WORLDS).some(w => w.key === k) || k === PROFILE_KEY) localStorage.setItem(k, o.keys[k]); localStorage.setItem("sakuraworld_current", WORLDS[o.current] ? o.current : "sakura"); }
+  if (multi) { const SETTINGS = ["sakuraworld_peaceful", "sakuraworld_fov", "sakuraworld_jumpbtn2", "sakuraworld_citymap"]; // this device's settings stay; the old journey is cleared, so two games never mix
+    for (const k of Object.keys(localStorage)) if (k.startsWith("sakuraworld") && !SETTINGS.includes(k)) localStorage.removeItem(k);
+    for (const k in o.keys) if (k.startsWith("sakuraworld") && !SETTINGS.includes(k)) localStorage.setItem(k, o.keys[k]); localStorage.setItem("sakuraworld_current", WORLDS[o.current] ? o.current : "sakura"); }
   else { localStorage.setItem(WORLDS.sakura.key, txt); localStorage.setItem("sakuraworld_current", "sakura"); }
   location.reload();
 };
@@ -5811,7 +5819,9 @@ $("respawn").onclick = () => { respawn(); resume(); };
 $("newworld").onclick = () => { const nm = WORLDS[WORLD].name; // start this world again from scratch; the other worlds stay as they are
   if (!confirm(`Reset ${nm} and start it again from the very beginning?\n\nEverything in ${nm} is deleted: buildings, items, quests and treasures. Your other worlds stay as they are.`)) return;
   if (!confirm(`Really reset ${nm}? This can't be undone.`)) return;
-  noSave = true; localStorage.removeItem(SAVE_KEY); location.reload(); };
+  noSave = true; localStorage.removeItem(SAVE_KEY);
+  try { const bk = { egypt: "scorpion", babylon: "dragon", rome: "centurion", samarkand: "div" }[WORLD], pr = JSON.parse(localStorage.getItem(PROFILE_KEY)); if (bk && pr && pr.bosses) { delete pr.bosses[bk]; localStorage.setItem(PROFILE_KEY, JSON.stringify(pr)); } } catch (_) {} // its boss comes back too
+  location.reload(); };
 if (matchMedia("(pointer: coarse)").matches) $("note").textContent = "SakuraWorld needs a keyboard and mouse: play it on a laptop or computer.";
 
 // ---------- Save / load (in this browser) ----------
@@ -5824,17 +5834,21 @@ function packWorld(a) { // run-length: [count, block] pairs, then base64. A worl
 function unpackWorld(z) { const s = atob(z); let r = ""; const parts = [];
   for (let i = 0; i < s.length; i += 2) { parts.push(String.fromCharCode(s.charCodeAt(i + 1)).repeat(s.charCodeAt(i))); if (parts.length > 4096) { r += parts.join(""); parts.length = 0; } }
   return r + parts.join(""); }
+let saveWarned = false;
 function save() {
   if (noSave) return;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, swapDay, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
       spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, qtypes: [...doneTypes], paintV1: paintedV1 ? 1 : 0, placed: [...placedSet], egy: egySites, shop, hawara, temple, fruitR, babq, samq, chq, prizesV3: 1, egyptV2: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
-    localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && ITEMS[k].gear), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) {}
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && (ITEMS[k].gear || ITEMS[k].tool === "potion")), potions: Object.fromEntries(POTIONS.map(k => [k, mats[k] || 0])), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) { if (!saveWarned) { saveWarned = true; toast("⚠️ The game couldn't save: the browser's storage is full! Pause and use 💾 Export to keep a copy of your worlds.", true); } }
 }
+const POTIONS = ["potion_heal", "potion_swift", "potion_crane"];
 function applyProfile(newWorld) { // what travels between worlds: what you wear, your fossils, boss wins and records. Weapons, tools and materials stay in each world.
   try { const pr = JSON.parse(localStorage.getItem(PROFILE_KEY)); if (!pr) return;
     for (const k of pr.gear || []) if (ITEMS[k]) unlocked.add(k);
+    if (!pr.potions) { pr.potions = {}; for (const w of Object.values(WORLDS)) { try { const o = JSON.parse(localStorage.getItem(w.key)); if (o && o.mats) for (const k of POTIONS) pr.potions[k] = Math.max(pr.potions[k] || 0, o.mats[k] || 0); } catch (_) {} } } // once: gather the potions from every world
+    for (const k of POTIONS) mats[k] = pr.potions[k] || 0;
     if (pr.invV2 || newWorld) { for (const k of pr.unl || []) if (ITEMS[k] && ITEMS[k].gear) unlocked.add(k);
       Object.assign(fossils, pr.fossils || {}); fossilBonus = fossilBonus || !!pr.fossilBonus; blocksV1 = blocksV1 || !!pr.blocksV1 || !!newWorld; koiCaught = pr.koi || 0; raceBest = pr.raceBest || 0; Object.assign(bosses, pr.bosses || {}); return; }
     // an older save shared everything between worlds: the world you're in now keeps it all
