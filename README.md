@@ -163,14 +163,20 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
 - **🧞 The djinn of the lamp** (from the Thousand and One Nights): rarely, in the late afternoon, an old brass lamp glints somewhere near you. It sinks back into the sand at nightfall. Click it (left or right): a big blue djinn rises out of the smoke, and his smoke blows the little divs away. He asks a riddle with three answers. Get it right and pick a wish: 🧺 5 melons + 5 grapes, 💍 a jewel for your jewel box (3 💎 if it's full), 💖 full hearts + 2 minutes of running like the wind, or 🌫️ a cloak of smoke (divs and ghuls can't see you for 3 minutes). Get it wrong and he plays a harmless trick: you shrink to mouse size for 30 seconds, it rains melons, a wind whisks you elsewhere in the city, or your pet floats away like a balloon 🎈.
 - After 25 quests and the White Div, the portal leads on to **Ming China**.
 
-**🏮 Ming China** (about 1500 AD), the far end of the Silk Road. *Being built now:* the land is here, and quests, the secret chambers and the boss are coming next.
+**🏮 Ming China** (about 1500 AD), the far end of the Silk Road. *Being built now:* the land and the quests are here. The secret chambers and the boss are coming next.
 - **A South China landscape:** steep karst peaks with pines clinging to the cliffs, a winding river into a misty lake with stone towers rising out of the water, terraced rice paddies, bamboo groves, willows and peach trees in blossom. Layers of misty mountains fade into the distance all round, like a Chinese ink painting.
-- **The Great Wall** runs along the mountain ridge in the north, with battlements, watchtowers and a gate tower with golden roof tiles at the pass.
+- **The Great Wall** runs along the mountain ridge in the north, with battlements, watchtowers and a gate tower with golden roof tiles at the pass. Stone steps cut into the ridge just east of the gate tower lead up onto the walkway.
 - **The town:** white walls, grey curved roofs, paper windows and red lanterns, a painted pailou gateway, a seven-storey pagoda by the river and an arched stone bridge.
 - **Magic, like Samarkand:** the Great Wall, the gate tower, the pagoda, the pailou, the bridge and the karst peaks can't be broken. Climb them, explore them, but you can't dig holes in them.
 - **At night: jiangshi**, the hopping ghosts of Chinese stories, in old robes and black hats with a yellow paper charm. They can't bend their knees, so they hop!
 - **Weapons:** wooden dao, iron jian (straight sword with a red tassel), golden guandao (a long glaive that reaches far), dragon jian (diamond), Ming horn bow, and the repeating crossbow (zhuge nu, a Chinese invention) that shoots bolt after bolt.
-- **Coming next:** a dumpling restaurant, a porcelain kiln, a compass and kites, building a junk boat to sail goods across the lake, and under a hill a secret army of terracotta soldiers. Each chamber gives firecrackers and rocket arrows for the final boss: the **Nian beast**, who's scared of bangs, fire and the colour red.
+- **China's quests:**
+  - 🥟 **The dumpling house:** Grandma Wang's restaurant on the main street is busy. Take the orders of the three customers, cook each dish in a bamboo steamer, and bring it to the right table. Each customer leaves a tip, and you take home dumplings (press F to eat one). After the quest, Grandma Wang steams 2 dumplings for 1 gold.
+  - 🏺 **Blue-and-white porcelain:** dig white clay (kaolin) in the clay pit at the potter's workshop south-west of the town. Shape and paint a vase on the potter's wheel, then fire it with 2 coal in the long dragon kiln. Don't open the kiln too early! Afterwards you can build with porcelain tiles.
+  - 🪁 **Kites on the Great Wall:** Old Zhang the kite maker gives you a swallow kite. Climb onto the Wall, click to fly the kite, and keep it high in the wind for 30 seconds. Down in the town there isn't enough wind. You keep the kite.
+  - 🧭 **The south-pointing compass:** hold the compass and a dial appears in the corner, showing which way you face, with a red needle that points south. Follow three directions ("walk south-east about 20 steps") from the town square to three red banners. There is no map circle for this quest: only the compass.
+  - 🚢 **The junk:** help Master Chen build a Chinese sailing ship at the boatyard on the lake. It needs 3 iron for nails. Lay the keel, build the hull with watertight walls, raise the battened sails and paint the eyes on the bow, then launch it. Load the cargo and sail it across the lake, between the stone towers, to the harbour on the far shore. The junk is yours: right-click it to sail any time. **W** sails, **S** slows down, **A**/**D** steer, **Shift** steps ashore.
+- **Coming next:** under a hill, a secret army of terracotta soldiers. Each chamber gives firecrackers and rocket arrows for the final boss: the **Nian beast**, who's scared of bangs, fire and the colour red.
 
 **Going back:** when you return to a world you've played before, you can carry on or start its quests again. Your buildings stay, and an opened portal stays open.
 
@@ -238,6 +244,11 @@ Each world also keeps its own buildings, animals and quest count. The pause scre
 | ![Ming China: karst peaks rising out of the lake](screenshots/china_karst_lake.png) | ![The main street and the pagoda](screenshots/china_street.png) |
 | ![The Great Wall's gate tower](screenshots/china_wall.png) | ![The town from above, with the Great Wall](screenshots/china_overview.png) |
 | ![On the Great Wall](screenshots/china_wall_top.png) | ![A hopping jiangshi at night](screenshots/china_jiangshi.png) |
+| ![The gate tower and the stairs up the Wall](screenshots/china_gate_stairs.png) | ![Inside the dumpling house](screenshots/china_dumplings.png) |
+| ![The potter's workshop](screenshots/china_porcelain.png) | ![The dragon kiln, firing](screenshots/china_kiln.png) |
+| ![A swallow kite over the Great Wall](screenshots/china_kite.png) | ![The compass dial](screenshots/china_compass.png) |
+| ![Building the junk at the boatyard](screenshots/china_junk_build.png) | ![The junk under sail](screenshots/china_junk.png) |
+| ![Sailing to the harbour](screenshots/china_sailing.png) | |
 
 ## Pictures
 

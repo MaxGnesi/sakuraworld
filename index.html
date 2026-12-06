@@ -45,6 +45,7 @@
   #hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(200,0,0,.6)); opacity: 0; transition: opacity .15s; }
   #wateroverlay { position: absolute; inset: 0; background: rgba(30,80,170,.35); opacity: 0; }
   #sleep { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1s; }
+  #compassMini { position: absolute; right: 12px; top: 44px; width: 150px; height: 160px; pointer-events: none; z-index: 4; filter: drop-shadow(0 2px 6px rgba(0,0,0,.5)); }
   #cityMini { position: absolute; right: 12px; top: 44px; width: 230px; height: 230px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.5); pointer-events: none; z-index: 4; }
   .tip { position: relative; cursor: help; }
   .tip:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 260px; white-space: normal; background: #fff8e6; color: #3a2410; border: 2px solid #c8963a; padding: 5px 9px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1.3; z-index: 100; pointer-events: none; box-shadow: 0 3px 10px rgba(0,0,0,.4); text-align: left; text-shadow: none; }
@@ -97,7 +98,7 @@
   <div id="hearts"></div>
   <div id="hotbar"></div>
   <div id="toast"></div>
-  <canvas id="mazeMini" class="hidden" width="210" height="210"></canvas><canvas id="cityMini" class="hidden" width="230" height="230"></canvas><div id="mapWrap" class="hidden"><canvas id="map" width="480" height="480"></canvas></div>
+  <canvas id="mazeMini" class="hidden" width="210" height="210"></canvas><canvas id="cityMini" class="hidden" width="230" height="230"></canvas><canvas id="compassMini" class="hidden" width="150" height="160"></canvas><div id="mapWrap" class="hidden"><canvas id="map" width="480" height="480"></canvas></div>
   <div id="hurt"></div><div id="netOv"></div>
   <div id="flurry"></div>
   <div id="sleep"></div>
@@ -268,7 +269,7 @@ const FLOWERS = [ROSE, LILY, IRIS, JASMINE];
 const PAINT0 = 102; // six Egyptian wall paintings: 102..107 (Eye of Horus, ankh, scarab, lotus, a walking Egyptian, a boat on the Nile)
 const SCREW = 108; // the Archimedes screw of the great canal
 const TILE_BLUE = 109, DOME = 110, MAJOLICA = 111, KUFIC = 112, MELON = 113, GRAPE = 114, MULBERRY = 115, CARPET = 116, SUZANI = 117, PAPERVAT = 118, SEXTANT = 119, SACK = 120, SPICE = 121, GRAIN = 122, SILKBOLT = 123;
-const KARST = 124, PADDY = 125, BAMBOO = 126, BAMBOO_LEAVES = 127, ROOF_GREY = 128, ROOF_GOLD = 129, WALLBRICK = 130, PORCELAIN = 131, REDLANTERN = 132, PLASTER = 133; // Ming China // Samarkand: turquoise tiles, dome tiles, star mosaic, kufic brick, melons, vines, mulberry, carpets, embroidery, the paper vat, the observatory arc
+const KARST = 124, PADDY = 125, BAMBOO = 126, BAMBOO_LEAVES = 127, ROOF_GREY = 128, ROOF_GOLD = 129, WALLBRICK = 130, PORCELAIN = 131, REDLANTERN = 132, PLASTER = 133, STEAMER = 134, KILN = 135, POTWHEEL = 136, KAOLIN = 137; // Ming China // Samarkand: turquoise tiles, dome tiles, star mosaic, kufic brick, melons, vines, mulberry, carpets, embroidery, the paper vat, the observatory arc
 const isPaint = b => b >= PAINT0 && b < PAINT0 + 6; // Sakura Valley: fruit, the tea kettle, the offering box, the temple bell, raked zen sand, stone lanterns // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
 let tomb = null; // the mummy's tomb: a labyrinth deep in the mountain
 const TRANSP = { [BAMBOO]: 1, [BAMBOO_LEAVES]: 1, [GRAPE]: 1, [MULBERRY]: 1, [ROSE]: 1, [LILY]: 1, [IRIS]: 1, [JASMINE]: 1, [PEACH]: 1, [MIKAN]: 1, [BERRY]: 1, [TEA]: 1, [PAPYRUS]: 1, [CAMPFIRE]: 1, [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
@@ -1083,7 +1084,7 @@ function genChina(seed) {
     found(sx - 1, sx + w + 1, sz - 1, sz + d + 1, COBBLE, 10); const hh = 3 + (R() < 0.3 ? 1 : 0);
     for (let x = sx; x <= sx + w; x++) for (let z = sz; z <= sz + d; z++) { const edge = x === sx || x === sx + w || z === sz || z === sz + d; for (let y = L + 1; y <= L + hh; y++) set(x, y, z, edge ? (y === L + 1 ? WALLBRICK : PLASTER) : AIR); set(x, L, z, PLANKS); }
     for (const [x, z] of [[sx, sz], [sx + w, sz], [sx, sz + d], [sx + w, sz + d]]) for (let y = L + 1; y <= L + hh; y++) set(x, y, z, LOG); // dark wooden corner posts
-    const dz = facing > 0 ? sz + d : sz, dx = sx + (w >> 1); set(dx, L + 1, dz, DOOR_A); set(dx, L + 2, dz, DOOR_B); set(dx - 1, L + hh, dz + facing, REDLANTERN); set(dx + 1, L + hh, dz + facing, REDLANTERN);
+    const dz = facing > 0 ? sz + d : sz, dx = sx + (w >> 1); set(dx, L + 1, dz, DOOR_A); set(dx, L + 2, dz, DOOR_A); set(dx - 1, L + hh, dz + facing, REDLANTERN); set(dx + 1, L + hh, dz + facing, REDLANTERN);
     for (const x of [sx + 1, sx + w - 1]) if (x !== dx) set(x, L + 2, dz, SHOJI); // paper windows
     roof(sx, sx + w, sz, sz + d, L + hh + 1, ROOF_GREY, ROOF_GREY); set(sx + 1, L + 1, sz + 1 + (facing > 0 ? 0 : d - 2), BED); };
   for (let hx = tx0; hx <= tx1 - 6; hx += 10) for (let hz = tz0 + 2; hz <= tz1 - 6; hz += 10) {
@@ -1095,7 +1096,7 @@ function genChina(seed) {
     let y = L + 2, r = 4; for (let s = 0; s < 7; s++) { const hs = s === 0 ? 4 : 3;
       for (let x = cx - r; x <= cx + r; x++) for (let z = cz - r; z <= cz + r; z++) { const edge = Math.abs(x - cx) === r || Math.abs(z - cz) === r, corner = Math.abs(x - cx) === r && Math.abs(z - cz) === r;
         for (let yy = y; yy < y + hs; yy++) set(x, yy, z, edge ? (corner ? LACQUER : (yy === y + 1 && (x === cx || z === cz) ? SHOJI : PLASTER)) : AIR); set(x, y - 1, z, PLANKS); }
-      for (let yy = y; yy < y + 2; yy++) set(cx, yy, cz + r, AIR); if (s === 0) { set(cx, y, cz + r, DOOR_A); set(cx, y + 1, cz + r, DOOR_B); }
+      for (let yy = y; yy < y + 2; yy++) set(cx, yy, cz + r, AIR); if (s === 0) { set(cx, y, cz + r, DOOR_A); set(cx, y + 1, cz + r, DOOR_A); }
       const ry = y + hs; for (let x = cx - r - 1; x <= cx + r + 1; x++) for (let z = cz - r - 1; z <= cz + r + 1; z++) if (Math.abs(x - cx) === r + 1 || Math.abs(z - cz) === r + 1 || (Math.abs(x - cx) <= r && Math.abs(z - cz) <= r)) set(x, ry, z, Math.abs(x - cx) === r + 1 || Math.abs(z - cz) === r + 1 ? ROOF_GREY : PLANKS);
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { set(cx + a * (r + 1), ry + 1, cz + b * (r + 1), ROOF_GREY); set(cx + a * (r + 1), ry - 1, cz + b * (r + 1), REDLANTERN); }
       y = ry + 1; if (s % 2 === 1 && r > 2) r--; }
@@ -1522,6 +1523,9 @@ function villagerLook(role) { // clothes for each world and job
   if (role === "chn_farmer") return { skin, robe: 0x5a6a8a, arms: skin, legs: 0x3a3a44, hat: "conical", capCol: 0xd8c080, hair: dark };
   if (role === "chn_official") return { skin, robe: 0xa82a2a, arms: 0xa82a2a, legs: 0xa82a2a, skirt: 0xa82a2a, sash: 0xd8a040, beard: dark, hat: "official", capCol: 0x1a1a1a };
   if (role === "chn_monk") return { skin, robe: 0x8a8070, arms: 0x8a8070, legs: 0x6a6050, skirt: 0x8a8070, sash: 0xc87a2a };
+  if (role === "chn_cook") return { skin, robe: 0xf2eee2, arms: 0xf2eee2, legs: 0x3a3a44, skirt: 0xf2eee2, sash: 0xc04a4a, hair: 0x9a9a9a, hat: "bun", capCol: 0x9a9a9a };
+  if (role === "chn_potter") return { skin, robe: 0x3a5a8a, arms: skin, legs: 0x3a3a44, skirt: 0xd8d0c0, hat: "cap", capCol: 0x1a1a1a, beard: dark };
+  if (role === "chn_sailor") return { skin, robe: 0x6a5a3a, arms: skin, legs: 0x3a3a44, hat: "conical", capCol: 0xd8c080, beard: dark };
   if (role === "chn_guard") return { skin, robe: 0xa82a2a, arms: 0x6a6a72, legs: 0x3a3a44, skirt: 0x6a6a72, beard: dark, hat: "helmet" };
   if (role === "caravan" || role === "master") return { skin, robe: 0x8a6a4a, arms: 0x8a6a4a, legs: 0x8a6a4a, skirt: 0x7a5a3a, sash: 0xc04a2a, beard: dark, hat: "cap", capCol: 0xf0ece0 };
   if (role === "worshipper") return { skin, robe: 0xf2eee2, arms: 0xf2eee2, legs: 0xf2eee2, skirt: 0xf2eee2, beard: dark, hat: "cap", capCol: 0xffffff };
@@ -1656,7 +1660,14 @@ function makeVillagers2() {
     for (let i = 0; i < 2; i++) addVillager({ role: "chn_monk", kind: "walk", at: vSpot(CHN.pagoda.cx, CHN.pagoda.cz + 9, 3, L + 2), anchor: [CHN.pagoda.cx, CHN.pagoda.cz + 9], r: 3, maxY: L + 2 });
     addVillager({ role: "chn_official", kind: "walk", at: vSpot(sq[0], sq[1] - 4, 3, L + 2), anchor: [sq[0], sq[1] - 4], r: 3, maxY: L + 2 });
     for (const dx of [-3, 3]) { const x = CHN.NS + dx, z = Math.round(wallZ(CHN.NS)) + 6; addVillager({ role: "chn_guard", kind: "stand", at: [x + 0.5, surfaceY(x, z), z + 0.5], yaw: 0 }); }
-    for (let i = 0; i < 3; i++) { const z = 70 + i * 9, x = Math.round(riverX(z)) - 6; addVillager({ role: "chn_farmer", kind: "walk", at: vSpot(x, z, 2), anchor: [x, z], r: 2 }); } }
+    for (let i = 0; i < 3; i++) { const z = 70 + i * 9, x = Math.round(riverX(z)) - 6; addVillager({ role: "chn_farmer", kind: "walk", at: vSpot(x, z, 2), anchor: [x, z], r: 2 }); }
+    if (chq && chq.p2) { const cv = addVillager({ role: "chn_cook", kind: "stand", at: [62.5, L + 1, 73.5], yaw: Math.PI }); if (cv) { cv.chn = "cook"; cv.name = "Grandma Wang"; }
+      CUST.forEach((c, i) => { const v = addVillager({ role: "chn_town", kind: "sit", at: [c.x + 0.5, L + 0.25, CUST_Z - 0.55], yaw: 0 }); if (v) { v.chn = "cust"; v.ci = i; v.name = c.name; } });
+      const pv = addVillager({ role: "chn_potter", kind: "stand", at: [38.5, L + 1, 85.5], yaw: -0.8 }); if (pv) { pv.chn = "potter"; pv.name = "Master Fu"; }
+      const wv = addVillager({ role: "chn_sailor", kind: "stand", at: [147.5, surfaceY(147, 94), 94.5], yaw: Math.PI / 2 }); if (wv) { wv.chn = "wright"; wv.name = "Master Chen"; }
+      if (chq.dock) { const hv = addVillager({ role: "chn_official", kind: "stand", at: [...chq.dock], yaw: Math.PI }); if (hv) { hv.chn = "harbour"; hv.name = "Harbour master Guo"; } }
+      if (chq.stairsFoot) { const [kx, kz] = chq.stairsFoot; const kv = addVillager({ role: "chn_town", kind: "stand", at: [kx + 0.5, surfaceY(kx, kz), kz + 0.5], yaw: Math.PI }); if (kv) { kv.chn = "kiteman"; kv.name = "Old Zhang the kite maker"; } } }
+    chinaInit(); }
   if (WORLD === "samarkand") { const L = SAM.L, O = SAM.obs; // the busiest bazaar on the Silk Road
     MERCH.forEach((M, i) => { const [sx, sz] = SAM.stalls[M.stall]; const v = addVillager({ role: "m_" + M.key, kind: "stand", at: [sx + 0.5, L + 1, sz - 0.5], yaw: 0 }); if (v) { v.merch = i; v.name = M.name; } });
     for (let i = 0; i < 26; i++) { const v = addVillager({ role: "shopper", kind: "walk", at: vSpot(115, 77, 12, L + 2), anchor: [115, 77], r: 13, maxY: L + 2 }); if (v && Math.random() < 0.6) carry(v); }
@@ -1781,7 +1792,7 @@ function talkLine(roleLines) { // facts about the world in a shuffled order (no 
   if (!line) line = pick(roleLines.length ? roleLines : ["Hello!"]);
   try { localStorage.setItem(k, JSON.stringify(st)); } catch (_) {} return line; }
 function talkVillager(v) {
-  if (v.merch != null) return merchantClick(v); if (v.master && samQuestTalk(v)) return;
+  if (v.merch != null) return merchantClick(v); if (v.master && samQuestTalk(v)) return; if (v.chn && chnTalk(v)) return;
   const key = v.role === "gardener" ? (babq && babq.wet >= 4 ? "gardener_wet" : "gardener_dry") : v.role, lines = VLINES[key];
   let first = null; if (v.role === "monk" && !localStorage.getItem("sakuraworld_monk_met")) { localStorage.setItem("sakuraworld_monk_met", "1"); first = "For a thousand years we have kept the secret of the time gate. The gate sends you through time. We only teach you how to come back safely! ⛩️"; }
   if (v.bubble) scene.remove(v.bubble); const line = first || talkLine(lines || []), tt = Math.min(12, 5 + line.length / 18);
@@ -1984,9 +1995,9 @@ function addLair() { // a sealed chamber deep under the great pyramid, reached b
   lair = { x0, x1, z0, z1, y, seal, sealed: true, cx, cz };
 }
 const inLair = p => lair && p.x >= lair.x0 && p.x < lair.x1 + 1 && p.z >= lair.z0 && p.z < lair.z1 + 1 && p.y < lair.y + 7;
-function genWorldFor(seed) { lair = null; if (WORLD === "egypt") { genEgypt(seed); addLair(); } else if (WORLD === "rome") { genRome(seed); addStreets(); } else if (WORLD === "babylon") { genBabylon(seed); babq = { wet: 0, zod: [] }; dryGardens(rawPut); buildCanal(); } else if (WORLD === "valley") { genWorld(seed); addFarm(); valleyExtras(); } else if (WORLD === "samarkand") genSamarkand(seed); else if (WORLD === "china") genChina(seed); else genWorld(seed); }
+function genWorldFor(seed) { lair = null; if (WORLD === "egypt") { genEgypt(seed); addLair(); } else if (WORLD === "rome") { genRome(seed); addStreets(); } else if (WORLD === "babylon") { genBabylon(seed); babq = { wet: 0, zod: [] }; dryGardens(rawPut); buildCanal(); } else if (WORLD === "valley") { genWorld(seed); addFarm(); valleyExtras(); } else if (WORLD === "samarkand") genSamarkand(seed); else if (WORLD === "china") { genChina(seed); chinaPart2(); } else genWorld(seed); }
 function travel(to) {
-  if (riding) dismount(); SFX.fanfare(); $("sleep").style.opacity = 1; playing = false; save();
+  if (riding) dismount(); if (sailing) leaveJunk(); SFX.fanfare(); $("sleep").style.opacity = 1; playing = false; save();
   localStorage.setItem("sakuraworld_current", to); localStorage.setItem("sakuraworld_arrived", "1"); noSave = true; setTimeout(() => location.reload(), 1100);
 }
 let portalT = 0, portalsSeen = false, valleyTip = false, portalCool = 5; // portalCool: after you arrive, portals ignore you for 5 s so you can walk away from the pad
@@ -2123,7 +2134,7 @@ const jit = (R, c, v) => c.map(k => Math.max(0, Math.min(255, k + (R() - 0.5) * 
 const T = { GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, LOG_SIDE: 4, LOG_TOP: 5, LEAVES: 6, PLANKS: 7, GLASS: 8, SAND: 9, BEDROCK: 10, BRICK: 11, COBBLE: 12, BLOSSOM: 13, CHERRY_SIDE: 14, CHERRY_TOP: 15, PETAL_TOP: 16, PETAL_SIDE: 17, DOOR_LOW: 18, DOOR_UP: 19,
   WATER: 20, COAL_ORE: 21, IRON_ORE: 22, GOLD_ORE: 23, DIAMOND_ORE: 24, FORGE_FRONT: 25, FORGE_SIDE: 26, FORGE_TOP: 27, CHEST_FRONT: 28, CHEST_SIDE: 29, CHEST_TOP: 30, TREASURE_FRONT: 31, TREASURE_SIDE: 32,
   BED_TOP: 33, BED_SIDE: 34, BIRCH_SIDE: 35, BIRCH_TOP: 36, BIRCH_LEAVES: 37, PINE_SIDE: 38, PINE_TOP: 39, PINE_LEAVES: 40, MAPLE: 41, IRON_BLOCK: 42, GOLD_BLOCK: 43, DIAMOND_BLOCK: 44, RAINBOW: 45, CRYSTAL: 46, SNOW_TOP: 47, SNOW_SIDE: 48, GRANITE: 49, TOMB_BRICK: 50, TOMB_GLYPH: 51, LAMP: 52, FOSSIL0: 53,
-  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87, PEACH: 88, MIKAN: 89, BERRY: 90, TEA: 91, KETTLE: 92, OFFERING: 93, BELL: 94, RAKED: 95, TORO: 96, TORO_LIT: 97, ROSE: 98, LILY: 99, IRIS: 100, JASMINE: 101, PAINT0: 102, SCREW: 108, TILE_BLUE: 109, DOME: 110, MAJOLICA: 111, KUFIC: 112, MELON_SIDE: 113, MELON_TOP: 114, GRAPE: 115, MULBERRY: 116, CARPET: 117, SUZANI: 118, VAT_SIDE: 119, VAT_TOP: 120, SEXTANT: 121, SACK_SIDE: 122, SACK_TOP: 123, SPICE_TOP: 124, GRAIN_TOP: 125, SILK_SIDE: 126, SILK_TOP: 127, KARST: 128, PADDY: 129, BAMBOO: 130, BAMBOO_TOP: 131, BAMBOO_LEAVES: 132, ROOF_GREY: 133, ROOF_GOLD: 134, WALLBRICK: 135, PORCELAIN: 136, REDLANTERN: 137, PLASTER: 138 };
+  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87, PEACH: 88, MIKAN: 89, BERRY: 90, TEA: 91, KETTLE: 92, OFFERING: 93, BELL: 94, RAKED: 95, TORO: 96, TORO_LIT: 97, ROSE: 98, LILY: 99, IRIS: 100, JASMINE: 101, PAINT0: 102, SCREW: 108, TILE_BLUE: 109, DOME: 110, MAJOLICA: 111, KUFIC: 112, MELON_SIDE: 113, MELON_TOP: 114, GRAPE: 115, MULBERRY: 116, CARPET: 117, SUZANI: 118, VAT_SIDE: 119, VAT_TOP: 120, SEXTANT: 121, SACK_SIDE: 122, SACK_TOP: 123, SPICE_TOP: 124, GRAIN_TOP: 125, SILK_SIDE: 126, SILK_TOP: 127, KARST: 128, PADDY: 129, BAMBOO: 130, BAMBOO_TOP: 131, BAMBOO_LEAVES: 132, ROOF_GREY: 133, ROOF_GOLD: 134, WALLBRICK: 135, PORCELAIN: 136, REDLANTERN: 137, PLASTER: 138, STEAMER: 139, KILN: 140, POTWHEEL: 141, KAOLIN: 142 };
 const doorWood = (x, y, R) => jit(R, x % 5 === 0 ? [120, 84, 46] : [158, 116, 66], 14);
 const stoneCol = (R) => R() < 0.12 ? jit(R, [100, 100, 104], 14) : jit(R, [128, 128, 130], 18);
 const ringTop = (bark, a, b) => (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7 ? bark : jit(R, Math.floor(d) % 3 === 0 ? a : b, 12); };
@@ -2302,6 +2313,11 @@ paint(T.PORCELAIN, (x, y, R) => { if (x === 0 || y === 0 || x === 15 || y === 15
 paint(T.REDLANTERN, (x, y, R) => { if (y < 2 || y > 13) return y === 0 || y === 15 ? [40, 30, 20] : jit(R, [230, 180, 50], 10); if (x === 0 || x === 15) return [150, 20, 20];
   const d = Math.hypot(x - 7.5, y - 7.5); return x % 4 === 0 ? jit(R, [200, 30, 30], 10) : d < 3 ? [255, 210, 120] : jit(R, [240, 60, 40], 14); }, 169);
 paint(T.PLASTER, (x, y, R) => R() < 0.03 ? jit(R, [200, 196, 188], 10) : y > 13 && R() < 0.3 ? jit(R, [190, 188, 180], 10) : jit(R, [238, 236, 228], 8), 170);
+paint(T.STEAMER, (x, y, R) => y % 5 === 0 ? jit(R, [140, 96, 50], 10) : (x === 0 || x === 15) ? jit(R, [120, 80, 40], 8) : (x + y) % 3 === 0 ? jit(R, [196, 150, 90], 10) : jit(R, [222, 184, 120], 12), 171); // a stack of bamboo steamer baskets
+paint(T.KILN, (x, y, R) => { const d = Math.hypot(x - 7.5, (y - 11) * 0.9); if (y > 4 && d < 5.5) return d < 3 ? [255, 220, 120] : jit(R, [250, 120, 30], 30);
+  const off = Math.floor(y / 4) % 2 ? 4 : 0; return y % 4 === 3 || (x + off) % 8 === 7 ? jit(R, [90, 60, 50], 8) : jit(R, [160, 80, 60], 16); }, 172); // the fire mouth of the dragon kiln
+paint(T.POTWHEEL, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d < 3 ? jit(R, [236, 232, 222], 8) : d < 7.2 ? ((Math.floor((Math.atan2(y - 7.5, x - 7.5) + 4) * 8 / Math.PI)) % 2 ? jit(R, [150, 100, 56], 10) : jit(R, [170, 118, 66], 10)) : jit(R, [96, 64, 36], 10); }, 173);
+paint(T.KAOLIN, (x, y, R) => R() < 0.08 ? jit(R, [206, 202, 194], 8) : jit(R, [244, 242, 236], 8), 174); // white porcelain clay
 paint(T.SCREW, (x, y, R) => ((x + y) % 6 < 2) ? jit(R, [96, 64, 34], 10) : jit(R, [168, 124, 70], 14), 130); // wood wound in a spiral
 paint(T.TORO_LIT, (x, y, R) => (x > 3 && x < 12 && y > 3 && y < 12) ? jit(R, [255, 196, 90], 30) : jit(R, [150, 146, 136], 14), 109);
 paint(T.CAMPFIRE_TOP, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 6.5 ? jit(R, [128, 126, 124], 18) : d > 5.2 ? jit(R, [70, 70, 74], 8) : d < 2.5 ? jit(R, [255, 220, 90], 30) : jit(R, R() < 0.5 ? [255, 120, 20] : [120, 40, 10], 30); }, 94);
@@ -2336,7 +2352,7 @@ function tileFor(b, f) { // faces: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z
     case FENCE: case GATE_X: case GATE_Z: case GATE_XO: case GATE_ZO: return T.PLANKS;
     case SANDSTONE: return tb ? T.SANDSTONE_TOP : T.SANDSTONE_SIDE;
     case PALM: return tb ? T.PALM_TOP : T.PALM_SIDE;
-    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case SCREW: return T.SCREW; case TILE_BLUE: return T.TILE_BLUE; case DOME: return T.DOME; case MAJOLICA: return T.MAJOLICA; case KUFIC: return T.KUFIC; case MELON: return tb ? T.MELON_TOP : T.MELON_SIDE; case SACK: return tb ? T.SACK_TOP : T.SACK_SIDE; case SPICE: return tb ? T.SPICE_TOP : T.SACK_SIDE; case GRAIN: return tb ? T.GRAIN_TOP : T.SACK_SIDE; case SILKBOLT: return tb ? T.SILK_TOP : T.SILK_SIDE; case KARST: return T.KARST; case PADDY: return f === 2 ? T.DIRT : tb ? T.PADDY : T.DIRT; case BAMBOO: return tb ? T.BAMBOO_TOP : T.BAMBOO; case BAMBOO_LEAVES: return T.BAMBOO_LEAVES; case ROOF_GREY: return T.ROOF_GREY; case ROOF_GOLD: return T.ROOF_GOLD; case WALLBRICK: return T.WALLBRICK; case PORCELAIN: return T.PORCELAIN; case REDLANTERN: return tb ? T.ROOF_GOLD : T.REDLANTERN; case PLASTER: return T.PLASTER; case GRAPE: return T.GRAPE; case MULBERRY: return T.MULBERRY; case CARPET: return T.CARPET; case SUZANI: return T.SUZANI; case PAPERVAT: return f === 3 ? T.VAT_TOP : T.VAT_SIDE; case SEXTANT: return T.SEXTANT; case ROSE: return T.ROSE; case 102: case 103: case 104: case 105: case 106: case 107: return T.PAINT0 + b - PAINT0; case LILY: return T.LILY; case IRIS: return T.IRIS; case JASMINE: return T.JASMINE; case PEACH: return T.PEACH; case MIKAN: return T.MIKAN; case BERRY: return T.BERRY; case TEA: return T.TEA; case KETTLE: return T.KETTLE; case OFFERING: return T.OFFERING; case BELL: return T.BELL; case RAKED: return f === 3 ? T.RAKED : T.SAND; case TORO: return tb ? T.STONE : T.TORO; case TORO_LIT: return tb ? T.STONE : T.TORO_LIT; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
+    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case SCREW: return T.SCREW; case TILE_BLUE: return T.TILE_BLUE; case DOME: return T.DOME; case MAJOLICA: return T.MAJOLICA; case KUFIC: return T.KUFIC; case MELON: return tb ? T.MELON_TOP : T.MELON_SIDE; case SACK: return tb ? T.SACK_TOP : T.SACK_SIDE; case SPICE: return tb ? T.SPICE_TOP : T.SACK_SIDE; case GRAIN: return tb ? T.GRAIN_TOP : T.SACK_SIDE; case SILKBOLT: return tb ? T.SILK_TOP : T.SILK_SIDE; case KARST: return T.KARST; case PADDY: return f === 2 ? T.DIRT : tb ? T.PADDY : T.DIRT; case BAMBOO: return tb ? T.BAMBOO_TOP : T.BAMBOO; case BAMBOO_LEAVES: return T.BAMBOO_LEAVES; case ROOF_GREY: return T.ROOF_GREY; case ROOF_GOLD: return T.ROOF_GOLD; case WALLBRICK: return T.WALLBRICK; case PORCELAIN: return T.PORCELAIN; case REDLANTERN: return tb ? T.ROOF_GOLD : T.REDLANTERN; case PLASTER: return T.PLASTER; case STEAMER: return T.STEAMER; case KILN: return T.KILN; case POTWHEEL: return T.POTWHEEL; case KAOLIN: return T.KAOLIN; case GRAPE: return T.GRAPE; case MULBERRY: return T.MULBERRY; case CARPET: return T.CARPET; case SUZANI: return T.SUZANI; case PAPERVAT: return f === 3 ? T.VAT_TOP : T.VAT_SIDE; case SEXTANT: return T.SEXTANT; case ROSE: return T.ROSE; case 102: case 103: case 104: case 105: case 106: case 107: return T.PAINT0 + b - PAINT0; case LILY: return T.LILY; case IRIS: return T.IRIS; case JASMINE: return T.JASMINE; case PEACH: return T.PEACH; case MIKAN: return T.MIKAN; case BERRY: return T.BERRY; case TEA: return T.TEA; case KETTLE: return T.KETTLE; case OFFERING: return T.OFFERING; case BELL: return T.BELL; case RAKED: return f === 3 ? T.RAKED : T.SAND; case TORO: return tb ? T.STONE : T.TORO; case TORO_LIT: return tb ? T.STONE : T.TORO_LIT; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
     case DIRT: return T.DIRT; case STONE: return T.STONE; case LEAVES: return T.LEAVES; case PLANKS: return T.PLANKS;
     case GLASS: return T.GLASS; case SAND: return T.SAND; case BEDROCK: return T.BEDROCK; case BRICK: return T.BRICK; case COBBLE: return T.COBBLE;
     case WATER: return T.WATER; case COAL_ORE: return T.COAL_ORE; case IRON_ORE: return T.IRON_ORE; case GOLD_ORE: return T.GOLD_ORE; case DIAMOND_ORE: return T.DIAMOND_ORE;
@@ -2513,9 +2529,9 @@ const MAT = { coal: { icon: "⚫", name: "Coal" }, iron: { icon: "🔩", name: "
   feather: { icon: "🪶", name: "Feather" }, crystal: { icon: "🔮", name: "Crystal" }, cooked: { icon: "🍢", name: "Cooked fish" }, firearrow: { icon: "🔥", name: "Fire arrows" },
   onigiri: { icon: "🍙", name: "Onigiri (rice balls)", food: 1 }, honeycake: { icon: "🍯", name: "Honey cakes", food: 1 }, dates: { icon: "🌴", name: "Dates", food: 1 }, olives: { icon: "🫒", name: "Olives and bread", food: 1 },
   peach: { icon: "🍑", name: "Peaches", food: 1 }, mikan: { icon: "🍊", name: "Mikan oranges", food: 1 }, berry: { icon: "🫐", name: "Berries", food: 1 }, tea: { icon: "🍵", name: "Tea leaves", food: 1 },
-  melon: { icon: "🍈", name: "Melons", food: 1 }, grapes: { icon: "🍇", name: "Grapes", food: 1 }, non: { icon: "🫓", name: "Non bread", food: 1 }, bark: { icon: "🌿", name: "Mulberry bark", desc: "Make paper with it at the paper mill" }, paper: { icon: "📃", name: "Samarkand paper", desc: "The bazaar merchants love it" }, silk: { icon: "🧵", name: "Silk", desc: "From China, soft as a cloud" },
+  melon: { icon: "🍈", name: "Melons", food: 1 }, grapes: { icon: "🍇", name: "Grapes", food: 1 }, non: { icon: "🫓", name: "Non bread", food: 1 }, bark: { icon: "🌿", name: "Mulberry bark", desc: "Make paper with it at the paper mill" }, paper: { icon: "📃", name: "Samarkand paper", desc: "The bazaar merchants love it" }, silk: { icon: "🧵", name: "Silk", desc: "From China, soft as a cloud" }, kaolin: { icon: "⚪", name: "White clay (kaolin)", desc: "Porcelain is made of it" }, dumpling: { icon: "🥟", name: "Dumplings", food: 1 },
   potion_heal: { icon: "💖", name: "Healing potions", food: 1 }, potion_swift: { icon: "💨", name: "Swift-wind potions", food: 1 }, potion_crane: { icon: "🕊️", name: "Crane potions", food: 1 } };
-const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0, pilum: 0, cooked: 0, firearrow: 0, onigiri: 0, honeycake: 0, dates: 0, olives: 0, peach: 0, mikan: 0, berry: 0, tea: 0, potion_heal: 0, potion_swift: 0, potion_crane: 0, melon: 0, grapes: 0, non: 0, bark: 0, paper: 0, silk: 0 }; // shuriken: how many throwing stars you carry
+const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0, pilum: 0, cooked: 0, firearrow: 0, onigiri: 0, honeycake: 0, dates: 0, olives: 0, peach: 0, mikan: 0, berry: 0, tea: 0, potion_heal: 0, potion_swift: 0, potion_crane: 0, melon: 0, grapes: 0, non: 0, bark: 0, paper: 0, silk: 0, kaolin: 0, dumpling: 0 }; // shuriken: how many throwing stars you carry
 let blocksV1 = false; // precious blocks are counted (older saves get a starter stock once)
 const unlocked = new Set();
 // wear: how many times each katana / pickaxe has been used. When it reaches the item's "dur" it goes blunt (never disappears).
@@ -2745,12 +2761,12 @@ function makeInkRing() { if (WORLD !== "china" || inkRing) return; const c = doc
   const layers = [[0.56, [184, 198, 210], 22, 230], [0.66, [146, 164, 180], 26, 200], [0.78, [106, 126, 142], 30, 150]];
   for (const [base, col, n, hmax] of layers) { const peaks = []; for (let i = 0; i < n; i++) { const ph = hmax * (0.3 + R() * 0.7); peaks.push([R() * CW, ph * (0.16 + R() * 0.14), ph]); } // tall, narrow karst peaks
     g.fillStyle = `rgb(${col})`; g.beginPath(); g.moveTo(0, CH2);
-    for (let x = 0; x <= CW; x += 4) { let top = 0; for (const [px, w, ph] of peaks) { const dx = ((x - px + CW * 1.5) % CW) - CW / 2; if (Math.abs(dx) < w) top = Math.max(top, ph * Math.pow(1 - (dx / w) ** 2, 0.45)); }
+    for (let x = 0; x <= CW; x += 4) { let top = 0; for (const [px, w, ph] of peaks) { const dx = ((x - px + CW * 1.5) % CW) - CW / 2; if (Math.abs(dx) < w) top = Math.max(top, ph * Math.pow(1 - (dx / w) ** 2, 0.45) * (1 + 0.05 * Math.sin(x / 5.3 + px) + 0.035 * Math.sin(x / 2.1 + px * 3))); } // rocky, a little jagged
       g.lineTo(x, CH2 * base - top + Math.sin(x / 60) * 4); }
     g.lineTo(CW, CH2); g.closePath(); g.fill();
     const gr = g.createLinearGradient(0, CH2 * base - 40, 0, CH2 * base + 30); gr.addColorStop(0, "rgba(232,238,242,0)"); gr.addColorStop(1, "rgba(232,238,242,0.85)"); g.fillStyle = gr; g.fillRect(0, CH2 * base - 40, CW, 70); } // mist at the foot of each row
   const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.colorSpace = THREE.SRGBColorSpace;
-  inkRing = new THREE.Mesh(new THREE.CylinderGeometry(74, 74, 64, 48, 1, true), new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.BackSide, depthWrite: false, fog: false })); inkRing.renderOrder = -1; scene.add(inkRing); }
+  inkRing = new THREE.Mesh(new THREE.CylinderGeometry(112, 112, 96, 48, 1, true), new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.BackSide, depthWrite: false, fog: false })); scene.add(inkRing); }
 function makeZombieMesh(kind) {
   if (kind === "dragon") return makeDragonMesh();
   if (kind === "whitediv") return makeDivMesh();
@@ -3026,6 +3042,11 @@ const LEARN = {
     "Alexander the Great came here and called the city Marakanda 🏛️", "Sogdian merchants from Samarkand spoke many languages and traded as far as China",
     "Girih patterns are made from just a few tile shapes, repeated again and again ⭐", "Ulugh Beg measured the length of the year almost perfectly, without a telescope!",
     "A minaret is a tall tower. From the top, the call to prayer rings across the city", "Ikat silk is dyed before it's woven: that's why its patterns look blurry and dreamy 🧵"] },
+  china: { one: "bamboo slip", One: "Bamboo slip", many: "bamboo slips", Many: "Bamboo slips", icon: "🎋", title: "🎋 Bamboo slips of the old scholars", facts: [
+    "Before paper, Chinese books were written on strips of bamboo, tied together with string 🎋", "Chinese writing has thousands of characters. Each one stands for a word or an idea, not a sound!",
+    "Silk comes from silkworms. For thousands of years, China kept it a secret how silk was made 🐛", "Tea was first drunk in China. A legend says a leaf fell into the emperor's cup of hot water 🍵",
+    "The Chinese printed books with carved wooden blocks more than 1,000 years ago 📖", "China had paper money long before Europe. Marco Polo couldn't believe it! 💴",
+    "Chopsticks have been used in China for more than 3,000 years 🥢", "The Chinese invented gunpowder, and used it first for fireworks and firecrackers to scare away monsters! 🎆"] },
   egypt: { one: "scroll", One: "Scroll", many: "papyrus scrolls", Many: "Scrolls", icon: "📜", title: "📜 Lost papyrus scrolls", facts: [
     "Our word 'paper' comes from papyrus, a reed that grows along the Nile!",
     "Making a mummy took 70 days. They pulled the brain out through the nose! 🤢",
@@ -3075,6 +3096,15 @@ const QUEST_FACTS = { // one fun fact at the end of a quest, about what you just
     treasure: ["Timur brought the best artists and builders from all his lands to make Samarkand the most beautiful city in the world"],
     zombies: ["In Persian stories, divs are demons and giants. The hero Rustam beat the White Div in the Book of Kings!"], summit: ["The mountains south of Samarkand are home to snow leopards, the ghosts of the mountains 🐆"],
     stars: ["Ulugh Beg's star catalogue was so good that astronomers in Europe were still using it hundreds of years later"] },
+  china: { dumplings: ["People in China have eaten dumplings for about 1,800 years. A story says a doctor, Zhang Zhongjing, invented them to warm people's frozen ears in winter! 🥟"],
+    porcelain: ["Europeans loved Chinese porcelain so much that they simply called it 'china'! 🏺", "The town of Jingdezhen made porcelain for the Ming emperors. Its kilns have burned for more than 1,000 years 🔥"],
+    kite: ["Kites were invented in China more than 2,000 years ago. Soldiers used them to send signals and to measure distances! 🪁"],
+    compass: ["The Chinese invented the magnetic compass. The first one was a spoon of magnetic stone on a bronze plate, and its handle turned to point south! 🧭"],
+    junk: ["Around 1420 Admiral Zheng He sailed giant treasure ships from China all the way to Africa! 🚢", "Chinese junks had watertight walls inside the hull and a rudder at the back: inventions that ships still use today"],
+    fish: ["On the Li River, fishermen train cormorant birds to catch fish for them 🐦"], mine: ["Old Chinese coins had a square hole in the middle, so you could carry them on a string 🪙"],
+    zombies: ["In old Chinese stories, a jiangshi freezes on the spot if you stick a yellow paper charm on its forehead!"], summit: ["The stone towers around Guilin are limestone that rain has slowly dissolved over millions of years ⛰️"],
+    treasure: ["The Ming emperors lived in the Forbidden City in Beijing, a palace with about 9,000 rooms!"], tower: ["Pagoda roofs curve up at the corners. They throw the rain far away from the walls"], floor: ["Pagoda roofs curve up at the corners. They throw the rain far away from the walls"],
+    stars: ["Chinese astronomers wrote down comets, eclipses and exploding stars more than 2,000 years ago ✨"] },
   egypt: { pyramid: ["The Great Pyramid is made of about 2.3 million stone blocks, some as heavy as an elephant! 🐘", "The pyramids were tombs for pharaohs, filled with treasure for the afterlife."],
     fish: ["Every year the Nile flooded and left rich black mud for the farms. Without it, Egypt would be all desert! 🌊"],
     mine: ["Egypt had so much gold that other kings wrote letters begging the pharaoh for some! 🪙"],
@@ -3127,7 +3157,7 @@ function updateZig(dt) { // Babylon: the golden gate at the top of the ziggurat 
   if (zig.sealed && questsDone >= ZIG_NEED) { zig.sealed = false; saveDirty = true; for (const [x, y, z] of zig.seal) setB(x, y, z, AIR); SFX.fanfare();
     toast("🐉 High up on the great ziggurat, the golden gate has opened… Marduk's dragon is waiting at the top!", true); }
   if (zig.sealed && onZigTop(player.pos) && !player.dead) { // no sneaking round the golden gate with a tower of blocks
-    if (riding) dismount(); const x = zig.cx - 25, z = BAB.road; player.pos.set(x + 0.5, surfaceY(x, z) + 0.01, z + 0.5); player.vel.set(0, 0, 0); player.fallTop = null;
+    if (riding) dismount(); if (sailing) leaveJunk(); const x = zig.cx - 25, z = BAB.road; player.pos.set(x + 0.5, surfaceY(x, z) + 0.01, z + 0.5); player.vel.set(0, 0, 0); player.fallTop = null;
     SFX.hurt(); toast(`🐉 Marduk's magic throws you back down! The top of the ziggurat can only be reached through its golden gate, which opens after ${ZIG_NEED} quests in Babylon.`, true); }
   const dr = zombies.find(z => z.boss === "dragon");
   if (dr && (player.dead || Math.hypot(player.pos.x - zig.cx, player.pos.z - zig.cz) > 30)) { removeZombie(dr); return; }
@@ -3668,7 +3698,7 @@ function targetHorse(o, d, max) { let best = null, bt = max;
   return best ? { h: best, t: bt } : null; }
 function neigh() { tone("sawtooth", 900, 520, 0.22, 0.07); setTimeout(() => tone("sawtooth", 760, 420, 0.3, 0.06), 200); }
 function mountHorse(h) {
-  if (riding || player.dead) return;
+  if (riding || sailing || player.dead) return;
   riding = h; player.fallTop = null; h.vel.set(0, 0, 0); h.walk = 0; sprinting = false; neigh();
   if (h.tied) { h.tied = null; saveDirty = true; tone("triangle", 500, 350, 0.1, 0.1); }
   const [E, N] = rideWord(h);
@@ -3834,6 +3864,8 @@ addItem("shamshir_dmsk", { world: "samarkand", tool: "sword", dmg: 7, color: 0x5
 addItem("bow_turk", { world: "samarkand", tool: "bow", dmg: 4, speed: 32, color: 0x8a5a2a, name: "Horse archer's bow" });
 addItem("bow_timur", { world: "samarkand", tool: "bow", dmg: 6.5, speed: 44, color: 0x5a2a1a, name: "Timurid recurve bow", need: "forge", desc: "Horn, wood and sinew: the bow of the steppe riders. Shoots far and hard" });
 addItem("citymap", { world: "samarkand", tool: "map", icon: "🗺️", name: "Map of Samarkand", desc: "A painted traveller's map that moves with you: where the melons, grapes and mulberry trees grow, the paper mill, the bazaar and the pet market. Put it in your hotbar and click to open or close it (it stays open while you hold something else)" });
+addItem("kite", { world: "china", tool: "kite", icon: "🪁", name: "Swallow kite", need: "quest", desc: "A silk and bamboo kite shaped like a swallow. Hold it and click to fly it (click again to reel it in). It flies best up high, on the Great Wall" });
+addItem("compass", { world: "china", tool: "compass", icon: "🧭", name: "South-pointing compass", need: "quest", desc: "Hold it to see a compass dial in the corner: which way you face, and a red needle that always points south" });
 addItem("starlamp", { world: "samarkand", tool: "starlamp", icon: "🏮", name: "Ulugh Beg's Star Lantern", need: "quest", desc: "It holds the light of the stars you measured. Click: a flash of starlight melts the White Div's mist (and little divs hate it!)" });
 addItem("bow_marduk", { world: "babylon", tool: "bow", dmg: 6, speed: 46, color: 0xf2c440, glow: true, name: "Bow of Marduk", need: "quest", desc: "The god Marduk beat a dragon with his bow. Twice as strong against dragons! Prize of a 🔑 clay-tablet quest" });
 addItem("pick_stone", { tool: "pick", speed: 2, tier: 1, color: 0x9a9a9a, name: "Stone pickaxe", dur: 250 });
@@ -3961,6 +3993,7 @@ function breakBlock(x, y, z) {
   else fossilClue(x, y, z);
   if (PRECIOUS[b] && b !== CRYSTAL) { mats[PRECIOUS[b]]++; saveDirty = true; buildHotbar(); toast(`+1 ${bname(b)}`); }
   const m = ORE_MAT[b]; if (m) { const n = m === "gold" && unlocked.has("scarab") ? 2 : 1; mats[m] += n; saveDirty = true; SFX.ding(); toast(`+${n} ${MAT[m].icon} ${MAT[m].name}`); questEvent("mine", m); }
+  if (b === KAOLIN) { mats.kaolin++; saveDirty = true; hudCache = ""; toast(`⚪ +1 white clay (${mats.kaolin})`); }
   if (FRUIT[b]) { const k = FRUIT[b]; mats[k]++; saveDirty = true; hudCache = ""; toast(`${FRUIT_ICON[k]} +1 ${MAT[k].name}`); }
 }
 // seconds to break by hand; missing = breaks at once. Pickaxes divide the time by their speed.
@@ -3975,7 +4008,8 @@ HARD[MUDBRICK] = 0.5; HARD[GLAZED] = HARD[GLAZED_LION] = HARD[GLAZED_DRAGON] = 0
 for (let i = 0; i < 6; i++) { NEED_TIER_LATE.push(PAINT0 + i); BLOCK_COL[PAINT0 + i] = 0xc8a060; }
 HARD[ROSE] = HARD[LILY] = HARD[IRIS] = HARD[JASMINE] = 0.05; HARD[PEACH] = HARD[MIKAN] = HARD[BERRY] = HARD[TEA] = 0.1; HARD[RAKED] = 0.3; HARD[SANDSTONE] = 0.6; HARD[PALM] = 0.4; HARD[MARBLE] = 0.7; HARD[ROOF] = 0.5;
 const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99, [SEAL]: 99, [GATE_SEAL]: 99, [CANOPIC]: 99, [STALL]: 99, [KETTLE]: 99, [OFFERING]: 99, [BELL]: 99, [TORO]: 99, [TORO_LIT]: 99 };
-NEED_TIER[SCREW] = 99; BLOCK_COL[SCREW] = 0xa87c46; NEED_TIER[PAPERVAT] = NEED_TIER[SEXTANT] = 99;
+NEED_TIER[SCREW] = 99; BLOCK_COL[SCREW] = 0xa87c46; NEED_TIER[PAPERVAT] = NEED_TIER[SEXTANT] = 99; NEED_TIER[STEAMER] = NEED_TIER[KILN] = NEED_TIER[POTWHEEL] = 99; HARD[KAOLIN] = 0.3;
+Object.assign(BLOCK_COL, { [STEAMER]: 0xd8b078, [KILN]: 0xa05040, [POTWHEEL]: 0x8a5a32, [KAOLIN]: 0xf2f0ea });
 Object.assign(BLOCK_COL, { [KARST]: 0xb0b2aa, [PADDY]: 0x6a9ab0, [BAMBOO]: 0x82b246, [BAMBOO_LEAVES]: 0x62a03a, [ROOF_GREY]: 0x686e78, [ROOF_GOLD]: 0xf0c03c, [WALLBRICK]: 0x76746e, [PORCELAIN]: 0xe8ecf4, [REDLANTERN]: 0xe0402a, [PLASTER]: 0xeeece4, [TILE_BLUE]: 0x2a8ab0, [DOME]: 0x3cc0d0, [MAJOLICA]: 0x1c3a8a, [KUFIC]: 0xc49c6a, [MELON]: 0xd6c860, [GRAPE]: 0x6a3a7a, [MULBERRY]: 0x406a30, [CARPET]: 0xa01e2a, [SUZANI]: 0xeee2c8, [SACK]: 0xb08e5c, [SPICE]: 0xd07a30, [GRAIN]: 0xe8dcc0, [SILKBOLT]: 0xc83a5a, [PAPERVAT]: 0x8a8a8c, [SEXTANT]: 0xece8e0 });
 HARD[ROOF_GREY] = HARD[ROOF_GOLD] = 0.6; HARD[WALLBRICK] = 1.0; HARD[PLASTER] = 0.5; HARD[PORCELAIN] = 0.4; HARD[REDLANTERN] = 0.2; HARD[BAMBOO] = 0.3; HARD[BAMBOO_LEAVES] = 0.05; HARD[PADDY] = 0.3; HARD[KARST] = 1.2; HARD[TILE_BLUE] = HARD[DOME] = HARD[MAJOLICA] = 0.7; HARD[KUFIC] = 0.6; HARD[MELON] = 0.2; HARD[GRAPE] = 0.05; HARD[MULBERRY] = 0.1; HARD[CARPET] = HARD[SUZANI] = 0.2; HARD[SACK] = HARD[SPICE] = HARD[GRAIN] = HARD[SILKBOLT] = 0.2; for (const b of NEED_TIER_LATE) NEED_TIER[b] = 99; // the paintings can't be broken, like the tomb walls // granite needs an iron pickaxe; the tomb can't be broken at all
 let mining = null, lmb = false, tooHardT = 0, regrow = [];
@@ -4186,7 +4220,7 @@ function grantTreasures(delay) {
 }
 let airJumped = false, mirrorT = 0, mirrorCool = 0, mirrorMesh = null;
 function cloudStep() {
-  if (!unlocked.has("magatama") || player.onGround || player.dead || riding || airJumped || inWater(player) || !playing) return;
+  if (!unlocked.has("magatama") || player.onGround || player.dead || riding || sailing || airJumped || inWater(player) || !playing) return;
   airJumped = true; player.vel.y = 9; burst(player.pos.x, player.pos.y, player.pos.z, 0xffffff, 14, 2.5); tone("sine", 700, 1300, 0.15, 0.08);
 }
 function mirrorGuard() {
@@ -4592,7 +4626,7 @@ function placeLamp() { const p = player.pos;
     djinn = { state: "lamp", pos: new THREE.Vector3(...s), lamp: m, t: 0, glintT: 0 }; toast("🪔 Something glints in the evening sun, not far away…"); return djinn; }
   return null; }
 function clearDjinn() { if (!djinn) return; for (const o of [djinn.lamp, djinn.fig && djinn.fig.g]) if (o) { scene.remove(o); o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); } djinn = null; }
-function rubLamp() { if (!djinn || djinn.state !== "lamp") return; if (riding) dismount();
+function rubLamp() { if (!djinn || djinn.state !== "lamp") return; if (riding) dismount(); if (sailing) leaveJunk();
   djinn.state = "rise"; djinn.t = 0; djinn.fig = djinnMesh(); djinn.fig.g.position.copy(djinn.pos); djinn.fig.g.scale.setScalar(0.05);
   tone("sine", 200, 900, 1.6, 0.14); noiseBurst(1.2, 0.2, 700); toast("🪔 You rub the old lamp… it gets warm… blue smoke pours out!");
   let n = 0; for (const z of [...zombies]) if (!z.boss && !z.arena && !z.mummy && !z.pharaoh && z.pos.distanceTo(djinn.pos) < 30) { burst(z.pos.x, z.pos.y + 1, z.pos.z, 0x6aa8ff, 12, 2); removeZombie(z); n++; }
@@ -4619,7 +4653,7 @@ function djinnTrick(ok) { const p = player.pos, r = Math.random(), say = t => to
   else if (r < 0.75) { for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshLambertMaterial({ color: i % 2 ? 0xd8c860 : 0x9ab040 })); m.scale.set(1, 0.8, 1.3);
       m.position.set(p.x + (Math.random() - 0.5) * 8, p.y + 7 + Math.random() * 6, p.z + (Math.random() - 0.5) * 8); scene.add(m); melonRain.push({ m, vy: 0 }); }
     mats.melon += 3; saveDirty = true; say("It's raining MELONS! 🍈🍈🍈 (You catch 3 of them.)"); }
-  else { const s = vSpot(115, 76, 34, SAM.L + 1); if (s) { if (riding) dismount(); burst(p.x, p.y + 1, p.z, 0x6aa8ff, 24, 3); player.pos.set(...s); player.vel.set(0, 0, 0); player.fallTop = null; burst(s[0], s[1] + 1, s[2], 0x6aa8ff, 24, 3); }
+  else { const s = vSpot(115, 76, 34, SAM.L + 1); if (s) { if (riding) dismount(); if (sailing) leaveJunk(); burst(p.x, p.y + 1, p.z, 0x6aa8ff, 24, 3); player.pos.set(...s); player.vel.set(0, 0, 0); player.fallTop = null; burst(s[0], s[1] + 1, s[2], 0x6aa8ff, 24, 3); }
     say("WHOOSH! A wind whisks you away to somewhere else in the city! 🌪️"); } }
 function updateSpirits(dt, night) { // timers and effects that keep going in any world
   hideT = Math.max(0, hideT - dt); tinyT = Math.max(0, tinyT - dt); petFloatT = Math.max(0, petFloatT - dt);
@@ -4646,6 +4680,292 @@ function updateSpirits(dt, night) { // timers and effects that keep going in any
   else if (dj.state === "back" || dj.state === "leave") { const k = Math.max(0, 1 - dj.t / 1.4); f.g.scale.setScalar(0.05 + k * 1.15); f.g.rotation.y = ang + dj.t * 8;
     if (k <= 0) { scene.remove(f.g); f.g.traverse(c => { if (c.geometry) c.geometry.dispose(); }); dj.fig = null;
       if (dj.state === "back") { dj.state = "lamp"; dj.t = 0; } else { burst(dj.pos.x, dj.pos.y + 0.3, dj.pos.z, 0xffd040, 20, 3); clearDjinn(); } } } }
+// ---------- Ming China, part 2: the dumpling house, the porcelain kiln, kites on the Great Wall, the compass trail and your own junk ----------
+const DISHES = [
+  { icon: "🥟", name: "jiaozi", long: "a plate of jiaozi (pork and cabbage dumplings)", fact: "Jiaozi are shaped like old Chinese gold ingots. At New Year families fold them together for good luck! 🧧" },
+  { icon: "🥟", name: "xiaolongbao", long: "a basket of xiaolongbao (soup dumplings)", fact: "Xiaolongbao have hot soup inside! Nibble a little hole, sip the soup, then eat the rest 😋" },
+  { icon: "🍞", name: "baozi", long: "two fluffy baozi (steamed buns)", fact: "Baozi are soft steamed buns with a filling inside: meat, vegetables or sweet red-bean paste" },
+  { icon: "🍜", name: "wonton soup", long: "a bowl of wonton soup", fact: "Wonton means 'swallowing clouds': the dumplings floating in the soup look like little clouds ☁️" },
+  { icon: "🥟", name: "shaomai", long: "a basket of shaomai (open-top dumplings)", fact: "Shaomai are open at the top, like a little flower pot full of filling 🌼" }];
+const CUST = [{ name: "Mr. Li", x: 58 }, { name: "Little Mei", x: 61 }, { name: "Old Zhou", x: 64 }], CUST_Z = 69; // three tables in the dumpling house
+const STEAMERS = [[59, 72], [61, 72]], WHEEL = [37, 86], KILN_AT = [34, 80], PIT = [41, 84, 43, 88]; // y is CHN.L + 2 for steamers, CHN.L + 1 for the wheel and the kiln
+const JUNK_LAUNCH = [151.5, 104.5], JUNK_SLIP = [151.5, 94.5];
+const DIRS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+const PATTERNS = ["dragons chasing a pearl", "lotus flowers", "waves and clouds", "a phoenix", "fish in a pond"];
+let sailing = false, junkObj = null, kiteObj = null, kiteOn = false, chnObjs = [], compassDrawT = 0, chnHintT = 0;
+const chnL = () => CHN.L;
+function chinaPart2() { // builds the dumpling house, the potter's workshop and dragon kiln, the boatyard, the far harbour and stairs up the Great Wall (old Chinas get them too)
+  const L = CHN.L, w = rawPut, g = (x, y, z) => inB(x, y, z) ? world[I(x, y, z)] : 0;
+  const level = (x0, z0, x1, z1, y, top, solidBelow = true) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { if (!inB(x, 1, z)) continue;
+    if (solidBelow) for (let yy = 1; yy < y; yy++) { const b = g(x, yy, z); if (!b || b === WATER) w(x, yy, z, yy < y - 3 ? STONE : DIRT); }
+    w(x, y, z, top); for (let yy = y + 1; yy < H; yy++) w(x, yy, z, AIR); } };
+  const box = (x0, x1, z0, z1, ya, yb, b) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (let y = ya; y <= yb; y++) w(x, y, z, b); };
+  const roof = (x0, x1, z0, z1, y, mat) => { let a = x0 - 1, b = x1 + 1, c = z0 - 1, d = z1 + 1, yy = y;
+    for (const [cx, cz] of [[a, c], [b, c], [a, d], [b, d]]) w(cx, y + 1, cz, mat);
+    while (a <= b && c <= d) { for (let x = a; x <= b; x++) for (let z = c; z <= d; z++) if (x === a || x === b || z === c || z === d) w(x, yy, z, mat);
+      if (b - a <= 1 || d - c <= 1) { for (let x = a; x <= b; x++) for (let z = c; z <= d; z++) w(x, yy, z, mat); break; } a++; b--; c++; d--; yy++; } };
+  // doors: both halves of a door are the same kind of block (the top halves used to be turned sideways)
+  for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) for (let y = 1; y < H - 1; y++) { const b = world[I(x, y, z)], u = world[I(x, y + 1, z)];
+    if ((b === DOOR_A || b === DOOR_AO) && (u === DOOR_B || u === DOOR_BO)) world[I(x, y + 1, z)] = b; }
+  // ---- the dumpling house on the main street
+  { const [x0, z0, x1, z1] = CHN.resto; level(x0 - 1, z0 - 1, x1 + 1, z1 + 1, L, COBBLE);
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const edge = x === x0 || x === x1 || z === z0 || z === z1; w(x, L, z, PLANKS); for (let y = L + 1; y <= L + 4; y++) w(x, y, z, edge ? (y === L + 1 ? WALLBRICK : PLASTER) : AIR); }
+    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) for (let y = L + 1; y <= L + 4; y++) w(x, y, z, LOG);
+    const dx = 61; w(dx, L + 1, z0, DOOR_A); w(dx, L + 2, z0, DOOR_A); w(dx, L + 3, z0, LACQUER); w(dx, L + 4, z0, GOLD_BLOCK); w(dx - 1, L + 4, z0, LACQUER); w(dx + 1, L + 4, z0, LACQUER);
+    for (const x of [58, 64]) w(x, L + 2, z0, SHOJI); for (const z of [69, 71]) { w(x0, L + 2, z, SHOJI); w(x1, L + 2, z, SHOJI); }
+    w(dx - 2, L + 4, z0 - 1, REDLANTERN); w(dx + 2, L + 4, z0 - 1, REDLANTERN); w(x0 + 2, L + 4, z0 + 4, REDLANTERN); w(x1 - 2, L + 4, z0 + 4, REDLANTERN);
+    roof(x0, x1, z0, z1, L + 5, ROOF_GREY);
+    for (let x = 58; x <= 63; x++) w(x, L + 1, 72, BRICK); for (const [sx, sz] of STEAMERS) w(sx, L + 2, sz, STEAMER); // the kitchen counter with two bamboo steamers
+    for (const c of CUST) w(c.x, L + 1, CUST_Z, LACQUER); // three red tables
+    for (let x = dx - 1; x <= dx + 1; x++) for (let z = CHN.ST + 2; z < z0 - 1; z++) { w(x, L, z, COBBLE); for (let k = 1; k <= 4; k++) w(x, L + k, z, AIR); } } // a path from the street to the door
+  // ---- the potter's workshop and the dragon kiln
+  { const [x0, z0, x1, z1] = CHN.kiln; level(x0 - 1, z0 - 1, x1 + 1, z1 + 1, L, COBBLE);
+    for (let x = 35; x <= 41; x++) { const top = L + 2 + Math.floor((x - 35) / 3); box(x, x, 79, 81, L + 1, top, BRICK); } // the long kiln climbs the slope
+    box(42, 42, 80, 80, L + 1, L + 7, BRICK); w(KILN_AT[0], L + 1, KILN_AT[1], KILN); w(KILN_AT[0], L + 2, KILN_AT[1], BRICK); // a chimney, and the fire mouth
+    for (let x = 36; x <= 38; x++) for (let y = L + 1; y <= L + 2; y++) w(x, y, 83, LOG); // a pile of pine wood
+    for (const [x, z] of [[35, 84], [40, 84], [35, 88], [40, 88]]) for (let y = L + 1; y <= L + 3; y++) w(x, y, z, LOG);
+    roof(35, 40, 84, 88, L + 4, ROOF_GREY); w(WHEEL[0], L + 1, WHEEL[1], POTWHEEL); for (const x of [36, 38, 39]) w(x, L + 1, 88, PORCELAIN); w(39, L + 2, 88, PORCELAIN);
+    refillPit(); }
+  // ---- the boatyard on the north shore, a channel of open water across the lake, and the harbour on the far shore
+  const LK = CHN.lake, le = (x, z) => ((x - LK.cx) / LK.rx) ** 2 + ((z - LK.cz) / LK.rz) ** 2;
+  for (let x = 146; x <= 156; x++) for (let z = 99; z < D - 1; z++) { if (le(x, z) > 1.02) continue; for (let y = SEA - 2; y <= SEA; y++) w(x, y, z, WATER); w(x, SEA - 3, z, g(x, SEA - 3, z) || SAND); for (let y = SEA + 1; y < H; y++) w(x, y, z, AIR); }
+  for (let x = 141; x <= 157; x++) for (let z = 89; z <= 98; z++) { const slip = x >= 149 && x <= 154 && z >= 90, y = slip ? SEA + 1 : Math.max(SEA + 1, Math.min(L, L - Math.max(0, z - 92)));
+    level(x, z, x, z, y, slip ? PLANKS : z >= 96 ? SAND : COBBLE); } // a dry dock: the slipway, with the ship on it, slopes into the lake
+  for (let z = 96; z <= 104; z++) for (const x of [147, 148]) { w(x, SEA + 1, z, PLANKS); if (z >= 99) for (let y = SEA - 2; y <= SEA; y++) w(x, y, z, z % 3 === 0 && x === 147 ? LOG : WATER); } // a wooden pier
+  for (let z = 99; z <= 104; z++) for (let y = SEA + 2; y < H; y++) w(147, y, z, AIR);
+  for (let x = 142; x <= 144; x++) for (let y = L - 1; y <= L; y++) w(x, y, 91, LOG); for (let z = 90; z <= 93; z++) for (let y = 1; y <= 4; y++) w(156, L - 3 + y, z, y < 4 ? BAMBOO : BAMBOO_LEAVES);
+  w(149, SEA + 2, 97, REDLANTERN);
+  let zs = 125; while (zs < D - 2 && g(151, SEA, zs) === WATER && !g(151, SEA + 1, zs)) zs++; zs = Math.min(zs, D - 6);
+  { const y = SEA + 1; level(143, zs, 157, Math.min(D - 1, zs + 5), y, COBBLE);
+    for (let z = zs - 5; z < zs; z++) for (const x of [148, 149]) { w(x, y, z, PLANKS); for (let k = y + 1; k < H; k++) w(x, k, z, AIR); }
+    for (const [x, z] of [[145, zs + 2], [151, zs + 2], [145, zs + 4], [151, zs + 4]]) if (inB(x, y, z)) for (let k = 1; k <= 3; k++) w(x, y + k, z, LOG);
+    if (zs + 4 < D) roof(145, 151, zs + 2, zs + 4, y + 4, ROOF_GREY); w(146, y + 3, zs + 1, REDLANTERN); w(150, y + 3, zs + 1, REDLANTERN);
+    w(153, y + 1, zs + 2, SACK); w(154, y + 1, zs + 2, SILKBOLT); w(155, y + 1, zs + 2, GRAIN); w(154, y + 2, zs + 2, SACK);
+    chq.dock = [149.5, y + 1, zs + 0.5]; chq.pier = [148.5, zs - 4]; }
+  // ---- the pass under the Great Wall: flat ground through the archway, and stairs cut into the ridge just east of the gate tower, up onto the walkway
+  { const gate = CHN.NS, zc = Math.round(wallZ(gate));
+    let t = L + 5; for (let y = H - 2; y > L; y--) if (g(gate + 6, y, zc) === STONE && !g(gate + 6, y + 1, zc)) { t = y; break; }
+    const n = Math.max(0, t - L), zb = zc + 3 + n;
+    const flat = (x, z) => { w(x, L, z, COBBLE); for (let y = 1; y < L; y++) if (!g(x, y, z) || g(x, y, z) === WATER) w(x, y, z, STONE); for (let y = L + 1; y <= L + (Math.abs(z - zc) <= 3 ? 3 : 7); y++) w(x, y, z, AIR); };
+    for (let x = gate - 1; x <= gate + 1; x++) for (let z = zc + 3; z <= Math.max(29, zb + 2); z++) flat(x, z);
+    for (let x = gate + 2; x <= gate + 6; x++) for (let z = zb; z <= zb + 2; z++) flat(x, z); // a landing at the foot of the stairs
+    for (let i = 0; i < n; i++) { const z = zc + 3 + i, y = t - i; for (const x of [gate + 5, gate + 6]) { for (let k = 1; k < y; k++) if (!g(x, k, z) || g(x, k, z) === WATER) w(x, k, z, STONE); w(x, y, z, COBBLE); for (let k = y + 1; k < H; k++) w(x, k, z, AIR); } }
+    for (const x of [gate + 5, gate + 6]) for (let y = t + 1; y <= t + 3; y++) w(x, y, zc + 2, AIR);
+    chq.stairs = [gate + 6, zc + 3 + (n >> 1)]; chq.stairsFoot = [gate + 3, zb + 1]; }
+  chq.p2 = 1; chq.build = chq.build || 0;
+}
+function refillPit() { const L = CHN.L; for (let x = PIT[0]; x <= PIT[2]; x++) for (let z = PIT[1]; z <= PIT[3]; z++) { rawPut(x, L, z, KAOLIN); rawPut(x, L - 1, z, KAOLIN); } }
+// ---- the junk: a three.js ship that floats on the lake (bow towards -z, like the way you look)
+function junkMesh() {
+  const g = new THREE.Group(), M = c => new THREE.MeshLambertMaterial({ color: c });
+  const add = (p, w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof m === "number" ? M(m) : m); b.position.set(x, y, z); p.add(b); return b; };
+  const keel = new THREE.Group(), hull = new THREE.Group(), rig = new THREE.Group(), eye = new THREE.Group(), cargo = new THREE.Group(); g.add(keel, hull, rig, eye, cargo);
+  const dark = M(0x4a3020), wood = M(0x8a5a32), red = M(0xb0301e), sail = new THREE.MeshLambertMaterial({ color: 0xb8482a, side: THREE.DoubleSide }), batten = M(0x3a2414);
+  add(keel, 0.5, 0.3, 7.2, dark, 0, 0.15, 0); for (let k = -3; k <= 3; k++) for (const s of [-1, 1]) add(keel, 0.12, 0.8, 0.14, dark, s * (1.05 - Math.abs(k) * 0.07), 0.6, k * 0.95);
+  add(hull, 2.2, 0.55, 6.2, wood, 0, 0.5, 0); add(hull, 2.3, 0.1, 6.3, M(0xb08a5a), 0, 0.9, 0); // the hull and the deck
+  for (const s of [-1, 1]) { add(hull, 0.15, 0.55, 6.8, wood, s * 1.18, 0.85, 0); add(hull, 0.18, 0.12, 6.9, red, s * 1.18, 1.15, 0); }
+  add(hull, 2.2, 0.9, 0.4, wood, 0, 0.95, -3.35); add(hull, 2.3, 0.12, 0.45, red, 0, 1.45, -3.35); // the flat, square bow
+  add(hull, 2.5, 1.5, 1.6, wood, 0, 1.25, 3.0); add(hull, 2.6, 0.14, 1.7, red, 0, 2.05, 3.0); add(hull, 2.0, 0.6, 0.1, M(0xf0c03c), 0, 1.5, 3.81); // the high stern with a golden panel
+  for (const s of [-1, 1]) add(hull, 0.1, 0.5, 0.1, red, s * 1.15, 2.35, 3.7);
+  const mast = (z, h, n, w0) => { add(rig, 0.18, h, 0.18, dark, 0, 0.9 + h / 2, z); const sg = new THREE.Group(); sg.position.set(0, 0, z); sg.rotation.y = 0.2; rig.add(sg);
+    for (let i = 0; i < n; i++) { const w = w0 + i * 0.16, y = 1.9 + i * 0.62; add(sg, 0.04, 0.6, w, sail, 0.12, y, 0.5 - w / 2); add(sg, 0.08, 0.07, w + 0.1, batten, 0.13, y + 0.31, 0.5 - w / 2); } }; // battened sails, set forward of each mast
+  mast(0.4, 6.2, 7, 2.2); mast(-2.2, 4.6, 5, 1.6);
+  const white = M(0xf4f0e6), black = M(0x111111); for (const s of [-1, 1]) { add(eye, 0.04, 0.42, 0.5, white, s * 1.28, 0.9, -2.75); add(eye, 0.05, 0.22, 0.24, black, s * 1.3, 0.9, -2.75); }
+  for (const [x, z, c] of [[-0.5, -1.3, 0xb08850], [0.5, -1.3, 0xe8ecf4], [0, -0.5, 0xb08850]]) add(cargo, 0.7, 0.7, 0.7, c, x, 1.3, z);
+  return { g, keel, hull, rig, eye, cargo };
+}
+function chinaInit() { // the junk (built or being built), when you come to China
+  if (junkObj) { scene.remove(junkObj.m.g); junkObj = null; } sailing = false;
+  if (WORLD !== "china" || !chq || !chq.p2) return;
+  if (!chq.junk && !chq.build) return;
+  const m = junkMesh(); scene.add(m.g); const b = chq.boat || { x: JUNK_LAUNCH[0], z: JUNK_LAUNCH[1], yaw: Math.PI };
+  junkObj = { m, x: chq.junk ? b.x : JUNK_SLIP[0], z: chq.junk ? b.z : JUNK_SLIP[1], yaw: chq.junk ? b.yaw : Math.PI, v: 0, rock: 0 }; junkLook(); }
+function junkLook() { if (!junkObj) return; const s = chq.junk ? 5 : chq.build || 0, m = junkObj.m, q = quest;
+  m.keel.visible = s >= 1; m.hull.visible = s >= 2; m.rig.visible = s >= 3; m.eye.visible = s >= 4; m.cargo.visible = !!(q && !q.done && q.type === "junk" && q.stage === 6); }
+const junkY = () => chq && chq.junk ? SEA + 0.55 : SEA + 2; // afloat: the hull sits a little in the water. On the slipway: on the planks
+function afloat(x, z, yaw) { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  for (const [a, b] of [[0, 0], [3.4, 0], [-3.4, 0], [1.7, 1.1], [1.7, -1.1], [-1.7, 1.1], [-1.7, -1.1], [0, 1.2], [0, -1.2]]) { const px = Math.floor(x + fx * a + rx * b), pz = Math.floor(z + fz * a + rz * b);
+    if (!inB(px, SEA, pz) || get(px, SEA, pz) !== WATER) return false; const u = get(px, SEA + 1, pz), u2 = get(px, SEA + 2, pz); if ((u && u !== WATER && !LEAFY[u]) || (u2 && !LEAFY[u2])) return false; }
+  return true; }
+function junkPick(o, d) { if (!junkObj) return null; const J = junkObj, c = Math.cos(J.yaw), s = Math.sin(J.yaw), ox = o.x - J.x, oz = o.z - J.z;
+  return rayBox({ x: ox * c - oz * s, y: o.y - junkY(), z: ox * s + oz * c }, { x: d.x * c - d.z * s, y: d.y, z: d.x * s + d.z * c }, [-1.4, 0, -3.8], [1.4, 3.2, 3.8]); }
+function junkClick() { const q = quest;
+  if (!chq.junk) { if (q && !q.done && q.type === "junk") buildJunk(); else toast("🚢 Master Chen is building a junk here. Help him finish it when a 🚢 junk quest comes!"); return; }
+  boardJunk(); }
+function boardJunk() { if (riding || sailing || player.dead || !junkObj) return; sailing = true; junkObj.v = 0; player.fallTop = null; sprinting = false; tone("triangle", 300, 420, 0.15, 0.12);
+  toast("⛵ You're the captain! <b>W</b> sails forward, <b>S</b> slows down and goes back, <b>A</b> and <b>D</b> steer. <b>Shift</b>: step ashore."); }
+function leaveJunk() { if (!sailing) return; sailing = false; const J = junkObj; player.fallTop = null; let best = null, bd = 99;
+  for (let x = Math.floor(J.x) - 6; x <= J.x + 6; x++) for (let z = Math.floor(J.z) - 6; z <= J.z + 6; z++) { if (!inB(x, 1, z)) continue; const y = surfaceY(x, z), b = get(x, y - 1, z);
+    if (b === WATER || !b || LEAFY[b] || get(x, y, z) || get(x, y + 1, z) || y > SEA + 4) continue; const dd = Math.hypot(x + 0.5 - player.pos.x, z + 0.5 - player.pos.z); if (dd < bd && dd < 5) { bd = dd; best = [x + 0.5, y, z + 0.5]; } }
+  if (best) { player.pos.set(...best); player.vel.set(0, 0, 0); tone("triangle", 420, 300, 0.12, 0.1); }
+  else { const rx = Math.cos(J.yaw), rz = -Math.sin(J.yaw); player.pos.set(J.x + rx * 1.9, SEA + 0.6, J.z + rz * 1.9); player.vel.set(0, 0, 0); noiseBurst(0.2, 0.3, 500);
+    toast("💦 Splash! You jumped into the lake. Swim to the shore, or climb back aboard (right-click the junk)."); }
+  chq.boat = { x: J.x, z: J.z, yaw: J.yaw }; saveDirty = true; }
+function sailJunk(dt) { const J = junkObj; if (!J || player.dead) { sailing = false; return; } const cl = v => Math.max(-1, Math.min(1, v));
+  const f = cl((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + pad.mz), s = cl((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pad.mx);
+  const want = f > 0 ? 6.5 * f : f < 0 ? 2.2 * f : 0; J.v += (want - J.v) * Math.min(1, dt * (f ? 0.7 : 0.5));
+  const turn = -s * dt * (0.5 + Math.min(1, Math.abs(J.v) / 3) * 0.7); if (turn && afloat(J.x, J.z, J.yaw + turn)) { J.yaw += turn; yaw += turn; }
+  const nx = J.x - Math.sin(J.yaw) * J.v * dt, nz = J.z - Math.cos(J.yaw) * J.v * dt;
+  if (afloat(nx, nz, J.yaw)) { J.x = nx; J.z = nz; } else { if (Math.abs(J.v) > 1.5) { noiseBurst(0.12, 0.25, 300); tone("triangle", 110, 70, 0.15, 0.15); } J.v *= -0.25; }
+  if (Math.abs(J.v) > 1 && Math.random() < dt * 6) burst(J.x - Math.sin(J.yaw) * 3.6, SEA + 1.05, J.z - Math.cos(J.yaw) * 3.6, 0xffffff, 3, 1.2); // a bow wave
+  const back = 2.9, side = 0.55; player.pos.set(J.x + Math.sin(J.yaw) * back + Math.cos(J.yaw) * side, junkY() + 2.1, J.z + Math.cos(J.yaw) * back - Math.sin(J.yaw) * side); // the captain stands on the high stern, by the tiller player.vel.set(0, 0, 0); player.onGround = true; player.sneak = false; player.h = 1.8;
+  player.eyeH += (1.6 - player.eyeH) * Math.min(1, dt * 12); }
+function buildJunk() { const q = quest, s = chq.build || 0;
+  if (s === 0 && mats.iron < 3) { toast(`🔩 Master Chen needs 3 iron for nails and clamps (you have ${mats.iron}). Mine iron ore: the orange-spotted stone deep underground.`); return; }
+  if (s === 0) mats.iron -= 3;
+  const S = ["🪵 You lay the <b>keel</b>, the backbone of the ship, and fix the ribs on it.", "🧱 You plank the <b>hull</b> and build walls inside it. If one part leaks, the others stay dry! Chinese shipbuilders invented these watertight walls.",
+    "⛵ You raise two masts and hang the <b>sails</b>, stiffened with bamboo battens. They fold up like a fan!", "👁️ Master Chen paints an <b>eye</b> on each side of the bow, so the ship can see its way across the water!"];
+  if (s < 4) { chq.build = s + 1; q.stage = chq.build; q.step = q.stage; toast(S[s], true); for (let i = 0; i < 3; i++) setTimeout(() => { tone("triangle", 220, 160, 0.06, 0.15); noiseBurst(0.04, 0.2, 900); }, i * 180);
+    if (!junkObj) chinaInit(); junkLook(); burst(JUNK_SLIP[0], CHN.L + 1, JUNK_SLIP[1], 0xc8a060, 14, 3); hudCache = ""; saveDirty = true; return; }
+  chq.junk = true; chq.boat = { x: JUNK_LAUNCH[0], z: JUNK_LAUNCH[1], yaw: Math.PI }; Object.assign(junkObj, { x: JUNK_LAUNCH[0], z: JUNK_LAUNCH[1], yaw: Math.PI, v: 0 });
+  q.stage = 5; q.step = 5; junkLook(); SFX.fanfare(); noiseBurst(0.6, 0.4, 400); burst(JUNK_LAUNCH[0], SEA + 1, JUNK_LAUNCH[1], 0xffffff, 40, 5); hudCache = ""; saveDirty = true; chnCenter(q);
+  toast("🌊 Splash! Your junk slides down the slipway into the lake! Now right-click <b>Master Chen</b> to load the cargo.", true); }
+// ---- the kite: fly it from high up, where the wind blows
+function kiteTex() { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d");
+  x.fillStyle = "#1a1a2a"; x.beginPath(); x.moveTo(64, 8); x.quadraticCurveTo(76, 30, 70, 50); x.lineTo(124, 40); x.quadraticCurveTo(110, 66, 72, 70); x.lineTo(84, 120); x.lineTo(64, 96); x.lineTo(44, 120); x.lineTo(56, 70); x.quadraticCurveTo(18, 66, 4, 40); x.lineTo(58, 50); x.quadraticCurveTo(52, 30, 64, 8); x.fill(); // a swallow kite
+  x.fillStyle = "#e8402a"; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(64 + s * 30, 54, 16, 6, s * -0.2, 0, 7); x.fill(); } x.fillStyle = "#f2c440"; x.beginPath(); x.arc(64, 60, 7, 0, 7); x.fill();
+  x.fillStyle = "#ffffff"; x.beginPath(); x.arc(64, 28, 6, 0, 7); x.fill(); x.fillStyle = "#3a9adf"; for (const s of [-1, 1]) { x.beginPath(); x.arc(64 + s * 14, 48, 4, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function makeKite() { const g = new THREE.Group(), p = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: kiteTex(), transparent: true, side: THREE.DoubleSide, alphaTest: 0.3 })); g.add(p);
+  const tail = []; for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.5), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xf2c440 : 0xe8402a, side: THREE.DoubleSide })); r.position.y = -1.2 - i * 0.55; g.add(r); tail.push(r); }
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xf4f0e6 }));
+  scene.add(g, line); return { g, line, tail, alt: 1, sway: 0 }; }
+function toggleKite() { kiteOn = !kiteOn; if (kiteOn) { if (!kiteObj) kiteObj = makeKite(); kiteObj.alt = 1.5; kiteObj.g.visible = kiteObj.line.visible = true; tone("sine", 500, 800, 0.2, 0.1);
+    toast(kiteWind() < 0.55 ? "🪁 Up goes the kite… but there isn't much wind down here. Kites fly best up high: try the top of the Great Wall!" : "🪁 Up goes the kite! The wind takes it high into the sky."); }
+  else { if (kiteObj) kiteObj.g.visible = kiteObj.line.visible = false; tone("sine", 700, 400, 0.15, 0.08); } }
+function onWall() { const zc = wallZ(player.pos.x); return Math.abs(player.pos.z - zc) < 3 && player.pos.y > CHN.L + 4.5; }
+function kiteWind() { return onWall() ? 1 : Math.max(0.15, Math.min(1, (player.pos.y - CHN.L - 1) / 8)); }
+function updateKite(dt) { if (!kiteOn) return; if (item().tool !== "kite" || player.dead || sailing) { toggleKite(); return; }
+  const K = kiteObj, wind = kiteWind(), gust = Math.sin(clock * 0.9) * 0.15 + Math.sin(clock * 2.3) * 0.08, target = 1.5 + (wind + gust) * 15;
+  K.alt += (target - K.alt) * Math.min(1, dt * (target > K.alt ? 0.35 : 0.6)); K.sway = Math.sin(clock * 0.7) * 3 + Math.sin(clock * 1.9) * 0.8;
+  const p = player.pos, dist = 4 + K.alt * 0.9, kx = p.x + K.sway, ky = p.y + 1 + K.alt, kz = p.z + dist; // the north wind blows the kite south
+  K.g.position.set(kx, Math.max(ky, surfaceY(Math.floor(kx), Math.floor(kz)) + 0.6), kz); K.g.lookAt(p.x, p.y + 1.3, p.z); K.g.rotateZ(Math.sin(clock * 1.3) * 0.25);
+  K.tail.forEach((r, i) => { r.position.x = Math.sin(clock * 4 + i * 0.8) * 0.12 * i; });
+  const a = K.line.geometry.attributes.position, d = lookDir(); a.setXYZ(0, p.x + d.x * 0.5 + Math.cos(yaw) * 0.3, p.y + 1.25, p.z + d.z * 0.5 - Math.sin(yaw) * 0.3); a.setXYZ(1, K.g.position.x, K.g.position.y - 0.8, K.g.position.z); a.needsUpdate = true;
+  const q = quest; if (q && !q.done && q.type === "kite") { if (K.alt > 10) { const b = Math.floor(q.n); q.n += dt; if (Math.floor(q.n) !== b) hudCache = ""; if (q.n >= q.goal) { completeQuest(); setTimeout(() => toast("🪁 You can keep your kite! Fly it whenever you like."), 9000); } }
+    else { chnHintT -= dt; if (chnHintT <= 0 && K.alt < 6) { chnHintT = 12; toast("🪁 The kite droops: not enough wind down here. Climb the stone steps up the Great Wall (east of the gate tower) and fly it there!"); } } } }
+// ---- the compass: a dial in the corner while you hold it, and the compass trail quest
+const heading = () => { const d = lookDir(); return Math.atan2(d.x, -d.z); };
+const dirOf = h => DIRS[((Math.round(h / (Math.PI / 4)) % 8) + 8) % 8];
+function drawCompass(dt) { const cv = $("compassMini"); if (!cv) return; const show = WORLD === "china" && item().tool === "compass" && playing && !player.dead && !menu; cv.classList.toggle("hidden", !show); if (!show) return;
+  compassDrawT -= dt; if (compassDrawT > 0) return; compassDrawT = 0.05; const c = cv.getContext("2d"), P = cv.width, R = P / 2 - 6, h = heading();
+  c.clearRect(0, 0, P, P); c.save(); c.translate(P / 2, P / 2 - 8);
+  c.beginPath(); c.arc(0, 0, R, 0, 7); c.fillStyle = "#8a1a14"; c.fill(); c.lineWidth = 3; c.strokeStyle = "#f2c440"; c.stroke();
+  c.beginPath(); c.arc(0, 0, R - 12, 0, 7); c.fillStyle = "#f4ead0"; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#a67a10"; c.stroke();
+  c.rotate(-h); c.textAlign = "center"; c.textBaseline = "middle";
+  ["N", "NE", "E", "SE", "S", "SW", "W", "NW"].forEach((l, i) => { const a = i * Math.PI / 4; c.save(); c.rotate(a); c.fillStyle = i % 2 ? "#f2c440" : "#ffffff"; c.font = `bold ${i % 2 ? 9 : 13}px system-ui, sans-serif`; c.fillText(l, 0, -R + 6); c.restore(); });
+  for (let i = 0; i < 24; i++) { c.save(); c.rotate(i * Math.PI / 12); c.fillStyle = "#a67a10"; c.fillRect(-0.7, -R + 13, 1.4, i % 3 ? 4 : 7); c.restore(); }
+  c.save(); c.rotate(Math.PI); c.fillStyle = "#c02a1a"; c.beginPath(); c.moveTo(0, -R + 20); c.lineTo(6, 0); c.lineTo(-6, 0); c.closePath(); c.fill(); c.fillStyle = "#2a2a3a"; c.beginPath(); c.moveTo(0, R - 20); c.lineTo(6, 0); c.lineTo(-6, 0); c.closePath(); c.fill(); c.restore(); // the needle: red end to the SOUTH
+  c.beginPath(); c.arc(0, 0, 4, 0, 7); c.fillStyle = "#f2c440"; c.fill(); c.restore();
+  c.fillStyle = "#f2c440"; c.beginPath(); c.moveTo(P / 2, 2); c.lineTo(P / 2 + 6, 11); c.lineTo(P / 2 - 6, 11); c.closePath(); c.fill(); // the way you face
+  c.font = "bold 12px system-ui, sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "rgba(0,0,0,.6)"; const t = `You face ${dirOf(h).toUpperCase()}`; c.strokeText(t, P / 2, P - 7); c.fillStyle = "#fff"; c.fillText(t, P / 2, P - 7); }
+function compassLegs() { const L = CHN.L, legs = []; let [px, pz] = [CHN.NS, CHN.ST];
+  for (let i = 0; i < 3; i++) { let ok = null;
+    for (let k = 0; k < 200 && !ok; k++) { const di = Math.floor(Math.random() * 8), dist = 16 + Math.floor(Math.random() * 10), a = di * Math.PI / 4, x = Math.round(px + Math.sin(a) * dist), z = Math.round(pz - Math.cos(a) * dist);
+      if (x < 5 || z < 5 || x >= W - 5 || z >= D - 5 || Math.abs(z - wallZ(x)) < 7) continue; const y = surfaceY(x, z), b = get(x, y - 1, z);
+      if (y < SEA + 2 || y > L + 5 || ![GRASS, COBBLE, DIRT, STONE, SAND, PETALGRASS].includes(b) || get(x, y, z) || get(x, y + 1, z)) continue;
+      if (legs.some(l => Math.hypot(l[0] - x, l[2] - z) < 10) || Math.hypot(x - CHN.NS, z - CHN.ST) < 10) continue; ok = [x + 0.5, y, z + 0.5, di, dist]; }
+    if (!ok) return null; legs.push(ok); px = ok[0]; pz = ok[2]; }
+  return legs; }
+function bannerMesh() { const g = new THREE.Group(), add = (w, h, d, c, x, y, z, basic) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), basic ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); g.add(m); return m; };
+  add(0.1, 4.2, 0.1, 0x3a2414, 0, 2.1, 0); add(0.9, 0.08, 0.08, 0x3a2414, 0.4, 4.1, 0); const cloth = add(0.7, 1.8, 0.04, 0xd02a1a, 0.45, 3.1, 0, true); add(0.74, 0.12, 0.06, 0xf2c440, 0.45, 2.15, 0, true);
+  add(0.2, 0.2, 0.2, 0xf2c440, 0, 4.3, 0, true); const lan = add(0.32, 0.4, 0.32, 0xff5030, -0.05, 3.6, 0.25, true); return { g, cloth, lan }; }
+// ---- quests
+function chnCenter(q) { const L = CHN.L;
+  if (q.type === "dumplings") { q.center = [61, 70]; q.r = 6; }
+  if (q.type === "porcelain") { q.center = q.stage === 0 && mats.kaolin < 3 ? [42, 86] : [37, 83]; q.r = 6; }
+  if (q.type === "kite") { q.center = chq && chq.stairs ? [...chq.stairs] : [CHN.NS + 8, Math.round(wallZ(CHN.NS)) + 4]; q.r = 6; }
+  if (q.type === "junk") { q.center = q.stage === 6 && chq.dock ? [chq.dock[0], chq.dock[2]] : [149, 95]; q.r = 6; } }
+function chnQuestSetup(q) { if (WORLD !== "china") return;
+  if (q.type === "compass") { const legs = compassLegs(); if (legs) { q.legs = legs; q.step = 0; } else q.type = "kite"; }
+  if (q.type === "dumplings") { q.orders = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).slice(0, 3); q.st = [0, 0, 0]; q.carry = -1; q.cookI = -1; q.cookT = 0; q.step = 0; }
+  if (q.type === "porcelain") { q.stage = 0; q.step = 0; q.pattern = pick(PATTERNS); for (let x = PIT[0]; x <= PIT[2]; x++) for (let z = PIT[1]; z <= PIT[3]; z++) for (const y of [CHN.L, CHN.L - 1]) if (get(x, y, z) !== KAOLIN) setB(x, y, z, KAOLIN); }
+  if (q.type === "kite") { q.n = 0; q.goal = 30; unlock("kite"); toHotbar("kite"); }
+  if (q.type === "compass") { unlock("compass"); toHotbar("compass"); }
+  if (q.type === "junk") { q.stage = chq.junk ? 5 : chq.build || 0; q.step = q.stage;
+    if (chq.junk && junkObj && !sailing) { Object.assign(junkObj, { x: JUNK_LAUNCH[0], z: JUNK_LAUNCH[1], yaw: Math.PI, v: 0 }); chq.boat = { x: JUNK_LAUNCH[0], z: JUNK_LAUNCH[1], yaw: Math.PI }; } }
+  chnCenter(q); }
+function chnQuestText(q) {
+  if (q.type === "dumplings") { const nm = i => `${DISHES[q.orders[i]].icon} ${DISHES[q.orders[i]].name}`;
+    return { title: "🥟 The dumpling house", desc: "Grandma Wang's dumpling house on the main street (south side, near the pailou gate) is busy! Right-click a customer at a table to take their order. Then right-click a bamboo steamer in the kitchen to cook it, and bring it to the right customer.",
+      prog: q.carry >= 0 ? `Carrying ${nm(q.carry)} → ${CUST[q.carry].name}` : q.cookT > 0 ? `♨️ Steaming… ${Math.ceil(q.cookT)} s` : `Served ${q.st.filter(s => s === 2).length} / 3` }; }
+  if (q.type === "porcelain") { const S = [`⚪ White clay ${Math.min(mats.kaolin, 3)} / 3, then the potter's wheel`, "🏺 Pull up the walls (potter's wheel)", "🖌️ Paint it blue (potter's wheel)", "", "🔥 Fire it in the dragon kiln (2 ⚫ coal)", "🔥 The kiln is firing…", "✨ Open the kiln!"];
+    return { title: "🏺 Blue-and-white porcelain", desc: `Make a Ming vase! Dig 3 white clay (kaolin) in the clay pit by the potter's workshop, south-west of the town (the white blocks). Right-click the potter's wheel to shape and paint it (${q.pattern}). Then fire it in the long dragon kiln: it needs 2 ⚫ coal. Your map (M) shows where.`,
+      prog: q.stage === 5 ? `🔥 Firing… ${Math.ceil(q.fireT || 0)} s` : S[q.stage] || "" }; }
+  if (q.type === "kite") return { title: "🪁 Kites on the Great Wall", desc: "Old Zhang the kite maker gives you a swallow kite (it's in your hotbar). Climb the stone steps up onto the Great Wall, east of the gate tower, hold the kite and click to fly it. Keep it high in the wind for 30 seconds!", prog: `🪁 High in the sky: ${Math.floor(q.n)} / ${q.goal} s` };
+  if (q.type === "compass") { const l = q.legs[Math.min(2, q.step)], from = q.step === 0 ? "the middle of the town square" : "the red banner";
+    return { title: "🧭 The south-pointing compass", desc: `Chinese sailors found their way with a compass. Hold the 🧭 compass: its red needle always points SOUTH, and the dial shows which way you face. From ${from}, walk ${DIRS[l[3]].toUpperCase()} about ${l[4]} steps and find the next red banner.`, prog: `Banners found: ${q.step} / 3` }; }
+  if (q.type === "junk") { const S = { 0: "Bring 3 🔩 iron to Master Chen", 1: "Build the hull", 2: "Raise the masts and sails", 3: "Paint the eyes", 4: "Launch the junk!", 5: "Load the cargo: right-click Master Chen", 6: "Sail across the lake to the harbour" };
+    return { title: "🚢 The junk", desc: q.stage < 5 ? "Help Master Chen build a junk, a Chinese sailing ship, at the boatyard on the north shore of the lake (east of the pagoda). He needs 3 🔩 iron for nails, then right-click the ship (or him) again and again to build it, step by step." : q.stage === 5 ? "Master Chen has crates of porcelain and tea for the harbour on the far side of the lake. Go to the boatyard (north shore of the lake) and right-click him to load them onto your junk." : "Climb aboard your junk (right-click it) and sail the cargo south across the lake, between the stone towers, to the harbour on the far shore. Steer up to the wooden pier!", prog: S[q.stage] }; }
+  return null; }
+function chnTalk(v) { const q = quest, act = q && !q.done;
+  if (v.chn === "cust") { const i = v.ci; if (!act || q.type !== "dumplings") { sayV(v, pick(["These dumplings are the best in town! 😋", "Mmm… I could eat a hundred!", "In China we eat with chopsticks: two little sticks 🥢"])); return true; }
+    const d = DISHES[q.orders[i]];
+    if (q.st[i] === 0) { q.st[i] = 1; sayV(v, `${d.icon} ${d.long}, please!`); toast(`📝 ${CUST[i].name} wants <b>${d.long}</b>. Right-click a bamboo steamer in the kitchen to cook it!`); tone("triangle", 600, 760, 0.08, 0.1); hudCache = ""; saveDirty = true; return true; }
+    if (q.st[i] === 2) { sayV(v, "Delicious! Thank you! 😋"); return true; }
+    if (q.carry === i) { q.st[i] = 2; q.carry = -1; q.step = q.st.filter(s => s === 2).length; mats.gold++; SFX.ding(); sayV(v, "Wonderful! Here's a tip for you 🪙"); toast(`${d.icon} You serve ${d.long} to ${CUST[i].name}. +1 🪙 tip!<br><i>${d.fact}</i>`, true); chnSpawn(); hudCache = ""; saveDirty = true;
+      if (q.step >= 3) { mats.dumpling += 4; setTimeout(() => { completeQuest(); setTimeout(() => toast("🥟 Grandma Wang gives you 4 dumplings to take away! Press F to eat one (+8 ♥)."), 9500); }, 2600); } return true; }
+    if (q.carry >= 0) { sayV(v, `That's not mine! I ordered ${d.long}.`); return true; }
+    sayV(v, `Still waiting for my ${d.name}…`); return true; }
+  if (v.chn === "cook") { if (act && q.type === "dumplings") sayV(v, "Take the orders, then cook them in my bamboo steamers! Fold the dumplings with lots of little pleats 🥟"); else sayV(v, pick(["Hungry? One 🪙 for two dumplings, fresh from my steamer!", "My grandmother taught me to fold dumplings. Eighteen pleats on every one!", "Steam cooks gently: the dumplings stay soft and juicy ♨️"])); return true; }
+  if (v.chn === "potter") { sayV(v, act && q.type === "porcelain" ? "White clay from the pit, blue paint from cobalt, and a very hot fire: that's the secret of porcelain! 🏺" : pick(["Europeans call porcelain 'china', after our country!", "Our kiln is called a dragon kiln: it's long and climbs the hill like a dragon 🐉", "The blue paint comes from cobalt, all the way from Persia!"])); return true; }
+  if (v.chn === "wright") { if (act && q.type === "junk" && q.stage < 5) { buildJunk(); return true; }
+    if (act && q.type === "junk" && q.stage === 5) { if (!junkObj || Math.hypot(junkObj.x - JUNK_LAUNCH[0], junkObj.z - JUNK_LAUNCH[1]) > 14) { sayV(v, "Bring your junk back to the boatyard first!"); return true; }
+      q.stage = 6; q.step = 6; chnCenter(q); junkLook(); sayV(v, "Careful with the porcelain! Off you go, captain ⛵"); SFX.ding(); toast("📦 Crates of porcelain and tea are on your junk! Right-click the junk to climb aboard, then sail <b>south</b> across the lake to the harbour on the far shore.", true); hudCache = ""; saveDirty = true; return true; }
+    sayV(v, chq.junk ? pick(["Your junk is a fine ship! Admiral Zheng He's treasure ships were ten times bigger!", "Junks have flat bottoms and big rudders: good for rivers and the sea 🌊", "Right-click your junk to sail it!"]) : "I'm building a junk, a Chinese sailing ship. Come and help when you see a 🚢 junk quest!"); return true; }
+  if (v.chn === "harbour") { if (act && q.type === "junk" && q.stage === 6) { junkArrive(v); return true; } sayV(v, pick(["Ships bring rice, tea and porcelain across the lake every day!", "Welcome to the harbour! 🚢", "From the rivers to the sea, and on to the whole world: Chinese porcelain sails far!"])); return true; }
+  if (v.chn === "kiteman") { sayV(v, pick(["Kites were invented in China more than 2,000 years ago! 🪁", "Up on the Great Wall the wind is strong: perfect for kites!", "My swallow kites are made of silk and bamboo"])); return true; }
+  return false; }
+function junkArrive(v) { const q = quest; if (!q || q.done || q.type !== "junk" || q.stage !== 6) return;
+  if (!junkObj || Math.hypot(junkObj.x - chq.pier[0], junkObj.z - chq.pier[1]) > 12) { if (v) sayV(v, "Where's the cargo? Bring it here on your junk!"); return; }
+  const h = villagers.find(o => o.chn === "harbour"); if (h) sayV(h, "The porcelain has arrived safely! Thank you, captain! 🚢");
+  q.stage = 7; junkLook(); mats.silk += 2; completeQuest(); setTimeout(() => toast("🧵 The harbour master gives you 2 bolts of silk too!"), 9500); }
+function useSteamer() { const q = quest;
+  if (q && !q.done && q.type === "dumplings") {
+    if (q.cookT > 0) { toast(`♨️ Steaming… just ${Math.ceil(q.cookT)} more seconds. Don't lift the lid!`); return; }
+    if (q.carry >= 0) { toast(`${DISHES[q.orders[q.carry]].icon} Bring the ${DISHES[q.orders[q.carry]].name} to ${CUST[q.carry].name} first!`); return; }
+    const i = q.st.findIndex(s => s === 1); if (i < 0) { toast("📝 Take an order first: right-click a customer at one of the red tables."); return; }
+    q.cookI = i; q.cookT = 6; const d = DISHES[q.orders[i]]; toast(`🫓 You roll the dough, add the filling and fold the ${d.name} with lots of little pleats… Into the bamboo steamer they go! ♨️`); noiseBurst(0.3, 0.15, 2500); hudCache = ""; return; }
+  if (mats.gold < 1) { toast("🥟 Grandma Wang steams 2 dumplings for 1 🪙 gold. Come back with a coin!"); return; }
+  mats.gold--; mats.dumpling += 2; saveDirty = true; SFX.ding(); toast("🥟 Grandma Wang steams you 2 dumplings for 1 🪙. Press F to eat one (+8 ♥)!"); }
+function useWheel() { const q = quest;
+  if (!q || q.done || q.type !== "porcelain") { toast("🏺 A potter's wheel. Kick the wheel to spin it, and shape wet clay with your hands. Porcelain is made of white clay called kaolin."); return; }
+  if (q.stage >= 4) { toast(q.stage === 4 ? "🔥 Your vase is ready for the fire: right-click the mouth of the long dragon kiln (it needs 2 ⚫ coal)." : "🔥 Your vase is in the kiln!"); return; }
+  if (q.stage === 0) { if (mats.kaolin < 3) { toast(`⚪ You need 3 white clay first (you have ${mats.kaolin}). Dig the white blocks in the clay pit next to the workshop.`); return; } mats.kaolin -= 3; }
+  const S = ["🏺 You throw the white clay onto the spinning wheel and press it into the middle…", "🏺 Your fingers pull the walls up and up: a tall, round vase!", `🖌️ You paint ${q.pattern} on the vase with blue cobalt paint. It looks grey now: the fire will turn it blue!`];
+  toast(S[q.stage], true); burst(WHEEL[0] + 0.5, CHN.L + 2, WHEEL[1] + 0.5, q.stage === 2 ? 0x2a4ab0 : 0xf4f0e6, 12, 2); tone("sine", 200, 320, 0.4, 0.08);
+  q.stage++; if (q.stage === 3) { q.stage = 4; setTimeout(() => toast("🔥 Now fire your vase: right-click the mouth of the long dragon kiln next to the workshop. It needs 2 ⚫ coal."), 4500); } q.step = q.stage; chnCenter(q); hudCache = ""; saveDirty = true; }
+function useKiln() { const q = quest;
+  if (!q || q.done || q.type !== "porcelain") { toast("🐉 The dragon kiln: a long brick tunnel climbing the hill, with fire inside hotter than a volcano. Ming porcelain was fired in kilns like this one."); return; }
+  if (q.stage < 4) { toast("🏺 Make your vase on the potter's wheel first!"); return; }
+  if (q.stage === 5) { toast(`🔥 Hot, hot, hot! The kiln is firing (${Math.ceil(q.fireT)} s). Opening it now would crack the vase!`); return; }
+  if (q.stage === 4) { if (mats.coal < 2) { toast(`⚫ The kiln needs 2 coal to get hot enough (you have ${mats.coal}). Mine the black-spotted stone.`); return; }
+    mats.coal -= 2; q.stage = 5; q.step = 5; q.fireT = 15; SFX.ding(); noiseBurst(0.8, 0.35, 300); toast("🔥 You put the vase in the kiln and light the fire. It gets as hot as 1,300 °C! Wait for it to finish…", true); hudCache = ""; saveDirty = true; return; }
+  if (q.stage === 6) { q.stage = 7; burst(KILN_AT[0] + 0.5, CHN.L + 1.5, KILN_AT[1] + 0.5, 0x3a6ad0, 30, 4); const pat = q.pattern;
+    if (!unlocked.has("b" + PORCELAIN)) unlock("b" + PORCELAIN); completeQuest();
+    setTimeout(() => toast(`🏺 Out comes your vase: shining white, with ${pat} in deep blue! You can build with blue-and-white porcelain now (inventory, E).`, true), 9500); } }
+function compassTouch() { const q = quest; if (!q || q.done || q.type !== "compass") return; const o = chnObjs.find(o => o.banner); if (!o) return;
+  if (Math.hypot(o.g.position.x - player.pos.x, o.g.position.z - player.pos.z) > 1.8 || Math.abs(o.g.position.y - player.pos.y) > 3) return;
+  q.step++; SFX.ding(); burst(o.g.position.x, o.g.position.y + 3, o.g.position.z, 0xd02a1a, 16, 3); hudCache = ""; saveDirty = true;
+  if (q.step >= 3) { completeQuest(); return; } const l = q.legs[q.step]; toast(`🧭 Banner ${q.step} of 3! Now walk <b>${DIRS[l[3]].toUpperCase()}</b> about ${l[4]} steps.`, true); chnSpawn(); }
+function chnClear() { for (const o of chnObjs) scene.remove(o.g); chnObjs = []; }
+function chnSpawn() { chnClear(); const q = quest; if (WORLD !== "china" || !q || q.done) return;
+  if (q.type === "compass") { const l = q.legs[q.step]; if (!l) return; const b = bannerMesh(); b.g.position.set(l[0], l[1], l[2]); scene.add(b.g); chnObjs.push({ g: b.g, banner: true, cloth: b.cloth }); }
+  if (q.type === "dumplings") q.st.forEach((s, i) => { if (s !== 2) return; const g = new THREE.Group(), bas = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.16, 12), new THREE.MeshLambertMaterial({ color: 0xc8a060 }));
+    g.add(bas); for (let k = 0; k < 4; k++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshLambertMaterial({ color: 0xf4eedc })); d.position.set(Math.cos(k * 1.57) * 0.12, 0.1, Math.sin(k * 1.57) * 0.12); g.add(d); }
+    g.position.set(CUST[i].x + 0.5, CHN.L + 2.08, CUST_Z + 0.5); scene.add(g); chnObjs.push({ g }); }); }
+function updateChina(dt) { if (WORLD !== "china") return; const q = quest, act = q && !q.done, L = CHN.L;
+  drawCompass(dt); updateKite(dt);
+  if (act && q.type === "dumplings" && q.cookT > 0) { q.cookT -= dt; if (Math.random() < dt * 8) { const [sx, sz] = STEAMERS[q.cookI % 2]; burst(sx + 0.5, L + 3, sz + 0.5, 0xffffff, 2, 0.8); }
+    if (q.cookT <= 0) { q.cookT = 0; q.carry = q.cookI; SFX.ding(); const d = DISHES[q.orders[q.carry]]; toast(`${d.icon} Ding! The ${d.name} are ready. Bring them to <b>${CUST[q.carry].name}</b>!`); hudCache = ""; saveDirty = true; } }
+  if (act && q.type === "porcelain" && q.stage === 5) { const b = Math.ceil(q.fireT); q.fireT -= dt; if (Math.ceil(q.fireT) !== b) hudCache = ""; if (Math.random() < dt * 10) burst(KILN_AT[0] + 0.2, L + 1.5, KILN_AT[1] + 0.5, Math.random() < 0.5 ? 0xff7a20 : 0xffd040, 2, 1.2);
+    if (Math.random() < dt * 4) burst(42.5, L + 8, 80.5, 0x6a6a6a, 2, 0.6); if (q.fireT <= 0) { q.stage = 6; q.step = 6; SFX.ding(); toast("✨ The fire has burned out and the kiln has cooled. Right-click the kiln to take out your vase!", true); hudCache = ""; saveDirty = true; } }
+  if (act && q.type === "compass") { compassTouch(); for (const o of chnObjs) if (o.cloth) o.cloth.rotation.y = Math.sin(clock * 2.5) * 0.25; }
+  if (sailing && junkObj && chq) chq.boat = { x: junkObj.x, z: junkObj.z, yaw: junkObj.yaw }; // so the junk is where you left it next time
+  if (junkObj) { const J = junkObj, y = junkY(); J.rock += dt; J.m.g.position.set(J.x, chq.junk ? y + Math.sin(J.rock * 1.4) * 0.05 : y, J.z); J.m.g.rotation.set(chq.junk ? Math.sin(J.rock * 1.1) * 0.02 : 0, J.yaw, chq.junk ? Math.sin(J.rock * 0.9) * 0.03 : 0);
+    if (act && q.type === "junk" && q.stage === 6 && chq.pier && Math.hypot(J.x - chq.pier[0], J.z - chq.pier[1]) < 7) junkArrive(); } }
+function toHotbar(k) { if (HOTBAR.includes(k)) return; let i = -1; for (let j = HOTBAR.length - 1; j >= 0; j--) if (ITEMS[HOTBAR[j]] && ITEMS[HOTBAR[j]].block) { i = j; break; }
+  if (i < 0) i = HOTBAR.length - 1; HOTBAR[i] = k; buildHotbar(); buildHeld(); saveDirty = true; }
 function updateSamarkand(dt, night) {
   lampCool = Math.max(0, lampCool - dt); updateRocks(dt);
   if (WORLD !== "samarkand") return;
@@ -4661,7 +4981,7 @@ function updateSamarkand(dt, night) {
   if (dv.sealed && questsDone >= DIV_NEED) { dv.sealed = false; saveDirty = true; for (const s of dv.seal) setB(...s, AIR); SFX.fanfare();
     toast("👹 A howl echoes from the snowy mountains… The magic seal on the White Div's cave has broken! (Follow the old track south from the bazaar.)", true); }
   const inCave = Math.hypot(p.x - dv.cx - 0.5, p.z - dv.cz - 0.5) < 9.5 && p.y < SAM.L + 10;
-  if (dv.sealed && inCave && !player.dead) { if (riding) dismount(); const x = dv.cx, z = dv.tz - 4; player.pos.set(x + 0.5, surfaceY(x, z) + 0.01, z + 0.5); player.vel.set(0, 0, 0); player.fallTop = null;
+  if (dv.sealed && inCave && !player.dead) { if (riding) dismount(); if (sailing) leaveJunk(); const x = dv.cx, z = dv.tz - 4; player.pos.set(x + 0.5, surfaceY(x, z) + 0.01, z + 0.5); player.vel.set(0, 0, 0); player.fallTop = null;
     SFX.hurt(); toast(`👹 A freezing wind blows you out of the cave! The White Div's magic seal breaks after ${DIV_NEED} quests in Samarkand.`, true); }
   const b = zombies.find(z => z.boss === "whitediv");
   if (b && (player.dead || Math.hypot(p.x - dv.cx, p.z - dv.cz) > 22)) { removeZombie(b); for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); } }
@@ -4759,6 +5079,8 @@ function primary() {
   if (it.tool === "cat") { toggleCat(); cool = 0.5; return; }
   if (it.tool === "pet") { togglePet(it.pet); cool = 0.5; return; }
   if (it.tool === "starlamp") { useStarLamp(); cool = 0.4; return; }
+  if (it.tool === "kite") { if (WORLD !== "china") { toast("🪁 Your kite is a Chinese kite: it only flies in the winds of China!"); return; } toggleKite(); cool = 0.4; return; }
+  if (it.tool === "compass") { toast(`🧭 You are facing <b>${dirOf(heading()).toUpperCase()}</b>. The red needle always points south.`); cool = 0.4; return; }
   if (it.tool === "map") { cityMapOn = !cityMapOn; localStorage.setItem("sakuraworld_citymap", cityMapOn ? "1" : ""); SFX.place(); cool = 0.4; return; }
   if (it.tool === "rod") { useRod(); cool = 0.3; return; }
   if (it.tool === "potion") { drinkPotion(it); cool = 0.6; return; }
@@ -4793,7 +5115,7 @@ function primary() {
   if (hit && hit.t < 5.5) startMining(hit);
 }
 // ---------- one-button clicks (laptops): the left click does the right thing for what you look at and hold ----------
-const USABLE = new Set([FORGE, STALL, KETTLE, OFFERING, BELL, TORO, TORO_LIT, SCREW, ROSETTA, PAPERVAT, SEXTANT, CAMPFIRE, CHEST, TREASURE, BED]);
+const USABLE = new Set([STEAMER, KILN, POTWHEEL, FORGE, STALL, KETTLE, OFFERING, BELL, TORO, TORO_LIT, SCREW, ROSETTA, PAPERVAT, SEXTANT, CAMPFIRE, CHEST, TREASURE, BED]);
 function smartKind() { // "now": use it at once (people, animals), "tap": a quick click uses or places, holding breaks; null: hit / mine / shoot as usual
   if (player.dead) return null; // works on a horse too: trade, talk and pick fruit from the saddle (enemies still come first)
   const o = eye(), d = lookDir(), it = item(), hit = raycastBlock(o, d, 6), ht = hit && hit.t <= 5.5 ? hit.t : 99;
@@ -4806,11 +5128,12 @@ function smartKind() { // "now": use it at once (people, animals), "tap": a quic
   if (pet && petPick(o, d, hit)) return "now";
   { const vt = villagerAt(o, d); if (vt && ht >= vt.t - 0.3) return "now"; }
   { const h = targetHorse(o, d, 3.5); if (h && h.t < ht) return "now"; }
+  if (!sailing) { const jt = junkPick(o, d); if (jt != null && jt < 6 && ht >= jt - 0.3) return "now"; }
   if (ht === 99) return null; const hb = world[I(hit.x, hit.y, hit.z)];
   if (ht <= 5.5 && stallMerchant(hit.x, hit.y, hit.z)) return "now";
   if (shop && Math.abs(hit.x - shop.x) <= 2 && hit.z - shop.z >= -2 && hit.z - shop.z <= 1 && hit.y >= shop.y && hit.y <= shop.y + 3) return "tap";
   if (isDoor(hb) || isGate(hb) || FRUIT[hb] || USABLE.has(hb) || (babq && WORLD === "babylon" && shadufAt(hit.x, hit.y, hit.z) >= 0)) return "tap";
-  if (["bow", "shuriken", "starlamp", "potion", "map", "rod", "cat", "pet"].includes(it.tool)) return null; // shooting, the Star Lantern and the like always just work
+  if (["bow", "shuriken", "starlamp", "potion", "map", "rod", "cat", "pet", "kite", "compass"].includes(it.tool)) return null; // shooting, the Star Lantern and the like always just work
   { const mo = ht <= 5.5 && monumentInfo(hit.x, hit.y, hit.z); if (mo) return { mon: mo }; } // a monument: tell what it is
   return it.tool ? null : "tap"; } // a block in your hand: a quick click places it, holding breaks
 function stallMerchant(x, y, z) { // the whole stall counts: counter, goods, sacks, posts and awning, not just the merchant
@@ -4845,6 +5168,7 @@ function secondary() {
     if (t > 0 && t < 4 && Math.hypot(e.x + d.x * t - cat.pos.x, e.z + d.z * t - cat.pos.z, e.y + d.y * t - cat.pos.y - 0.4) < 0.5 && (!hit || hit.t >= t - 0.3)) { petCat(); return; } }
   if (pet && petPick(eye(), d, hit)) { patPet(); return; }
   { const vt = villagerAt(eye(), d); if (vt && (!hit || hit.t >= vt.t - 0.3)) { talkVillager(vt.v); cool = 0.3; return; } }
+  if (!sailing) { const jt = junkPick(eye(), d); if (jt != null && jt < 6 && (!hit || hit.t >= jt - 0.3)) { junkClick(); cool = 0.4; return; } }
   const ht = targetHorse(eye(), d, 3.5); if (ht && (!hit || ht.t < hit.t)) { mountHorse(ht.h); cool = 0.4; return; }
   if (shop) { // right-click the trader, or any part of the stall, to trade
     const e = eye(), tx = shop.x + 0.5 - e.x, tz = shop.z - 0.5 - e.z, t = tx * d.x + tz * d.z;
@@ -4869,6 +5193,9 @@ function secondary() {
     if (hb === SCREW && babq && babq.canal) { turnScrew(); cool = 0.6; return; }
     if (hb === ROSETTA) { readRosetta(); cool = 0.4; return; }
     if (hb === PAPERVAT) { useVat(); cool = 0.6; return; }
+    if (hb === STEAMER && WORLD === "china") { useSteamer(); cool = 0.6; return; }
+    if (hb === POTWHEEL && WORLD === "china") { useWheel(); cool = 0.6; return; }
+    if (hb === KILN && WORLD === "china") { useKiln(); cool = 0.6; return; }
     if (hb === SEXTANT) { useSextant(); cool = 0.6; return; }
     if (hb === CAMPFIRE) { useCampfire(hit.x, hit.y, hit.z); cool = 0.3; return; }
     if (hb === CHEST) { openMenu("inv", hit.x + "," + hit.y + "," + hit.z); return; }
@@ -4902,7 +5229,7 @@ function secondary() {
 const armour = () => unlocked.has("armor_diamond") ? 0.45 : unlocked.has("armor_iron") ? 0.7 : 1;
 let dodgeT = 0, dodgeCool = 0, flurryT = 0;
 function dodge() { // a quick hop sideways or back: nothing can hit you while you dodge
-  if (player.dead || riding || dodgeCool > 0 || !playing) return;
+  if (player.dead || riding || sailing || dodgeCool > 0 || !playing) return;
   const cl = v => Math.max(-1, Math.min(1, v)), f = cl((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + pad.mz), s = cl((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pad.mx);
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   let mx = fx * f + rx * s, mz = fz * f + rz * s, l = Math.hypot(mx, mz); if (l < 0.2) { mx = -fx; mz = -fz; l = 1; } // no direction: hop back
@@ -4918,7 +5245,7 @@ function hurtPlayer(n, kx, kz, fall) {
   player.hp -= n * armour() * (unlocked.has("scutum") ? 0.8 : 1) * (unlocked.has("tate") ? 0.85 : 1) * (unlocked.has("ikat") ? 0.85 : 1) * (fall && unlocked.has("galea") ? 0.5 : 1) * (peaceful ? 0.5 : 1) * (!fall && unlocked.has("yata") && zombies.some(z => (z.boss || z.pharaoh) && z.pos.distanceTo(player.pos) < 30) ? 0.5 : 1); player.hurtT = 5; SFX.hurt(); // peaceful: everything hurts half as much
   player.vel.x += kx * 7; player.vel.z += kz * 7; player.vel.y = Math.max(player.vel.y, 4);
   const h = $("hurt"); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 180);
-  if (player.hp <= 0.01) { player.hp = 0; player.dead = true; if (riding) dismount(); if (quest && quest.type === "survive" && !quest.done) { quest.failed = true; hudCache = ""; } document.exitPointerLock && document.exitPointerLock(); if (padPlay) leaveGame();
+  if (player.hp <= 0.01) { player.hp = 0; player.dead = true; if (riding) dismount(); if (sailing) leaveJunk(); if (quest && quest.type === "survive" && !quest.done) { quest.failed = true; hudCache = ""; } document.exitPointerLock && document.exitPointerLock(); if (padPlay) leaveGame();
     $("deadInfo").textContent = `You survived until day ${dayNum} · ${FOE.many} defeated: ${kills}. You keep all your things.`; show("dead"); }
 }
 function useCampfire(x, y, z) { // hold a bow: dip arrows in pitch and light them (1 coal = 8). Otherwise: cook a fish.
@@ -4932,7 +5259,7 @@ function useCampfire(x, y, z) { // hold a bow: dip arrows in pitch and light the
   toast(`🍢 Sizzle! A cooked fish (you have ${mats.cooked}). Press F to eat it: +6 ♥`); }
 function eatFish() {
   if (player.dead) return;
-  const treat = ["onigiri", "honeycake", "dates", "olives", "non"].find(k => mats[k] > 0);
+  const treat = ["onigiri", "honeycake", "dates", "olives", "non", "dumpling"].find(k => mats[k] > 0);
   const fruit = ["peach", "mikan", "berry", "grapes", "melon"].find(k => mats[k] > 0); // melons and grapes last: they are trade goods too
   if (!mats.fish && !mats.cooked && !treat && !fruit) { toast("No food yet: catch a fish with a fishing rod (cook it on a campfire to heal more), or buy food at the market!"); return; }
   if (player.hp >= maxHp()) { toast("You're not hungry, your hearts are full."); return; }
@@ -4976,11 +5303,11 @@ function pickPrize() {
 }
 const prizeText = p => p.item ? `${ITEMS[p.item].icon || "✨"} ${ITEMS[p.item].ammo ? "16 × " : ""}${ITEMS[p.item].name}` : `${p.n} ${MAT[p.mat].icon} ${MAT[p.mat].name}`;
 function clearQuest() {
-  for (const o of questObjs) { scene.remove(o.spr); if (o.beam) scene.remove(o.beam); } questObjs.length = 0;
+  for (const o of questObjs) { scene.remove(o.spr); if (o.beam) scene.remove(o.beam); } questObjs.length = 0; chnClear();
   if (quest && (quest.type === "treasure" || quest.type === "cave") && !quest.done) { const [x, y, z] = quest.chest; if (get(x, y, z) === TREASURE) setB(x, y, z, AIR); }
 }
 let swapDay = 0;
-const SPECIAL_Q = { sakura: ["cave", "tomb"], egypt: ["pyramid"], babylon: ["water", "zodiac", "gardens", "canal"], rome: ["arena", "race"], samarkand: ["caravan", "paper", "barter", "observatory"], valley: ["offering", "brew", "bell", "lanterns", "meditate", "harvest"] }; // each world's own quests
+const SPECIAL_Q = { sakura: ["cave", "tomb"], egypt: ["pyramid"], babylon: ["water", "zodiac", "gardens", "canal"], rome: ["arena", "race"], samarkand: ["caravan", "paper", "barter", "observatory"], china: ["dumplings", "porcelain", "kite", "compass", "junk"], valley: ["offering", "brew", "bell", "lanterns", "meditate", "harvest"] }; // each world's own quests
 const questGoal = () => WORLD === "valley" ? 15 : WORLD === "rome" ? CHAMPION : WORLD === "sakura" ? PORTAL_NEED.egypt : WORLD === "egypt" ? PORTAL_NEED.babylon : WORLD === "samarkand" ? PORTAL_NEED.china : PORTAL_NEED.rome; // the next big step: a portal, the champion, the last sacred treasure
 let doneTypes = new Set(); // the kinds of quest you've finished in this world
 function keyQuest() { // a quest whose prize you need to beat this world's boss
@@ -4991,7 +5318,7 @@ function keyQuest() { // a quest whose prize you need to beat this world's boss
   return null; }
 function newQuest() {
   clearQuest();
-  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful || WORLD === "valley" ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful || WORLD === "valley" ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "samarkand" ? ["caravan", "caravan", "caravan", "paper", "paper", "barter", "barter", "barter", "observatory"] : []).concat(WORLD === "babylon" ? ["gardens", "gardens", ...(babq && babq.canal && !babq.canal.done ? ["canal", "canal"] : []), ...(babq && babq.wet < 4 ? ["water", "water"] : []), ...(babq && babq.zod.length < 3 ? ["zodiac", "zodiac"] : [])] : []).concat(WORLD === "valley" && temple ? ["offering", "offering", "brew", "brew", "bell", "lanterns", "meditate", "harvest", "harvest"] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => WORLD !== "valley" || !temple || !["tower", "floor", "mine", "birds"].includes(t)).filter(t => !quest || t !== quest.type);
+  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful || WORLD === "valley" ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful || WORLD === "valley" ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "samarkand" ? ["caravan", "caravan", "caravan", "paper", "paper", "barter", "barter", "barter", "observatory"] : []).concat(WORLD === "china" && chq && chq.p2 ? ["dumplings", "dumplings", "porcelain", "porcelain", "kite", "kite", "compass", "compass", "junk", "junk"] : []).concat(WORLD === "babylon" ? ["gardens", "gardens", ...(babq && babq.canal && !babq.canal.done ? ["canal", "canal"] : []), ...(babq && babq.wet < 4 ? ["water", "water"] : []), ...(babq && babq.zod.length < 3 ? ["zodiac", "zodiac"] : [])] : []).concat(WORLD === "valley" && temple ? ["offering", "offering", "brew", "brew", "bell", "lanterns", "meditate", "harvest", "harvest"] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => WORLD !== "valley" || !temple || !["tower", "floor", "mine", "birds"].includes(t)).filter(t => !quest || t !== quest.type);
   const fossilDay = (!quest || quest.type !== "fossil") && Math.random() < 0.1; // about 1 quest in 10 is a fossil hunt
   const q = { type: fossilDay ? "fossil" : pick(types), day: dayNum, done: false, n: 0, prize: pickPrize() };
   const kq = keyQuest(); if (kq && !fossilDay && q.type !== kq && questsDone >= (kq === "pyramid" ? 6 : 3) && Math.random() < 0.5) q.type = kq; // gear you need for a boss keeps coming up
@@ -4999,7 +5326,7 @@ function newQuest() {
     if (todo.length && q.type !== kq && (Math.random() < 0.4 || left <= todo.length + 2)) q.type = pick(todo); }
   if (q.type === "pyramid" && !unlocked.has("sunshield")) q.prize = { item: "sunshield" };
   if (q.type === "observatory" && !unlocked.has("starlamp")) q.prize = { item: "starlamp" };
-  samQuestSetup(q);
+  samQuestSetup(q); chnQuestSetup(q);
   if (q.type === kq) q.key = true;
   if (q.type === "stars" && kq === "stars") q.prize = { item: "bow_marduk" }; // the bow you need against Marduk's dragon
   if (q.type === "stars" && LEARN) q.learn = true; // scrolls, tablets or coins that teach you something
@@ -5065,7 +5392,7 @@ function newQuest() {
   toast(`📜 Day ${dayNum} quest: ${questText(q).title}`, true);
 }
 function questText(q) {
-  { const t = samQuestText(q); if (t) return t; }
+  { const t = samQuestText(q) || chnQuestText(q); if (t) return t; }
   switch (q.type) {
     case "treasure": return { title: "🗺️ Treasure hunt!", desc: "A treasure chest is hidden inside the red circle on your treasure map (press M). Find it and open it!" };
     case "stars": if (q.learn && LEARN) return { title: LEARN.title, desc: `Find the 5 ${LEARN.many} in order. Each one tells you a secret of ${WORLDS[WORLD].name}! Number ${Math.min(5, q.next + 1)} is in the circle on your map (M).`, prog: `${LEARN.Many}: ${q.next} / 5` };
@@ -5190,7 +5517,7 @@ function starTex(n) {
   return starTexCache[n] = new THREE.CanvasTexture(c);
 }
 function spawnQuestObjs() {
-  for (const o of questObjs) { scene.remove(o.spr); if (o.beam) scene.remove(o.beam); } questObjs.length = 0;
+  for (const o of questObjs) { scene.remove(o.spr); if (o.beam) scene.remove(o.beam); } questObjs.length = 0; chnSpawn(); junkLook();
   if (!quest || quest.done) return;
   if (quest.type === "summit") {
     const g = new THREE.Group(), pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 0.08), new THREE.MeshLambertMaterial({ color: 0xeeeeee }));
@@ -5288,7 +5615,7 @@ function mapTarget() {
   const q = quest; if (!q || q.done) return null;
   if (q.type === "treasure" || q.type === "cave" || q.type === "tomb" || q.type === "fossil" || q.type === "pyramid" || q.type === "gardens") return { x: q.center[0], z: q.center[1], r: q.r };
   if (q.type === "water") return { x: q.center[0], z: q.center[1], r: q.r };
-  if (["caravan", "barter", "paper", "observatory"].includes(q.type) && q.center) return { x: q.center[0], z: q.center[1], r: q.r };
+  if (["caravan", "barter", "paper", "observatory", "dumplings", "porcelain", "kite", "junk"].includes(q.type) && q.center) return { x: q.center[0], z: q.center[1], r: q.r };
   if (q.type === "zodiac") return { x: BAB.zig.cx - 10, z: BAB.road, r: 4 };
   if (q.type === "stars") { const s = q.stars[q.next], o = q.offs[q.next]; return { x: s[0] + o[0], z: s[2] + o[1], r: 6, n: q.next + 1 }; }
   return null;
@@ -5395,6 +5722,12 @@ function buildHeld() {
   } else if (it.tool === "starlamp") { // a brass lantern full of starlight
     const g = new THREE.Group(), brass = new THREE.MeshLambertMaterial({ color: 0xc89a3a, emissive: 0x332200 }), core = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 0.13), new THREE.MeshBasicMaterial({ color: 0xd8f0ff }));
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.04, 0.17), brass), base = cap.clone(); cap.position.y = 0.1; base.position.y = -0.1; g.add(core, cap, base); held.add(g);
+  } else if (it.tool === "compass") { // a round red compass with a gold rim
+    const g = new THREE.Group(), disc = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.03, 16), new THREE.MeshLambertMaterial({ color: 0x8a1a14 })), rim = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.035, 16), new THREE.MeshLambertMaterial({ color: 0xf4ead0 }));
+    const nd = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.08), new THREE.MeshBasicMaterial({ color: 0xc02a1a })); nd.position.y = 0.02; g.add(disc, rim, nd); g.rotation.x = 0.9; held.add(g);
+  } else if (it.tool === "kite") { // a little kite with its string spool
+    const g = new THREE.Group(), k = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.01), new THREE.MeshLambertMaterial({ color: 0xe8402a })); k.rotation.z = Math.PI / 4; k.position.y = 0.1;
+    const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 10), new THREE.MeshLambertMaterial({ color: 0xc8a060 })); sp.rotation.z = 1.57; sp.position.y = -0.06; sp.scale.setScalar(0.6); g.add(k, sp); held.add(g);
   } else if (it.tool === "map") { // a rolled-up parchment map with red ribbon
     const g = new THREE.Group(), roll = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.34, 10), new THREE.MeshLambertMaterial({ color: 0xe8d6a8 })), rib = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 10), new THREE.MeshLambertMaterial({ color: 0xb02a2a }));
     roll.rotation.z = rib.rotation.z = 1.2; g.add(roll, rib); held.add(g);
@@ -5492,11 +5825,12 @@ function swordCanvas(it) { // a katana: curved blade, round guard, wrapped handl
   if (it.mace) { x.lineWidth = 3; x.strokeStyle = "#7a5530"; x.beginPath(); x.moveTo(5, 28); x.lineTo(20, 13); x.stroke(); x.fillStyle = hex(it.color); x.fillRect(17, 4, 11, 11); x.strokeStyle = "#00000055"; x.lineWidth = 1; x.strokeRect(17, 4, 11, 11);
     if (it.key === "gurz") { x.strokeStyle = "#f0e6cc"; x.lineWidth = 2; x.beginPath(); x.moveTo(17, 5); x.lineTo(13, 1); x.moveTo(28, 5); x.lineTo(31, 1); x.stroke(); x.fillStyle = "#2a1a08"; x.fillRect(19, 8, 2, 2); x.fillRect(24, 8, 2, 2); } return c; }
   if (st !== "katana") { const grip = it.wood ? "#a07a50" : "#5a3a1a";
-    x.lineWidth = st === "gladius" ? 6 : 4; x.strokeStyle = hex(it.color); x.beginPath();
-    if (st === "gladius") { x.moveTo(12, 20); x.lineTo(27, 5); } else if (st === "shamshir") { x.moveTo(12, 20); x.quadraticCurveTo(29, 19, 29, 3); } else if (st === "khopesh") { x.moveTo(12, 20); x.lineTo(20, 12); x.quadraticCurveTo(28, 2, 30, 12); } else { x.moveTo(12, 20); x.lineTo(17, 15); x.quadraticCurveTo(26, 4, 30, 9); }
-    x.stroke(); x.lineWidth = 4; x.strokeStyle = (st === "gladius" || st === "shamshir") && !it.wood ? "#c8963a" : grip; x.beginPath(); x.moveTo(8, 16); x.lineTo(16, 24); x.stroke();
+    x.lineWidth = st === "gladius" ? 6 : st === "jian" ? 3 : 4; x.strokeStyle = hex(it.color); x.beginPath();
+    if (st === "gladius") { x.moveTo(12, 20); x.lineTo(27, 5); } else if (st === "jian") { x.moveTo(12, 20); x.lineTo(29, 3); } else if (st === "shamshir") { x.moveTo(12, 20); x.quadraticCurveTo(29, 19, 29, 3); } else if (st === "khopesh") { x.moveTo(12, 20); x.lineTo(20, 12); x.quadraticCurveTo(28, 2, 30, 12); } else { x.moveTo(12, 20); x.lineTo(17, 15); x.quadraticCurveTo(26, 4, 30, 9); }
+    x.stroke(); x.lineWidth = 4; x.strokeStyle = (st === "gladius" || st === "shamshir" || st === "jian") && !it.wood ? "#c8963a" : grip; x.beginPath(); x.moveTo(8, 16); x.lineTo(16, 24); x.stroke();
     x.strokeStyle = grip; x.beginPath(); x.moveTo(11, 21); x.lineTo(4, 28); x.stroke(); if (st === "gladius") { x.fillStyle = it.wood ? "#a07a50" : "#c8963a"; x.beginPath(); x.arc(4, 28, 3, 0, 7); x.fill(); }
-    if (st === "shamshir") { x.lineWidth = 3; x.beginPath(); x.moveTo(4, 28); x.lineTo(7, 31); x.stroke(); } return c; }
+    if (st === "shamshir") { x.lineWidth = 3; x.beginPath(); x.moveTo(4, 28); x.lineTo(7, 31); x.stroke(); }
+    if (st === "jian") { if (!it.wood) { x.lineWidth = 1; x.strokeStyle = "#ffffff99"; x.beginPath(); x.moveTo(14, 18); x.lineTo(28, 4); x.stroke(); } x.lineWidth = 2; x.strokeStyle = "#d02a1a"; x.beginPath(); x.moveTo(4, 28); x.quadraticCurveTo(1, 31, 5, 31.5); x.stroke(); } return c; }
   x.lineWidth = 4; x.strokeStyle = hex(it.color); x.beginPath(); x.moveTo(12, 20); x.quadraticCurveTo(24, 14, 30, 2); x.stroke();
   if (!it.wood) { x.lineWidth = 1; x.strokeStyle = "#fff"; x.beginPath(); x.moveTo(13, 21); x.quadraticCurveTo(25, 16, 30, 3); x.stroke(); }
   x.fillStyle = it.wood ? "#7a5530" : it.key === "sword_sakura" ? "#ffd34a" : "#33333a"; x.beginPath(); x.arc(11, 21, 3.6, 0, Math.PI * 2); x.fill();
@@ -5547,7 +5881,7 @@ function iconHTML(key) {
     else if (it.tool === "potion") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"), col = "#" + it.color.toString(16).padStart(6, "0");
       x.fillStyle = "#dde8f0"; x.fillRect(13, 5, 6, 8); x.fillStyle = "#9a6a3a"; x.fillRect(13, 2, 6, 4); x.beginPath(); x.arc(16, 20, 9, 0, Math.PI * 2); x.fillStyle = col; x.fill();
       x.lineWidth = 1.5; x.strokeStyle = "#fff"; x.stroke(); x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(11, 15, 3, 5); }
-    else if (it.tool === "cat" || it.tool === "pet" || it.tool === "starlamp" || it.tool === "map") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.font = "24px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(it.tool === "cat" ? "🐱" : it.icon, 16, 18); }
+    else if (it.tool === "cat" || it.tool === "pet" || it.tool === "starlamp" || it.tool === "map" || it.tool === "kite" || it.tool === "compass") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.font = "24px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(it.tool === "cat" ? "🐱" : it.icon, 16, 18); }
     else if (it.tool === "pick") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d");
       x.lineWidth = 4; x.strokeStyle = "#7a5530"; x.beginPath(); x.moveTo(6, 27); x.lineTo(22, 11); x.stroke();
       x.lineWidth = 5; x.strokeStyle = "#" + it.color.toString(16).padStart(6, "0"); x.beginPath(); x.moveTo(10, 6); x.quadraticCurveTo(24, 6, 27, 20); x.stroke(); }
@@ -5692,6 +6026,7 @@ addEventListener("keydown", e => {
   if (menu) { if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code[5] - 1); return; }
   keys[e.code] = true;
   if (e.code.startsWith("Shift") && !e.repeat && riding) dismount();
+  if (e.code.startsWith("Shift") && !e.repeat && sailing) leaveJunk();
   if (e.code === "KeyW" && !e.repeat) { const now = performance.now(); if (now - lastW < 300) sprinting = true; lastW = now; } // double-tap W to run
   if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code[5] - 1, !e.repeat);
   if (e.code === "KeyG" && !e.repeat && playing) toggleHand();
@@ -5885,6 +6220,7 @@ function load() {
     if (WORLD === "rome") for (const p of portals) if (p.to === "egypt") { p.to = "babylon"; p.need = 0; }
     if (WORLD === "rome" && !portals.some(p => p.to === "samarkand")) { buildPortal(48, 40, "samarkand", PORTAL_NEED.samarkand); saveDirty = true; setTimeout(() => toast("🕌 A new portal has appeared just north of the other two! It leads east along the Silk Road to <b>Samarkand</b>. It wakes up after 25 quests in Rome and the Iron Centurion's defeat.", true), 3000); }
     samq = o.samq || null; chq = o.chq || null;
+    if (WORLD === "china" && chq && !chq.p2) { chinaPart2(); saveDirty = true; setTimeout(() => toast("🏮 China has grown! A <b>dumpling house</b> on the main street, a <b>porcelain workshop</b> with a dragon kiln south-west of the town, a <b>boatyard</b> on the lake with a harbour on the far shore, and stone steps up onto the <b>Great Wall</b>!", true), 2500); }
     if (WORLD === "egypt") { if (o.lair) lair = o.lair; else { addLair(); saveDirty = true; } } // Egypts made before the Scorpion King moved in
     if (WORLD === "rome" && !o.streetsV1) { addStreets(); saveDirty = true; }
     if (WORLD === "rome" && !o.spinaV2) { const C = ROME.cir; for (let x = C.x0 + 4; x <= C.x1 - 4; x++) if (world[I(x, ROME.L + 1, C.cz)] === MARBLE && world[I(x, ROME.L + 2, C.cz)] === AIR) world[I(x, ROME.L + 2, C.cz)] = MARBLE; saveDirty = true; } // the middle wall grew one block
@@ -5967,8 +6303,8 @@ function pollPad(dt) {
     pad.mx = ax[0]; pad.mz = -ax[1]; pad.jump = now[1]; pad.sneak = (now[0] && !riding) || padCrouch; // A: jump · B (held): crouch
     yaw -= ax[2] * Math.abs(ax[2]) * 3.2 * dt; pitch = Math.max(-1.55, Math.min(1.55, pitch - ax[3] * Math.abs(ax[3]) * 2.3 * dt));
     if (down(10)) sprinting = true;              // press the left stick: run
-    if (down(11)) { if (riding) dismount(); else padCrouch = !padCrouch; } // press the right stick: crouch on / off (or get off the horse)
-    if (down(0) && riding) dismount();           // B: get off the horse
+    if (down(11)) { if (riding) dismount(); if (sailing) leaveJunk(); else padCrouch = !padCrouch; } // press the right stick: crouch on / off (or get off the horse)
+    if (down(0) && riding) dismount(); if (down(0) && sailing) leaveJunk();           // B: get off the horse
     if (down(7)) { lmb = true; primary(); }      // ZR: hit / shoot / hold to break
     if (up(7)) { lmb = false; mining = null; }
     if (down(6)) secondary();                    // ZL: place / use
@@ -6007,7 +6343,7 @@ function step(dt) {
   yaw -= ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 2.4 * dt;
   pitch = Math.max(-1.55, Math.min(1.55, pitch + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 1.6 * dt));
   // player movement (or the horse, when riding)
-  if (riding) rideHorse(dt, inWater(riding)); else {
+  if (riding) rideHorse(dt, inWater(riding)); else if (sailing) sailJunk(dt); else {
   if (!player.dead) {
     const cl = v => Math.max(-1, Math.min(1, v));
     const f = cl((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + pad.mz), s = cl((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pad.mx);
@@ -6051,7 +6387,7 @@ function step(dt) {
   fishT -= dt; if (fishT <= 0) { fishT = 4; if (fishes.length < 16) spawnFish(); }
   updateFish(dt);
   updateBirds(dt, night);
-  updateTomb(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updateSpirits(dt, night); updatePet(dt); if (pet && petFloatT > 0) { pet.g.position.y += Math.min(2.2, (25 - petFloatT) * 2, petFloatT * 1.5) + Math.sin(clock * 2) * 0.2; pet.g.rotation.z = Math.sin(clock * 1.3) * 0.25; } else if (pet) pet.g.rotation.z = 0; updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
+  updateTomb(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updateChina(dt); updateSpirits(dt, night); updatePet(dt); if (pet && petFloatT > 0) { pet.g.position.y += Math.min(2.2, (25 - petFloatT) * 2, petFloatT * 1.5) + Math.sin(clock * 2) * 0.2; pet.g.rotation.z = Math.sin(clock * 1.3) * 0.25; } else if (pet) pet.g.rotation.z = 0; updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
   updateCampfires(dt); updateTrader(dt); updateVillagers(dt, night);
   updateQuestObjs(dt, clock);
   // arrows
@@ -6100,8 +6436,8 @@ function renderFrame(night) {
   if (under) { const wc = waterCol.clone().multiplyScalar(0.3 + 0.7 * dayAmt); scene.background = wc; scene.fog.color.copy(wc); scene.fog.near = 0.5; scene.fog.far = 14; }
   else if (gloom < 0.9) { const gc = skyCol.clone().multiplyScalar(gloom * 0.4); scene.background = skyCol; scene.fog.color.copy(gc); scene.fog.near = 6; scene.fog.far = 30 + 55 * gloom; }
   else { scene.background = skyCol; scene.fog.color.copy(skyCol); scene.fog.near = 30; scene.fog.far = 85;
-    if (WORLD === "china") { scene.fog.color.lerp(HAZE, 0.35 * dayAmt); scene.background = scene.fog.color; scene.fog.near = 20; scene.fog.far = 82; } } // China: misty air
-  if (inkRing) { inkRing.position.set(camera.position.x, SEA + 22, camera.position.z); inkRing.material.color.setScalar(0.25 + 0.75 * dayAmt); inkRing.visible = !under; }
+    if (WORLD === "china") { scene.fog.color.lerp(HAZE, 0.28 * dayAmt); scene.background = scene.fog.color; scene.fog.near = 28; scene.fog.far = 98; } } // China: misty air
+  if (inkRing) { inkRing.position.set(camera.position.x, SEA + 24, camera.position.z); inkRing.material.color.setScalar(0.1 + 0.9 * dayAmt); inkRing.visible = !under; }
   $("wateroverlay").style.opacity = under ? 1 : 0;
   sun.intensity = 2.2 * dayAmt * gloom; hemi.intensity = (0.28 + 1.02 * dayAmt) * Math.max(gloom, 0.5 * (1 - dayAmt) + 0.28);
   hemi.color.setRGB(0.55 + 0.45 * dayAmt, 0.62 + 0.38 * dayAmt, 0.85 + 0.15 * dayAmt);
@@ -6159,7 +6495,7 @@ requestAnimationFrame(frame);
 window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { spawnGhul, placeLamp, rubLamp, djinnAnswer, grantWish, djinnTrick, djinnState: () => djinn && djinn.state, lampPos: () => djinn && djinn.pos, isNoon, noonIn, wakeDiv, spirits: () => ({ hideT, tinyT, petFloatT }), item, stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { chq: () => chq, chnQuestSetup, chinaPart2, chinaInit, junk: () => junkObj, sailing: () => sailing, boardJunk, leaveJunk, useSteamer, useWheel, useKiln, chnTalk, toggleKite, kite: () => kiteObj, kiteOn: () => kiteOn, onWall, buildJunk, toHotbar, heading, CUST, junkPick, spawnGhul, placeLamp, rubLamp, djinnAnswer, grantWish, djinnTrick, djinnState: () => djinn && djinn.state, lampPos: () => djinn && djinn.pos, isNoon, noonIn, wakeDiv, spirits: () => ({ hideT, tinyT, petFloatT }), item, stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
