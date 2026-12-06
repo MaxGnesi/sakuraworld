@@ -2864,7 +2864,7 @@ function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and t
   if (zb.arena && !zb.lion && !zb.boss && !zb.netter && !pierce && (zb.blockT || 0) <= 0 && Math.random() < 0.3) { // gladiators sometimes catch a hit on their shield
     zb.blockT = 1.2; tone("square", 1100, 800, 0.08, 0.12); noiseBurst(0.04, 0.2, 2500); burst(zb.pos.x, zb.pos.y + 1.2, zb.pos.z, 0xfff2a0, 8, 3); zb.vel.x += dir.x * 2; zb.vel.z += dir.z * 2;
     if (!shieldTip) { shieldTip = true; toast("🛡 Blocked by the shield! Hold the attack button and let go for a charged slash: it breaks through."); } return; }
-  zb.hp -= dmg * (peaceful ? 2 : 1) * ((zb.boss || zb.pharaoh) && unlocked.has("kusanagi") ? 1.5 : 1); zb.hurtT = 0.25; zb.vel.x += dir.x * 6; zb.vel.z += dir.z * 6; zb.vel.y = 4; SFX.hit();
+  zb.hp -= dmg * (peaceful ? 2 : 1) * ((zb.boss || zb.pharaoh) && unlocked.has("kusanagi") ? 1.5 : 1); zb.hurtT = 0.25; { const kb = zb.terra || zb.boss === "nian" ? 0.12 : 1; zb.vel.x += dir.x * 6 * kb; zb.vel.z += dir.z * 6 * kb; zb.vel.y = 4 * kb; } SFX.hit(); // heavy clay statues hardly budge
   if (zb.hp <= 0) { kills++; burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, zb.lion ? 0xd6a04a : zb.arena ? 0xc8963a : zb.mummy ? 0xd9cfae : 0x5c9a48, 16, 4); SFX.die(); removeZombie(zb); if (!zb.boss) questEvent(zb.arena ? "arena" : "kill");
     if (zb.boss) bossDown(zb);
     if (zb.pharaoh && tomb) { tomb.pharaohDown = true; saveDirty = true; SFX.fanfare(); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xf2c440, 30, 5); toast("👑 The Pharaoh is defeated! Now open his treasure chest.", true); } }
@@ -5044,36 +5044,39 @@ function nianMesh() { // the Nian: a horned beast with a shaggy mane, from the o
   scene.add(g); return { g, legs, head, jaw, tail, arms: [], body: g };
 }
 function spawnTerra(kind, x, z, room) {
-  const S = { spear: [8, 0.35, 2.0], archer: [6, 0.4, 1.5], chariot: [30, 1.1, 2.4] }[kind];
-  const zb = { pos: new THREE.Vector3(x, TB.FY + 1, z), vel: new THREE.Vector3(), hw: S[1], h: S[2], hp: S[0], maxHp: S[0], terra: kind, room, state: kind === "chariot" ? "aim" : "walk", st: 1.2 + Math.random() * 1.8, t: 0, phase: 0, hurtT: 0, burn: 0, groanT: 2, atkT: 1,
-    face: Math.PI, mesh: kind === "chariot" ? chariotMesh() : terraMesh(kind) };
+  const S = { spear: [14, 0.35, 2.0], archer: [12, 0.4, 1.5], chariot: [75, 1.1, 2.4] }[kind];
+  const zb = { pos: new THREE.Vector3(x, TB.FY + 1, z), vel: new THREE.Vector3(), hw: S[1], h: S[2], hp: S[0], maxHp: S[0], terra: kind, room, state: kind === "chariot" ? "aim" : "walk", st: 0.8 + Math.random() * 1.6, t: 0, phase: 0, hurtT: 0, burn: 0, groanT: 2, atkT: 1,
+    face: Math.PI, strikes: 0, mesh: kind === "chariot" ? chariotMesh() : terraMesh(kind) };
   zb.mesh.g.position.copy(zb.pos); zombies.push(zb); burst(x, TB.FY + 2, z, 0xc8946a, 16, 3); return zb; }
 function spawnNian() { const [a, b, c, d] = TB.rooms[3], x = (a + c + 1) / 2, z = b + 4;
-  const zb = { pos: new THREE.Vector3(x, TB.FY + 1, z), vel: new THREE.Vector3(), hw: 1.3, h: 3.2, hp: 90, maxHp: 90, boss: "nian", state: "prowl", st: 2.5, t: 0, phase: 0, hurtT: 0, burn: 0, groanT: 2, atkT: 1, scared: 0, mesh: nianMesh() };
+  const zb = { pos: new THREE.Vector3(x, TB.FY + 1, z), vel: new THREE.Vector3(), hw: 1.3, h: 3.2, hp: 170, maxHp: 170, boss: "nian", state: "prowl", st: 2.5, t: 0, phase: 0, hurtT: 0, burn: 0, groanT: 2, atkT: 1,
+    scared: 0, immune: 0, fright: 0, stage: 1, redT: 0, laneT: 6, mesh: nianMesh() };
   zb.mesh.g.position.copy(zb.pos); zombies.push(zb); return zb; }
-// ---- the spearman's strike: a cross of floor tiles lights up, then the spear slams down. Step off the cross in time!
+// ---- floor attacks: a pattern of tiles glows orange, then strikes. Step off in time!
 function crossTiles(zb) { const [a, b, c, d] = TB.rooms[zb.room], cx = Math.floor(zb.pos.x), cz = Math.floor(zb.pos.z), out = [[cx, cz]];
-  for (let k = 1; k <= 5; k++) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = cx + dx * k, z = cz + dz * k; if (x >= a && x <= c && z >= b && z <= d && !get(x, TB.FY + 1, z)) out.push([x, z]); }
+  const dirs = zb.strikes % 2 ? [[1, 1], [-1, -1], [1, -1], [-1, 1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]]; // a + cross, then an × cross
+  for (let k = 1; k <= 5; k++) for (const [dx, dz] of dirs) { const x = cx + dx * k, z = cz + dz * k; if (x >= a && x <= c && z >= b && z <= d && !get(x, TB.FY + 1, z)) out.push([x, z]); }
   return out; }
-function showTiles(zb) { const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xffa020, transparent: true, opacity: 0.5, depthWrite: false });
-  for (const [x, z] of zb.cross) { const m = new THREE.Mesh(TILE_GEO, mat); m.position.set(x + 0.5, TB.FY + 1.03, z + 0.5); g.add(m); }
-  scene.add(g); const t = { g, mat, cells: zb.cross, t: 0, owner: zb, struck: false }; tiles.push(t); zb.tile = t; tone("triangle", 300, 520, 0.6, 0.06); }
-function strikeTiles(zb) { const t = zb.tile; if (!t) return; t.struck = true; t.t = 0; t.mat.color.setHex(0xff2010); t.mat.opacity = 0.9;
-  noiseBurst(0.25, 0.4, 260); tone("sawtooth", 140, 50, 0.3, 0.18); for (const [x, z] of t.cells) if (Math.random() < 0.5) burst(x + 0.5, TB.FY + 1.1, z + 0.5, 0xc8946a, 2, 1.5);
+function showTiles(zb, cells, col) { const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: col || 0xffa020, transparent: true, opacity: 0.5, depthWrite: false });
+  for (const [x, z] of cells) { const m = new THREE.Mesh(TILE_GEO, mat); m.position.set(x + 0.5, TB.FY + 1.03, z + 0.5); g.add(m); }
+  scene.add(g); const t = { g, mat, cells, t: 0, owner: zb, struck: false }; tiles.push(t); tone("triangle", 300, 520, 0.6, 0.06); return t; }
+function strikeTiles(zb, t, dmg, tip) { if (!t || !tiles.includes(t)) return; t.struck = true; t.t = 0; t.mat.color.setHex(0xff2010); t.mat.opacity = 0.9;
+  noiseBurst(0.25, 0.4, 260); tone("sawtooth", 140, 50, 0.3, 0.18); for (const [x, z] of t.cells) if (Math.random() < 0.4) burst(x + 0.5, TB.FY + 1.1, z + 0.5, zb.boss ? 0xff7a20 : 0xc8946a, 2, 1.5);
   const px = Math.floor(player.pos.x), pz = Math.floor(player.pos.z);
-  if (!player.dead && player.pos.y < TB.FY + 2.1 && t.cells.some(([x, z]) => x === px && z === pz)) { hurtPlayer(3, Math.sign(player.pos.x - zb.pos.x) * 0.5, Math.sign(player.pos.z - zb.pos.z) * 0.5);
-    bossTip("🗿 The spear strike runs along the glowing cross of tiles! When the tiles light up, step sideways off the cross (or jump!)."); } }
-function dropTile(t) { scene.remove(t.g); t.mat.dispose(); tiles.splice(tiles.indexOf(t), 1); }
+  if (!player.dead && player.pos.y < TB.FY + 2.1 && t.cells.some(([x, z]) => x === px && z === pz)) { hurtPlayer(dmg, Math.sign(player.pos.x - zb.pos.x) * 0.5, Math.sign(player.pos.z - zb.pos.z) * 0.5); bossTip(tip); } }
+function dropTile(t) { if (!tiles.includes(t)) return; scene.remove(t.g); t.mat.dispose(); tiles.splice(tiles.indexOf(t), 1); }
 function updateTiles(dt) { for (const t of [...tiles]) { t.t += dt;
-  if (!t.struck) { t.mat.opacity = 0.3 + 0.35 * Math.abs(Math.sin(t.t * 9)); if (!zombies.includes(t.owner) || t.t > 3) dropTile(t); }
+  if (!t.struck) { t.mat.opacity = 0.3 + 0.35 * Math.abs(Math.sin(t.t * (t.t > 0.6 ? 16 : 9))); if (!zombies.includes(t.owner) || t.t > 3) dropTile(t); }
   else { t.mat.opacity = Math.max(0, 0.9 - t.t * 2); if (t.t > 0.45) dropTile(t); } } }
-// ---- the kneeling archers' crossbow bolts
-function shootBolt(zb) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.6), new THREE.MeshLambertMaterial({ color: 0x4a3a2a, emissive: 0x220a00 }));
-  const o = new THREE.Vector3(zb.pos.x, zb.pos.y + 0.95, zb.pos.z), tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.1, player.pos.z), v = tgt.sub(o).normalize().multiplyScalar(15);
+const SPEAR_TIP = "🗿 The spear strike runs along the glowing tiles! When they light up, step off them, sideways or diagonally (or jump!). Careful: the next cross may be an ×.";
+// ---- crossbow bolts (the kneeling archers, and the chariot's driver)
+function shootBolt(zb, spread) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.6), new THREE.MeshLambertMaterial({ color: 0x4a3a2a, emissive: 0x220a00 }));
+  const o = new THREE.Vector3(zb.pos.x, zb.pos.y + (zb.terra === "chariot" ? 2.2 : 0.95), zb.pos.z), tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.1, player.pos.z), v = tgt.sub(o).normalize();
+  if (spread) v.applyAxisAngle(new THREE.Vector3(0, 1, 0), spread); v.multiplyScalar(21);
   m.position.copy(o).addScaledVector(v, 0.05); scene.add(m); tarrows.push({ m, v, life: 3 }); tone("triangle", 700, 300, 0.12, 0.1); }
 function updateBolts(dt) { for (const a of [...tarrows]) { a.life -= dt; const p = a.m.position; p.addScaledVector(a.v, dt); a.m.lookAt(p.clone().add(a.v));
   let done = a.life <= 0 || !!get(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
-  if (!done && !player.dead && Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < 0.5 && p.y > player.pos.y && p.y < player.pos.y + 1.9) { done = true; hurtPlayer(2, a.v.x / 15, a.v.z / 15); bossTip("🏹 Crossbow bolts! Hide behind the brick pillars, then pop out and shoot back."); }
+  if (!done && !player.dead && Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < 0.5 && p.y > player.pos.y && p.y < player.pos.y + 1.9) { done = true; hurtPlayer(3, a.v.x / 21, a.v.z / 21); bossTip("🏹 Crossbow bolts! Hide behind the brick pillars, then pop out and shoot back between volleys."); }
   if (done) { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); tarrows.splice(tarrows.indexOf(a), 1); } } }
 // ---- firecrackers: a string of little red paper bangs. Every Chinese New Year they scare the Nian away!
 function throwCracker() { if (mats.firecracker <= 0) { toast("🧨 No firecrackers left! You win them in the chambers of the terracotta army."); return; }
@@ -5082,76 +5085,114 @@ function throwCracker() { if (mats.firecracker <= 0) { toast("🧨 No firecracke
   g.position.copy(eye()).addScaledVector(d, 0.6); scene.add(g); crackers.push({ g, v: new THREE.Vector3(d.x * 11, d.y * 11 + 3.5, d.z * 11), t: 0, landed: false, fuse: 0.9 }); SFX.swing(); }
 function crackerBang(p) { noiseBurst(0.5, 0.6, 1200); for (let i = 0; i < 10; i++) setTimeout(() => { noiseBurst(0.05, 0.4, 2000 + Math.random() * 2000); burst(p.x + (Math.random() - 0.5) * 1.5, p.y + 0.3 + Math.random(), p.z + (Math.random() - 0.5) * 1.5, Math.random() < 0.6 ? 0xff2a1a : 0xffd040, 5, 3); }, i * 70);
   for (const z of [...zombies]) { const d = Math.hypot(z.pos.x - p.x, z.pos.z - p.z), dir = new THREE.Vector3((z.pos.x - p.x) / (d || 1), 0, (z.pos.z - p.z) / (d || 1));
-    if (z.boss === "nian" && d < 7) { scareNian(z, 6); hurtZombie(z, 3, dir, true, "bang"); }
-    else if (z.terra && d < 4) { z.stun = 2.5; hurtZombie(z, 2, dir, true, "bang"); }
+    if (z.boss === "nian" && d < 6) { scareNian(z, 3.5); hurtZombie(z, 3, dir, true, "bang"); }
+    else if (z.terra && d < 4) { z.stun = z.terra === "chariot" ? 1.2 : 2.5; hurtZombie(z, 2, dir, true, "bang"); }
     else if (!z.boss && !z.terra && !z.ghul && d < 4) hurtZombie(z, 3, dir, true, "bang"); } }
 function updateCrackers(dt) { for (const c of [...crackers]) { c.t += dt; const p = c.g.position;
   if (!c.landed) { c.v.y -= 16 * dt; const n = p.clone().addScaledVector(c.v, dt); if (get(Math.floor(n.x), Math.floor(n.y - 0.1), Math.floor(n.z)) || c.t > 3) { c.landed = true; p.y = Math.floor(n.y - 0.1) + 1.1; } else p.copy(n); c.g.rotation.x += dt * 8; }
   else { c.fuse -= dt; if (Math.random() < dt * 30) burst(p.x, p.y + 0.1, p.z, 0xffe080, 1, 1.5); if (c.fuse <= 0) { crackerBang(p.clone()); scene.remove(c.g); c.g.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); crackers.splice(crackers.indexOf(c), 1); } } } }
-function scareNian(z, s) { const was = z.scared > 0; z.scared = Math.max(z.scared, s); z.state = "prowl"; z.st = 1; if (!was && s > 2) { tone("sawtooth", 900, 300, 0.5, 0.15); toast("🐲 BANG! The Nian is terrified! It cowers and trembles: hit it NOW, every hit counts!"); } }
+function scareNian(z, s) { // a real fright: it cowers and trembles. Afterwards it's angry, and nothing scares it for a while
+  if (z.scared > 0) return; if (z.immune > 0) { tone("square", 200, 160, 0.2, 0.12); bossTip("🐲 The Nian just shakes its mane… It got used to the bangs! Wait until its eyes stop glowing red, then try again."); return; }
+  z.scared = s; z.fright = 0; z.state = "prowl"; z.st = 1; tone("sawtooth", 900, 300, 0.5, 0.15); toast("🐲 BANG! The Nian is terrified! It cowers and trembles: hit it NOW, every hit counts!"); }
+function frighten(z, n) { if (z.scared > 0 || z.immune > 0) return; z.fright += n; burst(z.pos.x, z.pos.y + 3.4, z.pos.z, 0xffd040, 6, 2); if (z.fright >= 3) scareNian(z, 2.5); }
 const rocketReady = () => WORLD === "china" && mats.rocket > 0 && zombies.some(z => (z.terra || z.boss === "nian") && z.pos.distanceTo(player.pos) < 30); // your bow fires rocket arrows by itself in the tomb
 function rocketBang(p) { noiseBurst(0.3, 0.5, 900); burst(p.x, p.y, p.z, 0xff4a1a, 12, 4); burst(p.x, p.y, p.z, 0xffd040, 8, 3); }
 function chnHurt(zb, dmg, src) { // how much a hit really hurts clay soldiers and the Nian
-  if (zb.terra) { if (src === "rocket") return dmg * 1.5; if (zb.terra === "chariot" && zb.state === "stun") dmg *= 2;
+  if (zb.terra === "chariot" && zb.state !== "stun") { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.2, zb.pos.z, 0xd8c080, 6, 3);
+    bossTip("🐎 Clang! The war chariot is covered in bronze plates: hits bounce off while it rolls. Make it crash into a wall, then hit it while it's stuck!"); return dmg * (src === "rocket" ? 0.3 : 0.15); }
+  if (zb.terra) { if (src === "rocket") return dmg * 1.5; if (zb.terra === "chariot") dmg *= 2;
     if (!src && !(item().reach >= 4)) { tone("square", 900, 600, 0.06, 0.1); burst(zb.pos.x, zb.pos.y + 1.2, zb.pos.z, 0xc8946a, 4, 2); bossTip("🗿 Clink! Baked clay is hard: your sword only chips it. Shoot them with a bow, or hit them with a long golden guandao (forge)."); return dmg * 0.35; }
     return dmg; }
-  if (zb.boss === "nian") { if (zb.scared > 0) return dmg * 1.5; if (src === "rocket") { scareNian(zb, 1.5); return dmg; } if (src === "fire") { scareNian(zb, 1); return dmg * 0.7; } if (src === "bang") return dmg;
+  if (zb.boss === "nian") { if (zb.scared > 0) return dmg * 1.5; if (src === "rocket") { frighten(zb, 1); return dmg; } if (src === "fire") { frighten(zb, 1); return dmg * 0.6; } if (src === "bang") return dmg;
     tone("square", 300, 200, 0.12, 0.12); burst(zb.pos.x, zb.pos.y + 2, zb.pos.z, 0xe8902a, 6, 2);
-    bossTip("🐲 Its thick shaggy hide shrugs it off! The old stories say the Nian is scared of loud BANGS, FIRE and the colour RED. Throw 🧨 firecrackers, shoot 🚀 rocket arrows, and hide on the red tiles in the corners!"); return dmg * 0.15; }
+    bossTip("🐲 Its thick shaggy hide shrugs it off! The old stories say the Nian is scared of loud BANGS, FIRE and the colour RED. Throw 🧨 firecrackers, shoot 🚀 rocket arrows (three in a row really scare it), and stay near the red tiles in the corners!"); return dmg * 0.15; }
   return dmg; }
 // ---- how they move and fight
 function updateTerra(zb, dt) {
   const p = player.pos, m = zb.mesh, dx = p.x - zb.pos.x, dz = p.z - zb.pos.z, dist = Math.hypot(dx, dz) || 1; zb.t += dt; zb.st -= dt;
   let want = 0, mx = dx / dist, mz = dz / dist, face = Math.atan2(dx, dz);
-  if (zb.stun > 0) { zb.stun -= dt; face = zb.face + Math.sin(zb.t * 25) * 0.08; if (Math.random() < dt * 4) burst(zb.pos.x, zb.pos.y + zb.h + 0.2, zb.pos.z, 0xffe040, 1, 1); if (zb.tile && !zb.tile.struck) { dropTile(zb.tile); zb.tile = null; zb.state = "walk"; zb.st = 2; } }
+  if (zb.stun > 0) { zb.stun -= dt; face = zb.face + Math.sin(zb.t * 25) * 0.08; if (Math.random() < dt * 4) burst(zb.pos.x, zb.pos.y + zb.h + 0.2, zb.pos.z, 0xffe040, 1, 1); if (zb.tile && !zb.tile.struck) { dropTile(zb.tile); zb.tile = null; zb.state = "walk"; zb.st = 1.5; } }
   else if (zb.terra === "spear") {
-    if (zb.state === "walk") { want = dist > 2.0 ? 1.7 : 0;
-      if (zb.st <= 0 && dist < 7.5 && !player.dead) { zb.state = "raise"; zb.st = 1.6; zb.cross = crossTiles(zb); showTiles(zb); }
-      if (dist < 1.8 && !player.dead) { zb.atkT -= dt; if (zb.atkT <= 0) { zb.atkT = 1.4; hurtPlayer(1, mx, mz); } } }
-    else if (zb.state === "raise") { face = zb.face; if (zb.st <= 0) { zb.state = "strike"; zb.st = 0.6; strikeTiles(zb); } }
-    else { face = zb.face; if (zb.st <= 0) { zb.state = "walk"; zb.st = 3 + Math.random() * 1.8; zb.tile = null; } }
+    if (zb.state === "walk") { want = dist > 1.8 ? 2.3 : 0;
+      if (zb.st <= 0 && dist < 8 && !player.dead) { zb.state = "raise"; zb.st = 1.1; zb.tile = showTiles(zb, crossTiles(zb)); zb.strikes++; }
+      if (dist < 1.8 && !player.dead) { zb.atkT -= dt; if (zb.atkT <= 0) { zb.atkT = 1.1; hurtPlayer(2, mx, mz); } } }
+    else if (zb.state === "raise") { face = zb.face; if (zb.st <= 0) { zb.state = "strike"; zb.st = 0.5; strikeTiles(zb, zb.tile, 4, SPEAR_TIP); } }
+    else { face = zb.face; if (zb.st <= 0) { zb.state = "walk"; zb.st = 1.8 + Math.random() * 1.0; zb.tile = null; } }
     const sp = m.spear; sp.rotation.x += ((zb.state === "raise" ? -0.5 : zb.state === "strike" ? 1.45 : 0) - sp.rotation.x) * Math.min(1, dt * (zb.state === "strike" ? 25 : 6)); sp.position.y = zb.state === "raise" ? 1.35 : 1.0;
     m.arms[1].rotation.x = zb.state === "raise" ? -2.6 : zb.state === "strike" ? -1.2 : -0.5; }
-  else if (zb.terra === "archer") {
-    if (zb.state === "walk") { if (zb.st <= 0 && dist < 24 && !player.dead) { zb.state = "aim"; zb.st = 0.8; } }
-    else if (zb.state === "aim") { if (Math.random() < dt * 20) burst(zb.pos.x + Math.sin(face) * 0.8, zb.pos.y + 0.95, zb.pos.z + Math.cos(face) * 0.8, 0xff4020, 1, 0.3); if (zb.st <= 0) { shootBolt(zb); zb.state = "walk"; zb.st = 2.4 + Math.random() * 1.2; } } }
-  else if (zb.terra === "chariot") {
-    if (!zb.called && zb.hp < zb.maxHp / 2) { zb.called = true; const [a, b, c, d] = TB.rooms[zb.room]; spawnTerra("spear", a + 2.5, d - 1.5, zb.room); spawnTerra("spear", c - 1.5, d - 1.5, zb.room); toast("🗿 Two more terracotta spearmen come to life!"); }
-    if (zb.state === "aim") { face = zb.face + (Math.atan2(Math.sin(face - zb.face), Math.cos(face - zb.face))) * Math.min(1, dt * 4); if (Math.random() < dt * 12) burst(zb.pos.x + Math.sin(face) * 1.8, zb.pos.y + 0.2, zb.pos.z + Math.cos(face) * 1.8, 0xa88a68, 1, 1);
-      if (zb.st <= 0 && !player.dead) { zb.state = "charge"; zb.st = 3; zb.hitP = false; zb.dir = [Math.sin(face), Math.cos(face)]; tone("sawtooth", 120, 260, 0.5, 0.15); noiseBurst(0.6, 0.2, 400); } }
-    else if (zb.state === "charge") { face = zb.face; zb.vel.x = zb.dir[0] * 10.5; zb.vel.z = zb.dir[1] * 10.5;
-      if (!zb.hitP && dist < 1.9 && Math.abs(p.y - zb.pos.y) < 2 && !player.dead) { zb.hitP = true; hurtPlayer(4, zb.dir[0], zb.dir[1]); bossTip("🐎 The war chariot charges in a straight line! Watch which way the horses face, then dash aside (Q / Y). If it crashes into a wall, it's stuck for a moment: shoot it!"); }
-      if (zb.hitWall && zb.t > 0.2 || zb.st <= 0) { zb.state = zb.hitWall ? "stun" : "aim"; zb.st = zb.hitWall ? 3 : 1.2; zb.vel.set(0, 0, 0); if (zb.hitWall) { noiseBurst(0.5, 0.6, 300); tone("square", 90, 50, 0.4, 0.2); burst(zb.pos.x + zb.dir[0] * 1.8, zb.pos.y + 1, zb.pos.z + zb.dir[1] * 1.8, 0xa88a68, 24, 4); toast("💥 CRASH! The chariot is stuck: hit it now (double damage)!"); } } }
-    else { face = zb.face + Math.sin(zb.t * 20) * 0.05; if (Math.random() < dt * 5) burst(zb.pos.x, zb.pos.y + 2.6, zb.pos.z, 0xffe040, 1, 1); if (zb.st <= 0) { zb.state = "aim"; zb.st = 1.4; } } }
+  else if (zb.terra === "archer") { // a volley of three bolts, a little spread out
+    if (zb.state === "walk") { if (zb.st <= 0 && dist < 26 && !player.dead) { zb.state = "aim"; zb.st = 0.7; zb.shots = 3; } }
+    else if (zb.state === "aim") { if (Math.random() < dt * 20) burst(zb.pos.x + Math.sin(face) * 0.8, zb.pos.y + 0.95, zb.pos.z + Math.cos(face) * 0.8, 0xff4020, 1, 0.3);
+      if (zb.st <= 0) { shootBolt(zb, (zb.shots - 2) * 0.09); zb.shots--; zb.st = 0.28; if (zb.shots <= 0) { zb.state = "walk"; zb.st = 2.4 + Math.random() * 1.4; } } } }
+  else if (zb.terra === "chariot") { const fury = zb.hp < zb.maxHp / 2;
+    if (!zb.called && fury) { zb.called = true; const [a, b, c, d] = TB.rooms[zb.room]; spawnTerra("archer", c - 0.5, b + 1.5, zb.room); spawnTerra("archer", a + 0.5, b + 1.5, zb.room); spawnTerra("spear", (a + c + 1) / 2, d - 1.5, zb.room); toast("🗿 The charioteer calls for help: two archers and a spearman come to life!"); }
+    if (zb.state === "aim") { face = zb.face + (Math.atan2(Math.sin(face - zb.face), Math.cos(face - zb.face))) * Math.min(1, dt * 5); if (Math.random() < dt * 12) burst(zb.pos.x + Math.sin(face) * 1.8, zb.pos.y + 0.2, zb.pos.z + Math.cos(face) * 1.8, 0xa88a68, 1, 1);
+      if (!zb.shot && zb.st < 0.4 && !player.dead) { zb.shot = true; shootBolt(zb, 0); } // the driver shoots while the horses turn
+      if (zb.st <= 0 && !player.dead) { zb.state = "charge"; zb.st = 3; zb.hitP = false; zb.shot = false; zb.dir = [Math.sin(face), Math.cos(face)]; tone("sawtooth", 120, 260, 0.5, 0.15); noiseBurst(0.6, 0.2, 400); } }
+    else if (zb.state === "charge") { face = zb.face; zb.vel.x = zb.dir[0] * 13.5; zb.vel.z = zb.dir[1] * 13.5;
+      if (!zb.hitP && dist < 1.9 && Math.abs(p.y - zb.pos.y) < 2 && !player.dead) { zb.hitP = true; hurtPlayer(6, zb.dir[0], zb.dir[1]); bossTip("🐎 The war chariot charges in a straight line! Watch which way the horses face, then dash aside (Q / Y) at the last moment."); }
+      if (zb.hitWall && zb.t > 0.2 || zb.st <= 0) { zb.vel.set(0, 0, 0);
+        if (zb.hitWall) { zb.state = "stun"; zb.st = 2.4; noiseBurst(0.5, 0.6, 300); tone("square", 90, 50, 0.4, 0.2); burst(zb.pos.x + zb.dir[0] * 1.8, zb.pos.y + 1, zb.pos.z + zb.dir[1] * 1.8, 0xa88a68, 24, 4); toast("💥 CRASH! The chariot is stuck: hit it now!"); }
+        else { zb.state = "aim"; zb.st = fury ? 0.4 : 0.9; } } } // in a fury it skids round and charges again at once
+    else { face = zb.face + Math.sin(zb.t * 20) * 0.05; if (Math.random() < dt * 5) burst(zb.pos.x, zb.pos.y + 2.6, zb.pos.z, 0xffe040, 1, 1); if (zb.st <= 0) { zb.state = "aim"; zb.st = fury ? 0.6 : 0.9; } } }
   if (zb.state !== "charge") { zb.vel.x += (mx * want - zb.vel.x) * Math.min(1, dt * 6); zb.vel.z += (mz * want - zb.vel.z) * Math.min(1, dt * 6); }
-  if (zb.hitWall && zb.onGround && want > 0) zb.vel.y = 7; zb.vel.y -= 28 * dt; zb.t0 = zb.t; moveEntity(zb, dt); if (zb.pos.y < -5) zb.pos.y = TB.FY + 1;
+  if (zb.hitWall && zb.onGround && want > 0) zb.vel.y = 7; zb.vel.y -= 28 * dt; moveEntity(zb, dt); if (zb.pos.y < -5) zb.pos.y = TB.FY + 1;
   zb.face = face; zb.phase += dt * Math.hypot(zb.vel.x, zb.vel.z) * (zb.terra === "chariot" ? 1.6 : 3); m.g.position.copy(zb.pos); m.g.rotation.y = face;
   if (zb.terra === "chariot") { m.legs.forEach((l, i) => l.rotation.x = Math.sin(zb.phase * 2 + i * 1.6) * 0.7); m.wheels.forEach(w => w.rotation.x += Math.hypot(zb.vel.x, zb.vel.z) * dt * 1.6); }
   else if (zb.terra === "spear") { m.legs[0].rotation.x = Math.sin(zb.phase) * 0.45; m.legs[1].rotation.x = -Math.sin(zb.phase) * 0.45; m.arms[0].rotation.x = -Math.sin(zb.phase) * 0.3; } }
+// the Nian's fire: it scorches a red tile for a while, so no corner is safe for ever
+let scorched = [], fireballs = [];
+function spitFire(zb, tx, tz) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff7a20 })); m.position.set(zb.pos.x, zb.pos.y + 2.6, zb.pos.z); scene.add(m);
+  const fx = Math.floor(tx), fz = Math.floor(tz), cells = []; for (const [sx, sz] of TB.safe) if (fx >= sx - 1 && fx <= sx + 2 && fz >= sz - 1 && fz <= sz + 2) for (let x = sx; x <= sx + 1; x++) for (let z = sz; z <= sz + 1; z++) cells.push([x, z]);
+  fireballs.push({ m, from: m.position.clone(), to: new THREE.Vector3(tx, TB.FY + 1, tz), t: 0, cells }); tone("sawtooth", 200, 600, 0.5, 0.15); noiseBurst(0.4, 0.3, 800); }
+function updateFire(dt) {
+  for (const f of [...fireballs]) { f.t += dt / 0.9; const k = Math.min(1, f.t); f.m.position.lerpVectors(f.from, f.to, k); f.m.position.y += Math.sin(k * Math.PI) * 3; if (Math.random() < dt * 40) flame(f.m.position.x, f.m.position.y, f.m.position.z, Math.random() < 0.5 ? 0xff5a10 : 0xffd040);
+    if (k >= 1) { scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); fireballs.splice(fireballs.indexOf(f), 1); noiseBurst(0.4, 0.5, 500); burst(f.to.x, f.to.y + 0.3, f.to.z, 0xff5a10, 24, 4);
+      if (!player.dead && Math.hypot(player.pos.x - f.to.x, player.pos.z - f.to.z) < 2 && player.pos.y < TB.FY + 2.5) hurtPlayer(4, player.pos.x - f.to.x, player.pos.z - f.to.z);
+      for (const [x, z] of f.cells) if (get(x, TB.FY, z) === LACQUER) { setB(x, TB.FY, z, COAL_ORE); scorched.push({ x, z, t: 10 }); }
+      if (f.cells.length) toast("🔥 The Nian spat fire on your red tiles! They're scorched black: run to another corner!"); } }
+  for (const s of [...scorched]) { s.t -= dt; if (Math.random() < dt * 3) flame(s.x + Math.random(), TB.FY + 1.05, s.z + Math.random(), 0xff7a20); if (s.t <= 0) { setB(s.x, TB.FY, s.z, LACQUER); scorched.splice(scorched.indexOf(s), 1); } } }
+function healRedTiles() { for (const f of fireballs) { scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); } fireballs = []; scorched = [];
+  for (const [sx, sz] of TB.safe) for (let x = sx; x <= sx + 1; x++) for (let z = sz; z <= sz + 1; z++) if (get(x, TB.FY, z) !== LACQUER) setB(x, TB.FY, z, LACQUER); }
 function updateNian(zb, dt) {
-  const p = player.pos, m = zb.mesh, dx = p.x - zb.pos.x, dz = p.z - zb.pos.z, dist = Math.hypot(dx, dz) || 1; zb.t += dt; zb.st -= dt; zb.scared = Math.max(0, zb.scared - dt);
-  const red = (x, z) => get(Math.floor(x), TB.FY, Math.floor(z)) === LACQUER, pRed = red(p.x, p.z);
+  const p = player.pos, m = zb.mesh, dx = p.x - zb.pos.x, dz = p.z - zb.pos.z, dist = Math.hypot(dx, dz) || 1; zb.t += dt; zb.st -= dt;
+  if (zb.scared > 0) { zb.scared -= dt; if (zb.scared <= 0) { zb.scared = 0; zb.immune = 6; zb.state = "roar"; zb.st = 0.6; toast("🐲 The Nian snaps out of its fright… and it's ANGRY!"); } }
+  else zb.immune = Math.max(0, zb.immune - dt);
+  const red = (x, z) => get(Math.floor(x), TB.FY, Math.floor(z)) === LACQUER, pRed = red(p.x, p.z), hp = zb.hp / zb.maxHp;
+  const stage = hp < 0.3 ? 3 : hp < 0.65 ? 2 : 1, sp = [0, 3.4, 4.0, 4.5][stage], crouch = [0, 0.7, 0.55, 0.45][stage];
+  if (stage > zb.stage) { zb.stage = stage; shockwave(zb); SFX.fanfare();
+    if (stage === 2) { spawnTerra("archer", 79.5, 126.5, 3); spawnTerra("archer", 92.5, 122.5, 3); spawnTerra("spear", 85.5, 131.5, 3); toast("🐲 <b>New Year Fury!</b> The Nian roars and wakes two archers and a spearman. Watch the floor: it can set whole rows on fire!", true); }
+    else { spawnTerra("spear", 81.5, 131.5, 3); spawnTerra("spear", 90.5, 121.5, 3); toast("🐲 <b>The desperate beast!</b> Faster leaps, double shockwaves… hold on, it's nearly beaten!", true); } }
   let want = 0, mx = dx / dist, mz = dz / dist, face = Math.atan2(dx, dz), jaw = 0;
-  if (!zb.called && zb.hp < zb.maxHp / 2) { zb.called = true; spawnTerra("spear", 81.5, 131.5, 3); spawnTerra("spear", 90.5, 131.5, 3); toast("🐲 The Nian ROARS so loudly that two terracotta guards wake up!"); shockwave(zb); }
+  zb.redT = pRed && !player.dead ? zb.redT + dt : Math.max(0, zb.redT - dt * 0.5);
   if (zb.scared > 0) { want = 3.8; mx = -mx; mz = -mz; face = Math.atan2(mx, mz) + Math.sin(zb.t * 30) * 0.1; if (Math.random() < dt * 6) burst(zb.pos.x, zb.pos.y + 3.4, zb.pos.z, 0x9ad8ff, 1, 1); }
-  else if (zb.state === "prowl") { want = pRed || player.dead ? 0 : dist > 2.6 ? 3.0 : 0.6;
-    if (pRed && dist < 9) { jaw = 0.3; bossTip("🐲 The Nian growls, but it won't step onto the red tiles! Red scares it. From here, throw 🧨 firecrackers or shoot 🚀 rocket arrows."); }
-    if (zb.st <= 0 && !player.dead) { if (!pRed && dist > 3.5 && dist < 10) { zb.state = "crouch"; zb.st = 0.8; tone("sawtooth", 80, 60, 0.8, 0.2); }
-      else if (dist < 12) { zb.state = "roar"; zb.st = 1.0; tone("sawtooth", 160, 90, 1.0, 0.25); } else zb.st = 1; }
-    if (dist < 2.7 && !pRed && !player.dead) { zb.atkT -= dt; jaw = zb.atkT < 0.3 ? 0.7 : 0.1; if (zb.atkT <= 0) { zb.atkT = 1.4; hurtPlayer(3, mx, mz); } } }
-  else if (zb.state === "crouch") { want = 0; jaw = 0.2; if (zb.st <= 0) { const tx = p.x - zb.pos.x, tz = p.z - zb.pos.z, l = Math.hypot(tx, tz) || 1; zb.vel.set(tx / l * 10.5, 7.5, tz / l * 10.5); zb.state = "leap"; zb.st = 1.2; zb.hitP = false; noiseBurst(0.2, 0.3, 500); } }
+  else if (zb.state === "prowl") { want = pRed || player.dead ? 0 : dist > 2.6 ? sp : 0.6;
+    if (zb.redT > 2.5 && !fireballs.length) { zb.redT = 0; zb.state = "spit"; zb.st = 0.7; zb.spitAt = [p.x, p.z]; }
+    else if (zb.st <= 0 && !player.dead) { if (!pRed && dist > 3.5 && dist < 11) { zb.state = "crouch"; zb.st = crouch; zb.leaps = stage >= 2 && Math.random() < 0.6 ? 2 : 1; tone("sawtooth", 80, 60, 0.8, 0.2); }
+      else if (dist < 13) { zb.state = "roar"; zb.st = 0.9; tone("sawtooth", 160, 90, 1.0, 0.25); } else zb.st = 1; }
+    if (stage >= 2 && !player.dead) { zb.laneT -= dt; if (zb.laneT <= 0) { zb.laneT = stage === 3 ? 4.5 : 6.5; flameLanes(zb); } }
+    if (dist < 2.7 && !pRed && !player.dead) { zb.atkT -= dt; jaw = zb.atkT < 0.3 ? 0.7 : 0.1; if (zb.atkT <= 0) { zb.atkT = 1.2; hurtPlayer(4, mx, mz); } } }
+  else if (zb.state === "spit") { jaw = 0.9; want = 0; if (zb.st <= 0) { spitFire(zb, zb.spitAt[0], zb.spitAt[1]); zb.state = "prowl"; zb.st = 1.5; } }
+  else if (zb.state === "crouch") { want = 0; jaw = 0.2; if (zb.st <= 0) { const tx = p.x - zb.pos.x, tz = p.z - zb.pos.z, l = Math.hypot(tx, tz) || 1, v = stage === 3 ? 12.5 : 11; zb.vel.set(tx / l * v, 7.5, tz / l * v); zb.state = "leap"; zb.st = 1.2; zb.hitP = false; noiseBurst(0.2, 0.3, 500); } }
   else if (zb.state === "leap") { face = Math.atan2(zb.vel.x, zb.vel.z); jaw = 0.8;
-    if (!zb.hitP && dist < 2.4 && Math.abs(p.y - zb.pos.y) < 2.5 && !player.dead) { zb.hitP = true; hurtPlayer(4, mx, mz); bossTip("🐲 The Nian pounces! When it crouches down, dash aside (Q / Y) or run to a red tile."); }
-    if ((zb.onGround && zb.st < 0.9) || zb.st <= 0) { zb.state = "prowl"; zb.st = 2.4 + Math.random() * 1.6; zb.vel.x = zb.vel.z = 0; burst(zb.pos.x, zb.pos.y + 0.2, zb.pos.z, 0xa88a68, 16, 3); noiseBurst(0.3, 0.4, 250); } }
-  else if (zb.state === "roar") { jaw = 0.9; if (zb.st <= 0) { shockwave(zb); zb.state = "prowl"; zb.st = 3 + Math.random() * 1.5; } }
+    if (!zb.hitP && dist < 2.4 && Math.abs(p.y - zb.pos.y) < 2.5 && !player.dead) { zb.hitP = true; hurtPlayer(6, mx, mz); bossTip("🐲 The Nian pounces! When it crouches down, dash aside (Q / Y) at the last moment. It can pounce twice in a row!"); }
+    if ((zb.onGround && zb.st < 0.9) || zb.st <= 0) { zb.vel.x = zb.vel.z = 0; burst(zb.pos.x, zb.pos.y + 0.2, zb.pos.z, 0xa88a68, 16, 3); noiseBurst(0.3, 0.4, 250);
+      if (--zb.leaps > 0 && !player.dead && !pRed) { zb.state = "crouch"; zb.st = 0.35; } else { zb.state = "prowl"; zb.st = [0, 2.6, 2.0, 1.5][stage] + Math.random() * 1.2; } } }
+  else if (zb.state === "roar") { jaw = 0.9; if (zb.st <= 0) { shockwave(zb); if (stage === 3) setTimeout(() => { if (zombies.includes(zb)) shockwave(zb); }, 650); zb.state = "prowl"; zb.st = [0, 3.2, 2.6, 2.2][stage] + Math.random() * 1.2; } }
   if (want > 0 && red(zb.pos.x + mx * 1.8, zb.pos.z + mz * 1.8)) want = 0; // red tiles: it won't step on them
   if (zb.state !== "leap") { zb.vel.x += (mx * want - zb.vel.x) * Math.min(1, dt * 5); zb.vel.z += (mz * want - zb.vel.z) * Math.min(1, dt * 5); }
   zb.vel.y -= 24 * dt; moveEntity(zb, dt); if (zb.pos.y < -5) zb.pos.y = TB.FY + 1;
   zb.phase += dt * Math.hypot(zb.vel.x, zb.vel.z) * 2.2; m.g.position.copy(zb.pos); m.g.position.y -= zb.state === "crouch" ? 0.35 : 0; m.g.rotation.y = face;
   m.legs.forEach((l, i) => l.rotation.x = Math.sin(zb.phase + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.6); m.jaw.rotation.x += (jaw - m.jaw.rotation.x) * Math.min(1, dt * 12); m.tail.rotation.y = Math.sin(zb.t * 3) * 0.5;
-  m.head.position.y = 2.3 + (zb.scared > 0 ? -0.35 : Math.sin(zb.t * 2) * 0.05); }
+  m.head.position.y = 2.3 + (zb.scared > 0 ? -0.35 : Math.sin(zb.t * 2) * 0.05);
+  if (zb.immune > 0 && Math.random() < dt * 6) burst(zb.pos.x + Math.sin(face) * 1.9, zb.pos.y + 2.6, zb.pos.z + Math.cos(face) * 1.9, 0xff2010, 1, 0.5); } // red eyes: no scaring it now
+function flameLanes(zb) { // it slams the floor: a row (and in the last phase, a column too) through you glows, then bursts into flame
+  const [a, b, c, d] = TB.rooms[3], px = Math.floor(player.pos.x), pz = Math.floor(player.pos.z), cells = [];
+  for (let x = a; x <= c; x++) cells.push([x, pz]); if (zb.stage === 3) for (let z = b; z <= d; z++) if (z !== pz) cells.push([px, z]);
+  const t = showTiles(zb, cells, 0xff6a10); noiseBurst(0.3, 0.4, 300);
+  setTimeout(() => { if (zombies.includes(zb)) strikeTiles(zb, t, 4, "🔥 Flame lanes! When a row of tiles glows, get off that row: step forwards or back."); }, 1000); }
 function nianDown(zb) { bosses.nian = true; mats.diamond += 5; mats.gold += 5; unlock("nianrobe"); player.hp = maxHp(); saveDirty = true;
-  for (const z of zombies.filter(z => z.terra)) { burst(z.pos.x, z.pos.y + 1, z.pos.z, 0xc8946a, 16, 3); removeZombie(z); } for (const t of [...tiles]) dropTile(t); tombFight = null;
+  for (const z of zombies.filter(z => z.terra)) { burst(z.pos.x, z.pos.y + 1, z.pos.z, 0xc8946a, 16, 3); removeZombie(z); } for (const t of [...tiles]) dropTile(t); healRedTiles(); tombFight = null;
   openDoor(3); for (let i = 0; i < 8; i++) setTimeout(() => burst(85.5 + (Math.random() - 0.5) * 8, TB.FY + 3 + Math.random() * 3, 126 + (Math.random() - 0.5) * 8, [0xff2a1a, 0xffd040, 0xff8a20][i % 3], 20, 5), i * 220);
   toast(`🐲 The Nian is defeated! It runs off into the mountains and will never trouble the people again. You win the 🧧 <b>Red New Year robe</b> (5 extra hearts), +5 💎 +5 🪙<br>${questsDone >= HOME_NEED ? "Look! The old time gate in this hall is waking up… the way HOME to Japan!" : `The old time gate in this hall leads home to Japan. It wakes after ${HOME_NEED} quests in China (you have ${questsDone}).`}`, true);
   setTimeout(() => toast("🧨 That's why Chinese families light firecrackers and hang red lanterns at New Year: to keep the Nian away! A secret door has opened in the north wall: the quick way out."), 11000); }
@@ -5160,25 +5201,27 @@ function openDoor(i) { const [a, c, b, d] = TB.doors[i]; for (let x = a; x <= c;
 function roomAt(x, y, z) { if (WORLD !== "china" || !chq || !chq.tomb || y < TB.FY + 0.5 || y > TB.FY + 8) return -1;
   return TB.rooms.findIndex(([a, b, c, d]) => x > a + 0.3 && x < c + 0.7 && z > b + 0.3 && z < d + 0.7); }
 function startFight(i) { const [a, b, c, d] = TB.rooms[i]; tombFight = { room: i };
-  if (i === 0) { for (const x of [82.5, 85.5, 89.5]) spawnTerra("spear", x, d - 2.5, 0);
+  if (i === 0) { for (const x of [81.5, 84.5, 87.5, 90.5]) spawnTerra("spear", x, d - 2.5, 0); spawnTerra("spear", 85.5, d - 6.5, 0);
     toast("🗿 The clay soldiers are coming to life! Terracotta <b>spearmen</b> of the First Emperor's army… Watch their spears!", true); }
-  if (i === 1) { for (const z of [b + 2.5, b + 7.5, d - 1.5]) spawnTerra("archer", c - 0.5, z, 1); spawnTerra("spear", a + 7.5, b + 7.5, 1);
+  if (i === 1) { for (const z of [b + 1.5, b + 4.5, b + 7.5, b + 10.5, d - 0.5]) spawnTerra("archer", c - 0.5, z, 1); spawnTerra("spear", c - 3.5, b + 3.5, 1); spawnTerra("spear", c - 3.5, d - 3.5, 1);
     toast("🏹 Kneeling terracotta <b>archers</b> with crossbows! The First Emperor's army had thousands of them.", true); }
   if (i === 2) { spawnTerra("chariot", a + 7, d - 3, 2); toast("🐎 A terracotta <b>war chariot</b>, pulled by four clay horses! Here it comes…", true); }
-  if (i === 3) { spawnNian(); tombFight = { room: 3 }; if (!nianIntro) { nianIntro = true; SFX.fanfare(); toast("🐲 <b>THE NIAN!</b> The beast from the old New Year stories has made its lair by the old time gate. Every New Year it came down from the mountains… and the villagers found a way to chase it off. Can you?", true); } } }
-const ROOM_PRIZE = [[4, 8], [4, 8], [6, 10]];
+  if (i === 3) { spawnNian(); tombFight = { room: 3 }; healRedTiles();
+    if (mats.firecracker < 6 || mats.rocket < 12) { mats.firecracker = Math.max(mats.firecracker, 6); mats.rocket = Math.max(mats.rocket, 12); buildHotbar(); setTimeout(() => toast("🧧 In a bronze chest by the door, someone left supplies for brave travellers: you now have at least 6 🧨 and 12 🚀."), 5000); } if (!nianIntro) { nianIntro = true; SFX.fanfare(); toast("🐲 <b>THE NIAN!</b> The beast from the old New Year stories has made its lair by the old time gate. Every New Year it came down from the mountains… and the villagers found a way to chase it off. Can you?", true); } } }
+const ROOM_PRIZE = [[2, 4], [2, 4], [3, 6]];
 function roomCleared(i) { const T = chq.tomb; T.cleared[i] = 1; tombFight = null; saveDirty = true; openDoor(i); SFX.fanfare();
   const [fc, ra] = ROOM_PRIZE[i], first = !unlocked.has("firecracker"); mats.firecracker += fc; mats.rocket += ra; unlock("firecracker"); toHotbar("firecracker");
   const next = ["A golden door has opened to the east: the hall of archers.", "A golden door has opened to the south: the hall of the war chariot.", "A golden door has opened to the west… something big is breathing in there. The NIAN!"][i];
   toast(`🗿 ${ROOM_NAME[i][0].toUpperCase() + ROOM_NAME[i].slice(1)} is quiet again! In a bronze chest: +${fc} 🧨 firecrackers and +${ra} 🚀 rocket arrows.${first ? " Firecrackers are in your hotbar: click to throw. Your bow shoots rocket arrows by itself when you fight in the tomb." : ""}<br>${next}`, true); }
 function updateChinaTomb(dt) { if (WORLD !== "china" || !chq || !chq.tomb) return; const T = chq.tomb, p = player.pos;
-  updateTiles(dt); updateBolts(dt); updateCrackers(dt);
+  updateTiles(dt); updateBolts(dt); updateCrackers(dt); updateFire(dt);
   if (T.sealed && questsDone >= TOMB_NEED) { T.sealed = false; saveDirty = true; for (let x = 84; x <= 86; x++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) setB(x, y, TB.seal, AIR); SFX.fanfare();
     toast("🗿 South of the town, the gate of the great burial mound has opened! Inside sleeps the First Emperor's army of clay soldiers… and something else. Walk south from the town square.", true); }
+  if (!tombFight) healRedTiles(); // tiles scorched in a fight that was never finished turn red again
   const ri = roomAt(p.x, p.y, p.z);
   if (!tombFight && ri >= 0 && !player.dead) { if (ri < 3 && !T.cleared[ri]) startFight(ri); else if (ri === 3 && !bosses.nian) startFight(3); }
   if (tombFight) { const [a, b, c, d] = TB.rooms[tombFight.room], cx = (a + c + 1) / 2, cz = (b + d + 1) / 2;
-    if (player.dead || Math.hypot(p.x - cx, p.z - cz) > 26 || p.y > TB.FY + 9) { for (const z of zombies.filter(z => z.terra || z.boss === "nian")) removeZombie(z); for (const t of [...tiles]) dropTile(t); tombFight = null; }
+    if (player.dead || Math.hypot(p.x - cx, p.z - cz) > 26 || p.y > TB.FY + 9) { for (const z of zombies.filter(z => z.terra || z.boss === "nian")) removeZombie(z); for (const t of [...tiles]) dropTile(t); for (const a of [...tarrows]) { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); } tarrows = []; healRedTiles(); tombFight = null; }
     else if (tombFight.room < 3 && !zombies.some(z => z.terra && z.room === tombFight.room)) roomCleared(tombFight.room); } }
 // ---- home at last: the grand finale in the sakura world
 function homecoming() { if (!playing || menu) { setTimeout(homecoming, 700); return; }
@@ -5515,11 +5558,13 @@ function dodge() { // a quick hop sideways or back: nothing can hit you while yo
 function perfectDodge() { // dodged just as something attacked: time slows down and your sword hits twice as hard
   flurryT = 2.2; cool = 0; dodgeCool = 0; tone("sine", 1400, 500, 0.35, 0.2); tone("triangle", 700, 1400, 0.3, 0.12);
   toast("⚡ PERFECT DODGE! Everything slows down: ATTACK NOW!"); }
+const tombFloor = m => tombFight ? Math.max(m, peaceful ? 0.25 : 0.45) : m; // armour can't make the tomb's guardians harmless
 function hurtPlayer(n, kx, kz, fall) {
   if (player.dead) return;
   if (dodgeT > 0 && !fall) { if (flurryT <= 0 && zombies.some(z => z.pos.distanceTo(player.pos) < 12)) perfectDodge(); return; }
   if (mirrorT > 0 && !fall) { tone("triangle", 1800, 2400, 0.1, 0.08); burst(player.pos.x, player.pos.y + 1.2, player.pos.z, 0xbfe8ff, 8, 2); return; } // the sacred mirror's guard
-  player.hp -= n * armour() * (unlocked.has("scutum") ? 0.8 : 1) * (unlocked.has("tate") ? 0.85 : 1) * (unlocked.has("ikat") ? 0.85 : 1) * (fall && unlocked.has("galea") ? 0.5 : 1) * (peaceful ? 0.5 : 1) * (!fall && unlocked.has("yata") && zombies.some(z => (z.boss || z.pharaoh) && z.pos.distanceTo(player.pos) < 30) ? 0.5 : 1); player.hurtT = 5; SFX.hurt(); // peaceful: everything hurts half as much
+  if (tombFight && !fall) n *= 1 + Math.max(0, maxHp() - 20) / 40; // in the First Emperor's tomb, hits grow with your hearts
+  player.hp -= n * tombFloor(armour() * (unlocked.has("scutum") ? 0.8 : 1) * (unlocked.has("tate") ? 0.85 : 1) * (unlocked.has("ikat") ? 0.85 : 1) * (fall && unlocked.has("galea") ? 0.5 : 1) * (peaceful ? 0.5 : 1) * (!fall && unlocked.has("yata") && zombies.some(z => (z.boss || z.pharaoh) && z.pos.distanceTo(player.pos) < 30) ? 0.5 : 1)); player.hurtT = 5; SFX.hurt(); // peaceful: everything hurts half as much
   player.vel.x += kx * 7; player.vel.z += kz * 7; player.vel.y = Math.max(player.vel.y, 4);
   const h = $("hurt"); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 180);
   if (player.hp <= 0.01) { player.hp = 0; player.dead = true; if (riding) dismount(); if (sailing) leaveJunk(); if (quest && quest.type === "survive" && !quest.done) { quest.failed = true; hudCache = ""; } document.exitPointerLock && document.exitPointerLock(); if (padPlay) leaveGame();
@@ -6198,7 +6243,7 @@ function updateHud(night) {
   $("clock").textContent = (night ? `🌙 Night ${dayNum} · sunrise in ${fmt((tod < NIGHT_END ? NIGHT_END - tod : 1 - tod + NIGHT_END) * DAY_LEN)}` : `☀️ Day ${dayNum} · ${WORLD === "samarkand" && !bosses.div && questsDone >= DIV_NEED ? (isNoon() ? `🌞 NOON: divs are drowsy (${fmt(noonLeft())})` : `noon in ${fmt(noonIn())} · ` ) : ""}${WORLD === "samarkand" && !bosses.div && questsDone >= DIV_NEED && isNoon() ? "" : `night in ${fmt(toNight)}`}`) + (night && unlocked.has("astrolabe") ? astroHint() : "");
   { const q = quest, bz = zombies.find(z => (z.pharaoh || z.boss || z.terra === "chariot") && z.pos.distanceTo(player.pos) < 30) || zombies.filter(z => z.arena).sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos))[0];
     $("boss").classList.toggle("hidden", !bz);
-    if (bz) { const name = bz.boss === "nian" ? `🐲 The Nian${bz.scared > 0 ? " · 😱 TERRIFIED!" : ""}` : bz.terra === "chariot" ? `🐎 Terracotta war chariot${bz.state === "stun" ? " · 💫 stuck!" : ""}` : bz.boss === "dragon" ? "🐉 Mušḫuššu, Marduk's dragon" : bz.boss === "scorpion" ? "🦂 The Scorpion King" : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.boss === "whitediv" ? `👹 The White Div${bz.sleep ? " · 💤 asleep" : bz.honour ? " · 🦁 hero's honour" : ""}${isNoon() ? "" : " · 😡 FULL strength"}` : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : bz.kind === "retiarius" ? "🔱 Retiarius (net-fighter)" : bz.kind === "spearman" ? "🗡 Spear fighter" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
+    if (bz) { const name = bz.boss === "nian" ? `🐲 The Nian${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.scared > 0 ? " · 😱 TERRIFIED!" : bz.immune > 0 ? " · 😠 angry" : bz.fright ? ` · fright ${"●".repeat(bz.fright)}${"○".repeat(3 - bz.fright)}` : ""}` : bz.terra === "chariot" ? `🐎 Terracotta war chariot${bz.state === "stun" ? " · 💫 stuck!" : ""}` : bz.boss === "dragon" ? "🐉 Mušḫuššu, Marduk's dragon" : bz.boss === "scorpion" ? "🦂 The Scorpion King" : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.boss === "whitediv" ? `👹 The White Div${bz.sleep ? " · 💤 asleep" : bz.honour ? " · 🦁 hero's honour" : ""}${isNoon() ? "" : " · 😡 FULL strength"}` : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : bz.kind === "retiarius" ? "🔱 Retiarius (net-fighter)" : bz.kind === "spearman" ? "🗡 Spear fighter" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
       if ($("boss").firstChild.textContent !== name) $("boss").firstChild.textContent = name; $("boss").lastChild.firstChild.style.width = Math.max(0, bz.hp / (bz.maxHp || 10) * 100) + "%"; } }
   $("kills").textContent = `${FOE.icon} ${kills}   ·   ${FOE.many} near: ${zombies.filter(z => !z.terra && z.boss !== "nian").length}`;
   const mh = matsHTML(); if ($("mats").innerHTML !== mh) $("mats").innerHTML = mh;
@@ -6660,7 +6705,7 @@ function step(dt) {
   }
   if (player.pos.y < -10) { player.fallTop = null; player.pos.y = surfaceY(Math.floor(player.pos.x), Math.floor(player.pos.z)); player.vel.set(0, 0, 0); }
   player.hurtT -= dt; player.regenT += dt;
-  if (!player.dead && player.hurtT <= 0 && player.hp < maxHp() && player.regenT > (unlocked.has("ankh") ? 1.5 : 3) * (unlocked.has("magatama") ? 0.6 : 1)) { player.hp = Math.min(maxHp(), player.hp + 1); player.regenT = 0; }
+  if (!player.dead && player.hurtT <= 0 && player.hp < maxHp() && player.regenT > (unlocked.has("ankh") ? 1.5 : 3) * (unlocked.has("magatama") ? 0.6 : 1) * (tombFight ? 2.5 : 1)) { player.hp = Math.min(maxHp(), player.hp + 1); player.regenT = 0; }
   // zombies
   if (night && !player.dead && !peaceful && WORLD !== "valley") { spawnT -= dt; const max = Math.min(16, 3 + dayNum * 2);
     if (spawnT <= 0 && zombies.filter(z => !z.mummy && !z.arena && !z.ghul).length < max && !zombies.some(z => z.ghul)) { spawnT = 3.5; spawnZombie(); } } // a ghul hunts alone: no divs while it's about
@@ -6794,7 +6839,7 @@ requestAnimationFrame(frame);
 window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { chinaFix1, chinaPart3, TB, tombFight: () => tombFight, spawnTerra, spawnNian, throwCracker, crackerBang, roomCleared, startFight, homecoming, tiles: () => tiles, bosses, maxHp, chq: () => chq, chnQuestSetup, chinaPart2, chinaInit, junk: () => junkObj, sailing: () => sailing, boardJunk, leaveJunk, useSteamer, useWheel, useKiln, chnTalk, toggleKite, kite: () => kiteObj, kiteOn: () => kiteOn, onWall, buildJunk, toHotbar, heading, CUST, junkPick, spawnGhul, placeLamp, rubLamp, djinnAnswer, grantWish, djinnTrick, djinnState: () => djinn && djinn.state, lampPos: () => djinn && djinn.pos, isNoon, noonIn, wakeDiv, spirits: () => ({ hideT, tinyT, petFloatT }), item, stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { scorched: () => scorched, fireballs: () => fireballs, flameLanes, spitFire, chinaFix1, chinaPart3, TB, tombFight: () => tombFight, spawnTerra, spawnNian, throwCracker, crackerBang, roomCleared, startFight, homecoming, tiles: () => tiles, bosses, maxHp, chq: () => chq, chnQuestSetup, chinaPart2, chinaInit, junk: () => junkObj, sailing: () => sailing, boardJunk, leaveJunk, useSteamer, useWheel, useKiln, chnTalk, toggleKite, kite: () => kiteObj, kiteOn: () => kiteOn, onWall, buildJunk, toHotbar, heading, CUST, junkPick, spawnGhul, placeLamp, rubLamp, djinnAnswer, grantWish, djinnTrick, djinnState: () => djinn && djinn.state, lampPos: () => djinn && djinn.pos, isNoon, noonIn, wakeDiv, spirits: () => ({ hideT, tinyT, petFloatT }), item, stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
