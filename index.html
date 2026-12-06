@@ -6730,6 +6730,7 @@ if (WORLD === "rome" && fresh) setTimeout(() => toast("🏛️ Welcome to Ancien
     $("backTitle").textContent = `Welcome back to ${WORLDS[WORLD].icon} ${WORLDS[WORLD].name}!`; $("backInfo").textContent = `You've completed ${questsDone} quests here.`; menu = "back"; show("back"); } }
 if (WORLD === "babylon" && fresh) setTimeout(() => toast("🦁 Welcome to Babylon, the greatest city of the ancient world! Follow the road to the blue Ishtar Gate. The great ziggurat waits at the end of the Processional Way. Ghost warriors roam at night!", true), 1500);
 function practiceStart() { // put the player at the start of the practice run, with full hearts and plenty of bangs
+  if (riding) dismount(true); if (sailing) leaveJunk(); if (kiteOn) toggleKite();
   const F = TB.FY; player.vel.set(0, 0, 0); player.hp = maxHp(); player.dead = false; player.fallTop = null;
   if (TRY === "tomb") { player.pos.set(85.5, F + 1.01, 89.5); yaw = Math.PI; } else { player.pos.set(97.5, F + 1.01, 126.5); yaw = Math.PI / 2; } pitch = 0;
   for (const zb of zombies.filter(z => !z.terra && z.boss !== "nian")) removeZombie(zb); }
