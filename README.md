@@ -187,8 +187,15 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
   - It pounces (watch it crouch, then dash; later it pounces twice), and roars a golden shockwave (jump it).
   - **Three phases:** at about ⅔ health it wakes two archers and a spearman and starts setting whole rows of the floor on fire; under ⅓ it gets faster, its shockwaves come in pairs, and the flames run in a cross.
   - If you're low on supplies, a bronze chest by its door tops you up to 6 🧨 and 12 🚀 each time you go in. Beat it for the **🧧 Red New Year robe** (5 more hearts) +5 💎 +5 🪙. A secret door opens in the north wall as a quick way out.
-- **🧪 Practice the tomb (for grown-ups):** `index.html?try=tomb` starts at the tomb's open gate, with all four halls in order. `index.html?try=nian` starts at the Nian's door. Both give 10 🧨 and 20 🚀, put you back at the start if you fall, and **save nothing**: open the normal link to go back to your real worlds.
+- **🧪 Practice the tomb (for grown-ups):** `index.html?try=tomb` starts at the tomb's open gate, with all four halls in order. `index.html?try=nian` starts at the Nian's door. See *Practice a boss fight* below.
 - **🌸 The way home:** after the Nian and 25 quests in China, the old time gate in the Nian's hall wakes up and leads home to the sakura world. The monks of Sakura Valley are waiting with fireworks, a **HOME AGAIN** screen, and the **🐉 Dragon Pearl** (5 more hearts). All your worlds and portals stay open afterwards.
+
+**🧪 Practice a boss fight (for grown-ups):** each link opens a throwaway copy of that world, right at the boss, with its lair unlocked, all that world's weapons (the best ones in the hotbar), what the fight needs and 2 healing potions. If you fall, you start there again. **Nothing is saved**, so your real worlds stay exactly as they were: open the normal link to go back.
+- 🦂 Scorpion King (Egypt, with the Sun Shield): `index.html?try=scorpion`
+- 🐉 Marduk's dragon (Babylon, with the Bow of Marduk): `index.html?try=dragon`
+- 🐘🛡 War elephant, then the Iron Centurion (Rome): `index.html?try=centurion`
+- 👹 White Div (Samarkand, at noon, with the Star Lantern): `index.html?try=div`
+- 🗿 The First Emperor's tomb, all four halls (China): `index.html?try=tomb`, or straight to the 🐲 Nian: `index.html?try=nian`
 
 **Going back:** when you return to a world you've played before, you can carry on or start its quests again. Your buildings stay, and an opened portal stays open.
 
