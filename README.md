@@ -165,7 +165,7 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
 
 **🏮 Ming China** (about 1500 AD), the far end of the Silk Road, and the last world before the journey home.
 - **A South China landscape:** steep karst peaks with pines clinging to the cliffs, a winding river into a misty lake with stone towers rising out of the water, terraced rice paddies, bamboo groves, willows and peach trees in blossom. Layers of misty mountains fade into the distance all round, like a Chinese ink painting.
-- **The Great Wall** runs along the mountain ridge in the north, with battlements, watchtowers and a gate tower with golden roof tiles at the pass. Stone steps cut into the ridge just east of the gate tower lead up onto the walkway.
+- **The Great Wall** runs along the mountain ridge in the north, with battlements, watchtowers and a gate tower with golden roof tiles at the pass. The gate tower stands on a solid brick gatehouse with a passage you can walk right through, and the road carries on north through the pass. Stone steps lead up onto the walkway just east of the gate, and four more staircases with brick rails climb the Wall's south side along its length.
 - **The town:** white walls, grey curved roofs, paper windows and red lanterns, a painted pailou gateway, a seven-storey pagoda by the river and an arched stone bridge.
 - **Magic, like Samarkand:** the Great Wall, the gate tower, the pagoda, the pailou, the bridge and the karst peaks can't be broken. Climb them, explore them, but you can't dig holes in them.
 - **At night: jiangshi**, the hopping ghosts of Chinese stories, in old robes and black hats with a yellow paper charm. They can't bend their knees, so they hop!
@@ -256,6 +256,7 @@ Each world also keeps its own buildings, animals and quest count. The pause scre
 | ![A swallow kite over the Great Wall](screenshots/china_kite.png) | ![The compass dial](screenshots/china_compass.png) |
 | ![Building the junk at the boatyard](screenshots/china_junk_build.png) | ![The junk under sail](screenshots/china_junk.png) |
 | ![Sailing to the harbour](screenshots/china_sailing.png) | ![The gate of the First Emperor's tomb](screenshots/china_tomb_gate.png) |
+| ![The gatehouse: walk right through](screenshots/china_wall_gate.png) | ![Stairs up the Great Wall](screenshots/china_wall_stairs.png) |
 | ![The burial mound among the karst peaks](screenshots/china_tomb_mound.png) | ![A spearman's strike lights up a cross of tiles](screenshots/china_tomb_spearmen.png) |
 | ![Kneeling terracotta archers](screenshots/china_tomb_archers.png) | ![The terracotta war chariot, stuck after a crash](screenshots/china_tomb_chariot.png) |
 | ![The Nian beast](screenshots/china_nian.png) | ![Firecrackers: BANG!](screenshots/china_nian_firecrackers.png) |
