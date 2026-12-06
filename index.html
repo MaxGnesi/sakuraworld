@@ -1826,7 +1826,7 @@ function updateVillagers(dt, night) {
       if (v.role === "gardener") { if (v.cheerT > 0) { v.cheerT -= dt; m.arms[0].rotation.x = m.arms[1].rotation.x = -2.9; m.body.position.y = Math.abs(Math.sin(v.phase * 1.4)) * 0.35; }
         else { m.body.position.y = 0; m.head.rotation.x = babq && babq.wet < 4 && v.talkT <= 0 ? 0.35 : 0; } } }
     else if (v.kind === "swim") { if (v.talkT <= 0) { v.pos.x += v.dir * 1.1 * dt; if (v.pos.x > 170 || v.pos.x < 153) { v.dir = -v.dir; v.pos.x = Math.max(153, Math.min(170, v.pos.x)); } } // lying flat, the head reaches ~1.9 ahead: turn before it pokes through the pool wall
-      v.yaw = v.dir > 0 ? Math.PI / 2 : -Math.PI / 2; m.arms[0].rotation.x = -v.phase; m.arms[1].rotation.x = -v.phase - Math.PI; m.legs[0].rotation.x = Math.sin(v.phase * 2) * 0.3; m.legs[1].rotation.x = -m.legs[0].rotation.x; }
+      v.yaw = v.dir > 0 ? Math.PI / 2 : -Math.PI / 2; m.arms[0].rotation.x = v.phase; m.arms[1].rotation.x = v.phase + Math.PI; /* front crawl: each hand reaches forward over the water, then pulls back underneath */ m.legs[0].rotation.x = Math.sin(v.phase * 2) * 0.3; m.legs[1].rotation.x = -m.legs[0].rotation.x; }
     else if (v.kind === "camel") { const t = v.route[v.ri], tx = t[0] - v.pos.x, tz = t[2] - v.pos.z, l = Math.hypot(tx, tz);
       if (v.talkT > 0) sw = 0; else if (l < 0.6) v.ri = (v.ri + 1) % v.route.length; else { v.pos.x += tx / l * 1.5 * dt; v.pos.z += tz / l * 1.5 * dt; v.yaw = Math.atan2(tx, tz); sw = Math.sin(v.phase * 0.7) * 0.5; }
       v.pos.y += (surfaceY(Math.floor(v.pos.x), Math.floor(v.pos.z)) - v.pos.y) * Math.min(1, dt * 6); const cg = v.camel; cg.legs[0].rotation.x = cg.legs[3].rotation.x = sw; cg.legs[1].rotation.x = cg.legs[2].rotation.x = -sw;
