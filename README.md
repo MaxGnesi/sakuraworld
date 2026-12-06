@@ -8,6 +8,8 @@ A block-building adventure that starts in a world of cherry blossoms and travels
 
 **▶ Play it here: https://maxgnesi.github.io/sakuraworld/**
 
+**Starting again:** on the pause screen, **Reset this world** starts only the world you're in again; **Start the whole journey again** deletes every world, your gear, pets and jewels, and begins again in Sakura World (both ask twice; make a 💾 backup first if you might want your journey back).
+
 **On an Android tablet or phone:** open the link in Chrome, then ⋮ → **Install app** (or **Add to Home screen**). The game gets its own 🌸 icon and opens full screen in landscape, with no browser bar. On an iPad: Safari → Share → **Add to Home Screen**.
 
 Or download the files and open `index.html` in Chrome or Firefox. Click **Play**, or press **+** on a controller. The game saves by itself in your browser.

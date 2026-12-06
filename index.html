@@ -166,7 +166,7 @@
   <div class="row"><button class="btn peaceBtn"></button> <button class="btn jumpPick">🎮 Choose jump button</button></div>
   <div class="row"><button class="btn" id="musBtn"></button> <button class="btn" id="sndBtn"></button></div>
   <div class="row"><button class="btn alt" id="exportWorld" title="The game saves by itself. This makes a backup file of your whole journey: every world, your gear, cat, pets and jewel box">💾 Back up the whole journey</button> <button class="btn alt" id="importWorld" title="Replaces this journey with the one in a backup file">📂 Load a backup</button>
-    <button class="btn alt" id="showHelp">Controls (H)</button> <button class="btn alt" id="newworld">Reset this world</button></div>
+    <button class="btn alt" id="showHelp">Controls (H)</button> <button class="btn alt" id="newworld">Reset this world</button> <button class="btn alt" id="newjourney" title="Delete every world, your gear, pets and jewels, and start again in Sakura World">Start the whole journey again</button></div>
   <input type="file" id="importFile" accept=".json,application/json" style="display:none">
   <div class="keys">
     <b>Tip</b><span>Zombies can't break blocks, open doors or climb walls 2 blocks high.</span>
@@ -7634,6 +7634,12 @@ $("bonusQ").onclick = () => { if (!quest || !quest.done) return; newQuest(); nex
 $("storyGo").onclick = () => { menu = null; show("title"); }; $("finaleOk").onclick = closeMenu; $("backGo").onclick = closeMenu;
 $("backReset").onclick = () => { questsDone = 0; newQuest(); saveDirty = true; save(); closeMenu(); };
 $("respawn").onclick = () => { respawn(); resume(); };
+$("newjourney").onclick = () => { // a brand-new game: every world, gear, pets, jewels and boss wins are deleted; this device's settings stay
+  if (!confirm("Start the whole journey again from the very beginning?\n\nEVERY world is deleted (Sakura World, the Valley, Egypt, Babylon, Rome, Samarkand, China), with all your gear, pets, jewels and boss wins.\n\nTip: press Cancel and use 💾 Backup first if you might want this journey back.")) return;
+  if (!confirm("Really delete the whole journey? This can't be undone.")) return;
+  noSave = true; const SETTINGS = ["sakuraworld_peaceful", "sakuraworld_fov", "sakuraworld_jumpbtn2", "sakuraworld_citymap"];
+  for (const k of Object.keys(localStorage)) if (k.startsWith("sakuraworld") && !SETTINGS.includes(k)) localStorage.removeItem(k);
+  location.reload(); };
 $("newworld").onclick = () => { const nm = WORLDS[WORLD].name; // start this world again from scratch; the other worlds stay as they are
   if (!confirm(`Reset ${nm} and start it again from the very beginning?\n\nEverything in ${nm} is deleted: buildings, items, quests and treasures. Your other worlds stay as they are.`)) return;
   if (!confirm(`Really reset ${nm}? This can't be undone.`)) return;
