@@ -2856,7 +2856,8 @@ function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and t
   if (zb.boss === "dragon" && src) { const f = new THREE.Vector3(Math.sin(zb.mesh.g.rotation.y), 0, Math.cos(zb.mesh.g.rotation.y)), mouth = zb.open && dir && f.dot(dir) < -0.2;
     if (!mouth) { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xfff2a0, 5, 2); dmg *= 0.3; bossTip("🐉 Its golden scales turn most arrows aside… In the old story, Marduk shot his arrow into the monster's open mouth. Wait until it rears up to roar: its throat glows gold!"); }
     else { dmg *= src === "marduk" ? 1.25 : 1.2; burst(zb.pos.x, zb.pos.y + 3, zb.pos.z, 0xffe060, 14, 4); if (src === "marduk" && zb.state !== "stagger") { zb.state = "stagger"; zb.st = 1.2; tone("square", 300, 120, 0.4, 0.2); toast("🎯 Right in the mouth! The dragon chokes on its own fire!"); } } }
-  if (zb.boss === "dragon") { if (!src) { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xfff2a0, 8, 3); bossTip("🐉 Clang! Blades bounce off its golden scales… In the old story, Marduk beat a dragon with his bow."); return; }
+  if (zb.boss === "dragon") { if (!src) { tone("square", 1000, 700, 0.08, 0.06); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xfff2a0, 5, 2); dmg *= 0.5; // blades only scratch its golden scales…
+      zb.blades = (zb.blades || 0) + 1; if (zb.blades >= 3 && !["spin", "crouch", "leap", "stagger"].includes(zb.state)) { zb.blades = 0; zb.state = "spin"; zb.st = 0.45; tone("sawtooth", 160, 420, 0.45, 0.18); noiseBurst(0.4, 0.3, 600); } } // …and after a few cuts it spins round
     if (src === "marduk") dmg *= 2; }
   if (zb.pharaoh && jarsLeft()) { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xf2c440, 10, 3);
     bossTip(`👑 A golden glow protects the Pharaoh! In old Egypt, canopic jars kept a mummy safe. Four jars hold his power: find them in the corners of the labyrinth and smash them! (${jarsLeft()} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}, as you face in from the entrance` : ". Kenji's market stall sells a 🔮 Crystal of Seeing that shows where they are"})`); return; }
@@ -2876,7 +2877,7 @@ function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and t
     zb.blockT = 1.2; tone("square", 1100, 800, 0.08, 0.12); noiseBurst(0.04, 0.2, 2500); burst(zb.pos.x, zb.pos.y + 1.2, zb.pos.z, 0xfff2a0, 8, 3); zb.vel.x += dir.x * 2; zb.vel.z += dir.z * 2;
     if (!shieldTip) { shieldTip = true; toast("🛡 Blocked by the shield! Hold the attack button and let go for a charged slash: it breaks through."); } return; }
   if (zb.boss === "centurion" && zb.shieldDown > 0) { zb.taken = (zb.taken || 0) + dmg; if (zb.taken >= 45) zb.bash = true; }
-  zb.hp -= dmg * (peaceful ? 2 : 1) * ((zb.boss || zb.pharaoh) && unlocked.has("kusanagi") ? 1.5 : 1); zb.hurtT = 0.25; { const kb = zb.terra || zb.boss === "nian" ? 0.12 : 1; zb.vel.x += dir.x * 6 * kb; zb.vel.z += dir.z * 6 * kb; zb.vel.y = 4 * kb; } SFX.hit(); // heavy clay statues hardly budge
+  zb.hp -= dmg * (peaceful ? 2 : 1) * ((zb.boss || zb.pharaoh) && unlocked.has("kusanagi") ? 1.5 : 1); zb.hurtT = 0.25; { const kb = zb.terra || zb.boss === "nian" || zb.boss === "dragon" ? 0.12 : 1; zb.vel.x += dir.x * 6 * kb; zb.vel.z += dir.z * 6 * kb; zb.vel.y = 4 * kb; } SFX.hit(); // heavy clay statues hardly budge
   if (zb.hp <= 0) { kills++; burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, zb.lion ? 0xd6a04a : zb.arena ? 0xc8963a : zb.mummy ? 0xd9cfae : 0x5c9a48, 16, 4); SFX.die(); removeZombie(zb); if (!zb.boss) questEvent(zb.arena ? "arena" : "kill");
     if (zb.boss) bossDown(zb);
     if (zb.pharaoh && tomb) { tomb.pharaohDown = true; saveDirty = true; SFX.fanfare(); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xf2c440, 30, 5); toast("👑 The Pharaoh is defeated! Now open his treasure chest.", true); } }
@@ -3095,13 +3096,16 @@ function updateBoss(zb, dt) {
       const rx = p.x - zb.pos.x, rz = p.z - zb.pos.z, along = rx * zb.fdx + rz * zb.fdz, side = Math.abs(rx * zb.fdz - rz * zb.fdx); zb.tick -= dt;
       if (alive && along > 0.5 && along < reach && side < 0.6 + along * 0.45 && Math.abs(p.y - zb.pos.y) < 2.5 && zb.tick <= 0) { zb.tick = 0.45; hurtPlayer(2, zb.fdx, zb.fdz); bossTip("🔥 Dragon fire! When it rears up and roars, run to the side."); }
       if (zb.st <= 0) { zb.state = "walk"; zb.fireT = (stage === 3 ? 3.2 : stage === 2 ? 4 : 5.5) + Math.random() * 2; } }
+    else if (zb.state === "spin") { want = 0; face = m.g.rotation.y + dt * 15; m.tail.rotation.y = 1.2; // a full turn: the scorpion tail sweeps all round it
+      if (zb.st <= 0) { noiseBurst(0.2, 0.6, 500); if (alive && dist < 4.3 && Math.abs(p.y - zb.pos.y) < 2) { hurtPlayer(5, fx * 3, fz * 3); bossTip("🐉 After a few sword cuts it spins round and whips you with its tail! Strike two or three times, then jump back or dodge (Q / Y)."); }
+        zb.state = "walk"; zb.atkT = 0.8; zb.fireT = Math.min(zb.fireT, 1.5); } }
     else if (zb.state === "stagger") { want = 0; face = m.g.rotation.y + Math.sin(clock * 25) * 0.06; if (Math.random() < dt * 6) burst(zb.pos.x, zb.pos.y + 3.4, zb.pos.z, 0xffe27a, 1, 1);
       if (zb.st <= 0) { zb.state = "walk"; zb.fireT = 2.5; } }
     zb.open = zb.state === "rear" || zb.state === "fire" || zb.state === "stagger"; // jaws wide open, the throat glowing gold
     if (!m.throat) { m.throat = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.5), new THREE.MeshBasicMaterial({ color: 0xffe060 })); m.throat.position.set(0, -0.1, 0.35); m.head.add(m.throat); }
     m.throat.visible = zb.open; if (zb.open) m.throat.material.color.setHex(Math.sin(clock * 18) > 0 ? 0xffe060 : 0xff9a20);
     m.neck.rotation.x = zb.state === "rear" ? -0.5 : zb.state === "fire" ? 0.35 : zb.state === "crouch" ? 0.5 : Math.sin(clock * 2) * 0.08;
-    m.jaw.rotation.x = zb.open ? 0.7 : zb.atkT > 1.0 ? 0.4 : 0.05; if (zb.state !== "sweep") m.tail.rotation.y = Math.sin(clock * 2.2) * 0.35;
+    m.jaw.rotation.x = zb.open ? 0.7 : zb.atkT > 1.0 ? 0.4 : 0.05; if (zb.state !== "sweep" && zb.state !== "spin") m.tail.rotation.y = Math.sin(clock * 2.2) * 0.35;
     if (zig) { zb.pos.x = Math.max(zig.cx - 7, Math.min(zig.cx + 3, zb.pos.x)); zb.pos.z = Math.max(zig.cz - 7, Math.min(zig.cz + 8, zb.pos.z)); } } // it stays on top of the ziggurat
   if (zb.state !== "charge" && zb.state !== "sting" && zb.state !== "leap" && zb.state !== "rush") { zb.vel.x += (fx * want - zb.vel.x) * Math.min(1, dt * 6); zb.vel.z += (fz * want - zb.vel.z) * Math.min(1, dt * 6); }
   zb.vel.y -= 28 * dt; moveEntity(zb, dt);
