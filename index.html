@@ -4410,7 +4410,7 @@ addItem("tate", { gear: true, icon: "🛡️", name: "Tate (samurai shield)", ne
 addItem("sandals", { gear: true, icon: "🩴", name: "Papyrus sandals", need: "shop", desc: "Light Egyptian sandals woven from papyrus: you walk and run faster" });
 addItem("amulet", { gear: true, icon: "🧿", name: "Lapis amulet", need: "shop", desc: "A blue lapis lazuli charm from Babylon: 2 extra hearts" });
 addItem("galea", { gear: true, icon: "🪖", name: "Galea (legion helmet)", need: "shop", desc: "A Roman soldier's helmet: falls hurt you half as much" });
-addItem("scarab", { gear: true, icon: "🪲", name: "Scarab of Khepri", need: "sphx", desc: "If you fall, it brings you back to life once a day. From the lost pharaoh's tomb under the Sphinx!" });
+addItem("khepri", { gear: true, icon: "🌅", name: "Scarab of Khepri", need: "sphx", desc: "If you fall, it brings you back to life once a day. From the lost pharaoh's tomb under the Sphinx!" });
 addItem("crown", { gear: true, icon: "👑", name: "Pharaoh's crown", need: "tomb", desc: "5 extra hearts. Only in the mummy's tomb!" });
 addItem("scutum", { gear: true, icon: "🛡", name: "Scutum (Roman shield)", need: "arena", desc: "A legionary's big shield. Everything hurts you less" });
 addItem("sunshield", { gear: true, icon: "☀️", name: "Sun Shield", need: "pyramid", desc: "A golden shield blessed by the sun god Ra. Scorpion poison can't hurt you" });
@@ -6247,7 +6247,7 @@ function hurtPlayer(n, kx, kz, fall) {
   player.hp -= n * tombFloor(armour() * (unlocked.has("scutum") ? 0.8 : 1) * (unlocked.has("tate") ? 0.85 : 1) * (unlocked.has("ikat") ? 0.85 : 1) * (fall && unlocked.has("galea") ? 0.5 : 1) * (peaceful ? 0.5 : 1) * (!fall && unlocked.has("yata") && zombies.some(z => (z.boss || z.pharaoh) && z.pos.distanceTo(player.pos) < 30) ? 0.5 : 1)); player.hurtT = 5; SFX.hurt(); // peaceful: everything hurts half as much
   player.vel.x += kx * 7; player.vel.z += kz * 7; player.vel.y = Math.max(player.vel.y, 4);
   const h = $("hurt"); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 180);
-  if (player.hp <= 0.01 && unlocked.has("scarab") && scarabDay !== dayNum) { scarabDay = dayNum; player.hp = Math.ceil(maxHp() / 2); SFX.fanfare(); burst(player.pos.x, player.pos.y + 1, player.pos.z, 0x3ad0a0, 40, 5); toast("🪲 The <b>Scarab of Khepri</b> glows… you rise again with half your hearts! (once a day)", true); return; }
+  if (player.hp <= 0.01 && unlocked.has("khepri") && scarabDay !== dayNum) { scarabDay = dayNum; player.hp = Math.ceil(maxHp() / 2); SFX.fanfare(); burst(player.pos.x, player.pos.y + 1, player.pos.z, 0x3ad0a0, 40, 5); toast("🪲 The <b>Scarab of Khepri</b> glows… you rise again with half your hearts! (once a day)", true); return; }
   if (player.hp <= 0.01) { player.hp = 0; player.dead = true; if (riding) dismount(); if (sailing) leaveJunk(); if (quest && quest.type === "survive" && !quest.done) { quest.failed = true; hudCache = ""; } document.exitPointerLock && document.exitPointerLock(); if (padPlay) leaveGame();
     $("deadInfo").textContent = `You survived until day ${dayNum} · ${FOE.many} defeated: ${kills}. You keep all your things.`; show("dead"); }
 }
@@ -6504,7 +6504,7 @@ function openTreasure(x, y, z) {
   const qchest = quest && (quest.type === "treasure" || quest.type === "cave" || quest.type === "pyramid") && !quest.done && quest.chest.join() === [x, y, z].join();
   if (pyr && pyr.style && !pyr.looted) pyramidPrize(pyr, qchest ? 4700 : 300); // each pyramid's own treasure, only once
   const site = egySites.find(st => st.chest && st.chest.join() === [x, y, z].join());
-  if (site && !site.looted && site.key === "sphx") { site.looted = true; unlock("scarab"); mats.gold += 10; mats.diamond += 5; saveDirty = true;
+  if (site && !site.looted && site.key === "sphx") { site.looted = true; unlock("khepri"); mats.gold += 10; mats.diamond += 5; saveDirty = true;
     setTimeout(() => { SFX.fanfare(); burst(player.pos.x, player.pos.y + 2, player.pos.z, 0x3ad0a0, 40, 6); toast("🪲 The Lost Pharaoh's treasure: the <b>Scarab of Khepri</b>! If you fall in battle, it brings you back to life once a day. +10 🪙 Gold, +5 💎 Diamonds!<br><i>Egyptians wore scarab beetles as lucky charms. They believed the god Khepri rolled the sun across the sky, like a beetle rolls its ball of dung!</i>", true); }, qchest ? 4700 : 300); }
   else if (site && !site.looted) { site.looted = true; mats.diamond += 3; mats.gold += 5; saveDirty = true;
     setTimeout(() => { SFX.fanfare(); toast("☀️ The treasure of Abu Simbel: +3 💎 Diamonds, +5 🪙 Gold!<br><i>Twice a year the rising sun shines all the way in here and lights up these gods.</i>", true); }, qchest ? 4700 : 300); }
