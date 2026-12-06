@@ -2060,6 +2060,40 @@ function buildPortal(px, pz, to, need) {
   portals.push({ x: px, y: y - 1, z: pz, to, need });
 }
 let farm = null; // Sakura Valley: { x0, z0, x1, z1 } of the farmhouse and paddock
+function oldHouse(hx, hz, G) { // the first farmhouse: log corners, plank walls, glass windows, a wooden roof (to find it, and restyle it)
+  const m = new Map(), put = (x, y, z, b) => m.set(x + "," + y + "," + z, b);
+  for (let x = hx; x <= hx + 6; x++) for (let z = hz; z <= hz + 6; z++) { put(x, G, z, PLANKS); const ex = x === hx || x === hx + 6, ez = z === hz || z === hz + 6; if (ex || ez) for (let y = G + 1; y <= G + 4; y++) put(x, y, z, ex && ez ? LOG : PLANKS); }
+  for (const [x, z] of [[hx + 3, hz], [hx + 3, hz + 6], [hx, hz + 3], [hx + 6, hz + 1], [hx + 6, hz + 5]]) { put(x, G + 2, z, GLASS); put(x, G + 3, z, GLASS); }
+  for (let k = 0; k <= 3; k++) { const y = G + 5 + k; for (let x = hx - 1; x <= hx + 7; x++) { put(x, y, hz - 1 + k, STAIR_W + 2); put(x, y, hz + 7 - k, STAIR_W + 3); } for (const x of [hx, hx + 6]) for (let z = hz + k; z <= hz + 6 - k; z++) put(x, y, z, PLANKS); }
+  for (let x = hx - 1; x <= hx + 7; x++) put(x, G + 8, hz + 3, PLANKS); put(hx + 6, G + 1, hz + 3, DOOR_B); put(hx + 6, G + 2, hz + 3, DOOR_B); return m; }
+function buildMinka(hx, hz, G, put, mig) { // a minka, a Japanese farmhouse: tatami inside, timber posts, white plaster and paper screens, a wide grey-tiled hip roof with upturned corners, a veranda
+  const want = new Map(), w = (x, y, z, b) => want.set(x + "," + y + "," + z, b);
+  for (let x = hx; x <= hx + 6; x++) for (let z = hz; z <= hz + 6; z++) { const ex = x === hx || x === hx + 6, ez = z === hz || z === hz + 6; w(x, G, z, ex || ez ? PLANKS : TATAMI);
+    if (ex || ez) { const post = (ex && ez) || (ex && z === hz + 3) || (ez && x === hx + 3) || (x === hx + 6 && (z === hz + 2 || z === hz + 4));
+      for (let y = G + 1; y <= G + 4; y++) w(x, y, z, post || y === G + 4 ? LOG : y === G + 1 ? PLASTER : SHOJI); } }
+  w(hx + 6, G + 1, hz + 3, DOOR_B); w(hx + 6, G + 2, hz + 3, DOOR_B); w(hx + 6, G + 3, hz + 3, SHOJI); // the door, facing the paddock
+  for (let z = hz; z <= hz + 6; z++) w(hx + 7, G, z, PLANKS); // the engawa, a wooden veranda along the front
+  const roof = [[2, 0], [0, 1], [-1, 2], [-2, 3]]; // [overhang, layer]: wide eaves, then the hip roof narrows up to a ridge
+  for (const [o, k] of roof) for (let x = hx - o; x <= hx + 6 + o; x++) for (let z = hz - o; z <= hz + 6 + o; z++) { const y = G + 5 + k; w(x, y, z, ROOF_GREY); }
+  for (const [x, z] of [[hx - 2, hz - 2], [hx + 8, hz - 2], [hx - 2, hz + 8], [hx + 8, hz + 8]]) w(x, G + 6, z, ROOF_GREY); // the corners turn up
+  for (let z = hz + 2; z <= hz + 4; z++) w(hx + 3, G + 9, z, ROOF_GREY); // the ridge
+  w(hx + 7, G + 4, hz + 1, LANTERN); w(hx + 8, G + 1, hz + 5, COBBLE); w(hx + 8, G + 2, hz + 5, TORO_LIT); w(hx + 8, G + 3, hz + 5, STONE); // a lantern on the veranda, a stone lantern by the path
+  if (!mig) { for (const [k, b] of want) { const [x, y, z] = k.split(",").map(Number); put(x, y, z, b); }
+    put(hx + 1, G + 1, hz + 1, BED); put(hx + 5, G + 1, hz + 1, CHEST); put(hx + 1, G + 1, hz + 5, FORGE); put(hx + 5, G + 1, hz + 5, LANTERN); return true; }
+  const old = oldHouse(hx, hz, G), same = (a, b) => a === b || (isDoor(a) && isDoor(b)), FREE = new Set([AIR, GRASS, DIRT, PETALGRASS, COBBLE, SAND]); let n = 0;
+  for (const [k, b] of want) { const [x, y, z] = k.split(","). map(Number), cur = get(x, y, z), o = old.get(k); // only blocks still as the first house had them, or empty ground
+    if (isDoor(b) && isDoor(cur)) continue; if (o !== undefined ? same(cur, o) : (FREE.has(cur) || LEAFY[cur]) && (cur !== COBBLE || y === G)) { setB(x, y, z, b); n++; } }
+  for (const [k, o] of old) if (!want.has(k)) { const [x, y, z] = k.split(",").map(Number); if (same(get(x, y, z), o)) setB(x, y, z, AIR); }
+  return n > 0; }
+function findOldHouse() { // older valleys: where is the first farmhouse? (four log corners and the roof ridge)
+  for (let x = SPAWN_X - 45; x <= SPAWN_X + 40; x++) for (let z = SPAWN_Z - 45; z <= SPAWN_Z + 40; z++) for (let y = 2; y < H - 10; y++) {
+    if (get(x, y, z) !== LOG || get(x, y - 1, z) === LOG) continue; let ok = true;
+    for (const [dx, dz] of [[0, 0], [6, 0], [0, 6], [6, 6]]) for (let k = 0; k < 4 && ok; k++) if (get(x + dx, y + k, z + dz) !== LOG) ok = false;
+    if (ok && get(x + 3, y + 7, z + 3) === PLANKS && get(x + 3, y - 1, z + 3) === PLANKS) return [x, z, y - 1]; }
+  return null; }
+let minkaV1 = false;
+function minkaUpdate() { minkaV1 = true; saveDirty = true; const h = findOldHouse(); if (!h || !buildMinka(h[0], h[1], h[2], null, true)) return false;
+  setTimeout(() => toast("🏡 Your farmhouse in the Valley is now a <b>minka</b>, a Japanese farmhouse: tatami mats, paper screens, a grey-tiled roof and a veranda with lanterns. Everything inside is where you left it.", true), 5000); return true; }
 function addFarm() { // a little farmhouse (bed, chest, forge, lantern), a campfire, and a fenced paddock with a gate for three horses
   const G = surfaceY(SPAWN_X, SPAWN_Z) - 1, PX = 24, PZ = 14;
   const plots = [[SPAWN_X + 5, SPAWN_Z - 7], [SPAWN_X - PX - 5, SPAWN_Z - 7], [SPAWN_X - 12, SPAWN_Z - PZ - 5], [SPAWN_X - 12, SPAWN_Z + 6]];
@@ -2069,17 +2103,9 @@ function addFarm() { // a little farmhouse (bed, chest, forge, lantern), a campf
     for (let y = 1; y < G; y++) { const b = get(x, y, z); if (!b || b === WATER || LEAFY[b] || isLog(b)) put(x, y, z, y < G - 3 ? STONE : DIRT); }
     put(x, G, z, GRASS); for (let y = G + 1; y < H; y++) put(x, y, z, AIR); }
   for (let x = ox - 4; x <= ox + PX + 3; x++) for (let z = oz - 4; z <= oz + PZ + 3; z++) for (let y = G; y < H; y++) { const b = get(x, y, z); if (LEAFY[b] || isLog(b)) put(x, y, z, AIR); } // no tree half-cut at the edge
-  const hx = ox + 1, hz = oz + 3; // the house: 7 x 7, log corners, plank walls, glass windows, a wooden roof
-  for (let x = hx; x <= hx + 6; x++) for (let z = hz; z <= hz + 6; z++) { put(x, G, z, PLANKS); const edgeX = x === hx || x === hx + 6, edgeZ = z === hz || z === hz + 6;
-    if (edgeX || edgeZ) for (let y = G + 1; y <= G + 4; y++) put(x, y, z, edgeX && edgeZ ? LOG : PLANKS); }
-  for (const [x, z] of [[hx + 3, hz], [hx + 3, hz + 6], [hx, hz + 3], [hx + 6, hz + 1], [hx + 6, hz + 5]]) { put(x, G + 2, z, GLASS); put(x, G + 3, z, GLASS); }
-  for (let k = 0; k <= 3; k++) { const y = G + 5 + k;
-    for (let x = hx - 1; x <= hx + 7; x++) { put(x, y, hz - 1 + k, STAIR_W + 2); put(x, y, hz + 7 - k, STAIR_W + 3); }
-    for (const x of [hx, hx + 6]) for (let z = hz + k; z <= hz + 6 - k; z++) put(x, y, z, PLANKS); }
-  for (let x = hx - 1; x <= hx + 7; x++) put(x, G + 8, hz + 3, PLANKS); // the ridge
-  put(hx + 6, G + 1, hz + 3, DOOR_B); put(hx + 6, G + 2, hz + 3, DOOR_B); // the door faces the paddock
-  put(hx + 1, G + 1, hz + 1, BED); put(hx + 5, G + 1, hz + 1, CHEST); put(hx + 1, G + 1, hz + 5, FORGE); put(hx + 5, G + 1, hz + 5, LANTERN);
+  const hx = ox + 1, hz = oz + 3; // the house: a Japanese minka, 7 x 7
   for (let x = hx + 7; x <= ox + 9; x++) put(x, G, hz + 3, COBBLE); // a little path to the paddock gate
+  buildMinka(hx, hz, G, put, false); minkaV1 = true;
   put(ox + 8, G + 1, oz + 10, CAMPFIRE);
   const px0 = ox + 10, px1 = ox + PX - 1, pz0 = oz + 1, pz1 = oz + PZ - 2; // the paddock: a fence with a gate, room for three horses
   for (let x = px0; x <= px1; x++) for (let z = pz0; z <= pz1; z++) if (x === px0 || x === px1 || z === pz0 || z === pz1) put(x, G + 1, z, FENCE);
@@ -2612,6 +2638,10 @@ paint(T.PETAL_TOP, (x, y, R) => R() < 0.3 ? jit(R, PINKS[Math.floor(R() * 4)], 1
 paint(T.PETAL_SIDE, (x, y, R) => { const edge = 3 + ((x * 7) % 3 === 0 ? 1 : 0); return y < edge ? (R() < 0.3 ? jit(R, PINKS[1], 14) : jit(R, [96, 160, 56], 30)) : jit(R, [134, 96, 67], 30); }, 18);
 paint(T.DOOR_LOW, (x, y, R) => (x === 0 || x === 15 || y === 15) ? [92, 62, 32] : (x === 12 && (y === 2 || y === 3)) ? [60, 60, 66] : doorWood(x, y, R), 19);
 paint(T.DOOR_UP, (x, y, R) => (x === 0 || x === 15 || y === 0) ? [92, 62, 32] : ((x >= 2 && x <= 6 || x >= 9 && x <= 13) && (y >= 2 && y <= 6 || y >= 9 && y <= 13)) ? [0, 0, 0, 0] : doorWood(x, y, R), 20);
+if (WORLD === "sakura" || WORLD === "valley") { // in Japan the doors are sliding shoji: a dark wooden frame, a grid of white paper, a wooden kick panel and a little pull
+  const fr = [58, 40, 26], paper = (x, y, R) => jit(R, [242, 236, 218], 8), grid = (x, y) => x % 5 === 0 || y % 5 === 0;
+  paint(T.DOOR_LOW, (x, y, R) => x <= 1 || x >= 14 || y === 15 ? fr : y >= 9 ? (y === 9 ? fr : doorWood(x, y, R)) : x === 11 && y >= 3 && y <= 5 ? [30, 20, 14] : grid(x, y) ? fr : paper(x, y, R), 19);
+  paint(T.DOOR_UP, (x, y, R) => x <= 1 || x >= 14 || y <= 1 ? fr : grid(x, y) ? fr : paper(x, y, R), 20); }
 paint(T.WATER, (x, y, R) => { const w = Math.sin(x * 0.8 + y * 0.3) + Math.sin(y * 0.9 - x * 0.2); return w > 1.2 ? [120, 180, 240, 170] : jit(R, [40, 105, 205], 16).concat(150); }, 21);
 const ore = col => (x, y, R) => { const s = ((x * 7 + y * 3) % 11 < 2 || (x * 3 + y * 5) % 13 === 0) && x > 1 && x < 14 && y > 1 && y < 14; return s ? jit(R, col, 30) : stoneCol(R); };
 paint(T.COAL_ORE, ore([30, 30, 34]), 22);
@@ -4782,7 +4812,7 @@ for (const [b, name] of [[GRASS, "Grass"], [PETALGRASS, "Petal grass"], [DIRT, "
   [LOG, "Oak log"], [CHERRY, "Cherry log"], [BIRCH, "Birch log"], [PINE, "Pine log"], [LEAVES, "Oak leaves"], [BLOSSOM, "Blossom"], [BIRCH_LEAVES, "Birch leaves"], [PINE_LEAVES, "Pine needles"],
   [MAPLE_LEAVES, "Maple leaves"], [GLASS, "Glass"], [WATER, "Water"], [SNOW, "Snow"], [SANDSTONE, "Sandstone"], [PALM, "Palm log"], [PALM_LEAVES, "Palm leaves"], [MARBLE, "Marble"], [ROOF, "Roof tiles"], [GRANITE, "Granite (very hard)"]]) addItem("b" + b, { block: b, name });
 for (const [b, name] of [[MUDBRICK, "Mud bricks"], [GLAZED, "Blue glazed bricks (Ishtar Gate)"], [GLAZED_LION, "Lion tile (Ishtar Gate)"], [GLAZED_DRAGON, "Dragon tile (Ishtar Gate)"], [BASALT, "Basalt with cuneiform writing"]]) addItem("b" + b, { block: b, name });
-for (const [b, name] of [[ROOF_GREY, "Grey roof tiles (China)"], [ROOF_GOLD, "Golden roof tiles"], [WALLBRICK, "Great Wall brick"], [PLASTER, "White plaster"], [PORCELAIN, "Blue-and-white porcelain"], [REDLANTERN, "Red lantern (glows)"], [BAMBOO, "Bamboo"], [KARST, "Karst limestone"], [TILE_BLUE, "Turquoise tiles (Samarkand)"], [DOME, "Blue dome tiles"], [MAJOLICA, "Star mosaic"], [KUFIC, "Kufic brick (blue patterns)"], [CARPET, "Silk carpet"], [SUZANI, "Suzani embroidery"], [MELON, "Melon"], [GRAPE, "Grape vine"], [SACK, "Sack"], [SPICE, "Sack of spices"], [GRAIN, "Sack of rice"], [SILKBOLT, "Bolts of silk"]]) addItem("b" + b, { block: b, name });
+for (const [b, name] of [[ROOF_GREY, "Grey roof tiles (China and Japan)"], [ROOF_GOLD, "Golden roof tiles"], [WALLBRICK, "Great Wall brick"], [PLASTER, "White plaster"], [PORCELAIN, "Blue-and-white porcelain"], [REDLANTERN, "Red lantern (glows)"], [BAMBOO, "Bamboo"], [KARST, "Karst limestone"], [TILE_BLUE, "Turquoise tiles (Samarkand)"], [DOME, "Blue dome tiles"], [MAJOLICA, "Star mosaic"], [KUFIC, "Kufic brick (blue patterns)"], [CARPET, "Silk carpet"], [SUZANI, "Suzani embroidery"], [MELON, "Melon"], [GRAPE, "Grape vine"], [SACK, "Sack"], [SPICE, "Sack of spices"], [GRAIN, "Sack of rice"], [SILKBOLT, "Bolts of silk"]]) addItem("b" + b, { block: b, name });
 for (const [b, name] of [[ROSE, "Red roses"], [LILY, "White lilies"], [IRIS, "Purple irises"], [JASMINE, "Jasmine bush"]]) addItem("b" + b, { block: b, name });
 addItem("b" + LANTERN, { block: LANTERN, name: "Lantern (glows; hold it to light up caves)" });
 for (const [b, name] of [[SHOJI, "Shoji paper screen"], [TATAMI, "Tatami mat"], [LACQUER, "Red lacquer wood (for torii gates)"], [MOSAIC, "Roman mosaic"]]) addItem("b" + b, { block: b, name });
@@ -4877,6 +4907,7 @@ function toggleDoor(x, y, z) {
   const b = get(x, y, z), opening = b <= DOOR_B, nb = opening ? b + 2 : b - 2;
   if (!opening && cells.some(cy => cellHasEntity(x, cy, z))) return; // someone is standing in the doorway
   for (const cy of cells) setB(x, cy, z, nb);
+  if (WORLD === "sakura" || WORLD === "valley") { noiseBurst(0.22, 0.12, 2600); tone("triangle", 160, 120, 0.05, 0.25); cool = 0.25; return; } // shhhk: a shoji slides
   tone("triangle", opening ? 300 : 200, opening ? 180 : 120, 0.12, 0.2); noiseBurst(0.06, 0.3, 700); cool = 0.25;
 }
 function targetZombie(o, d, max) { let best = null, bt = max; for (const zb of zombies) { const [mn, mx] = zBox(zb), t = rayBox(o, d, mn, mx); if (t != null && t < bt) { bt = t; best = zb; } } return best ? { zb: best, t: bt } : null; }
@@ -7626,7 +7657,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, swapDay, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
-      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, qtypes: [...doneTypes], paintV1: paintedV1 ? 1 : 0, placed: [...placedSet], egy: egySites, romq, sakq, shop, hawara, temple, fruitR, babq, samq, chq, prizesV3: 1, egyptV2: 1, pyrV4: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
+      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, qtypes: [...doneTypes], paintV1: paintedV1 ? 1 : 0, placed: [...placedSet], egy: egySites, romq, sakq, minka: minkaV1 ? 1 : 0, shop, hawara, temple, fruitR, babq, samq, chq, prizesV3: 1, egyptV2: 1, pyrV4: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && (ITEMS[k].gear || ITEMS[k].tool === "potion")), potions: Object.fromEntries(POTIONS.map(k => [k, mats[k] || 0])), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) { if (!saveWarned) { saveWarned = true; toast("⚠️ The game couldn't save: the browser's storage is full! Pause and use 💾 Export to keep a copy of your worlds.", true); } }
 }
 const POTIONS = ["potion_heal", "potion_swift", "potion_crane"];
@@ -7676,7 +7707,7 @@ function load() {
     if (WORLD === "china" && chq && !chq.fix1) { chinaFix1(); saveDirty = true; }
     if (WORLD === "egypt") { if (o.lair) lair = o.lair; else { addLair(); saveDirty = true; } } // Egypts made before the Scorpion King moved in
     if (WORLD === "rome" && !o.streetsV1) { addStreets(); saveDirty = true; }
-    romq = o.romq || null; sakq = o.sakq || null; if (WORLD === "rome" && romq && romq.v === 1) { hypRestair(); romq.v = 2; saveDirty = true; } if (WORLD === "rome" && (!romq || !romq.v)) { romeExtras(); saveDirty = true; setTimeout(() => toast("🏛️ Rome has new secrets! A <b>thermopolium</b> and a <b>mosaic workshop</b> on the road, a riddle in the <b>Pantheon</b>, and tunnels under the <b>Colosseum</b>'s arena…", true), 3000); }
+    romq = o.romq || null; sakq = o.sakq || null; minkaV1 = !!o.minka; if (WORLD === "rome" && romq && romq.v === 1) { hypRestair(); romq.v = 2; saveDirty = true; } if (WORLD === "rome" && (!romq || !romq.v)) { romeExtras(); saveDirty = true; setTimeout(() => toast("🏛️ Rome has new secrets! A <b>thermopolium</b> and a <b>mosaic workshop</b> on the road, a riddle in the <b>Pantheon</b>, and tunnels under the <b>Colosseum</b>'s arena…", true), 3000); }
     if (WORLD === "rome" && !o.spinaV2) { const C = ROME.cir; for (let x = C.x0 + 4; x <= C.x1 - 4; x++) if (world[I(x, ROME.L + 1, C.cz)] === MARBLE && world[I(x, ROME.L + 2, C.cz)] === AIR) world[I(x, ROME.L + 2, C.cz)] = MARBLE; saveDirty = true; } // the middle wall grew one block
     applyProfile();
     placedSet = new Set(o.placed || []); egySites = o.egy || []; shop = o.shop || null; hawara = o.hawara || null; MONUMENTS = null; temple = o.temple || null; fruitR = o.fruitR || [];
@@ -7986,6 +8017,7 @@ if ((WORLD === "valley" || WORLD === "sakura") && localStorage.getItem("sakurawo
 if (WORLD === "china" && fresh) setTimeout(() => toast("🏮 Welcome to Ming China! The town is just east of here: white walls, grey roofs, red lanterns. Follow the main street to the pagoda by the river. The Great Wall runs along the mountains in the north, and stone peaks rise out of the misty lake in the south.", true), 9000);
 if (WORLD === "samarkand" && fresh) setTimeout(() => toast("🕌 Welcome to Samarkand, the Pearl of the East! Follow the road east to the Registan: its bazaar is full of merchants. Blue domes everywhere: Bibi-Khanym, Gur-e-Amir, Shah-i-Zinda… Divs prowl at night!", true), 1500);
 if (WORLD === "egypt" && fresh) setTimeout(() => toast("🏜️ Welcome to Ancient Egypt! Camels roam the desert, pyramids hide treasure, and mummies walk at night. The portal home is right next to you.", true), 1500);
+if (WORLD === "valley" && !minkaV1) minkaUpdate();
 if (!shop) addShop(); if (WORLD === "sakura" && (!sakq || !sakq.v)) { sakuraExtras(); MONUMENTS = null; if (!fresh) setTimeout(() => toast("🌸 The sakura world has grown! A red <b>drum bridge</b> crosses the lake, a <b>kyūdō dojo</b> for archers stands nearby, and <b>stone lanterns</b> ring the shore, ready for a festival.", true), 6000); }
 makeTrader(); makeVillagers();
 if ((WORLD === "egypt" || WORLD === "sakura") && !paintedV1) { paintTombs(); paintedV1 = true; saveDirty = true; if (!fresh) setTimeout(() => toast("🎨 Painters have been at work! The walls of the tombs and pyramids now have Egyptian paintings: the Eye of Horus, the ankh, a scarab, lotus flowers, people and boats on the Nile.", true), 14000); }
