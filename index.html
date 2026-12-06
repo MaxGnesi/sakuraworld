@@ -46,6 +46,8 @@
   #wateroverlay { position: absolute; inset: 0; background: rgba(30,80,170,.35); opacity: 0; }
   #sleep { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1s; }
   #cityMini { position: absolute; right: 12px; top: 44px; width: 230px; height: 230px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.5); pointer-events: none; z-index: 4; }
+  .tip { position: relative; cursor: help; }
+  .tip:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 260px; white-space: normal; background: #fff8e6; color: #3a2410; border: 2px solid #c8963a; padding: 5px 9px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1.3; z-index: 100; pointer-events: none; box-shadow: 0 3px 10px rgba(0,0,0,.4); text-align: left; text-shadow: none; }
   #mazeMini { position: absolute; right: 12px; top: 44px; width: 210px; height: 210px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.5); pointer-events: none; z-index: 4; }
   #mapWrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
   #map { width: min(460px, 80vh); height: min(460px, 80vh); image-rendering: pixelated; filter: drop-shadow(0 6px 12px #000a); }
@@ -1637,17 +1639,26 @@ const SPECIAL = { // one-of-a-kind things a trader sells
     buy: () => { tomb.sight = true; toast("🔮 Kenji whispers: \"Look into the crystal inside the Pharaoh's labyrinth. Golden beams will show you every jar that is still whole, even through the walls.\"", true); } },
   hawaramap: { icon: "🗺️", name: "Map of the Labyrinth", desc: "A papyrus map of the Labyrinth of Hawara. Inside the maze it shows the walls and where you are, in the top corner of the screen", ok: () => !!hawara, owned: () => !!hawara.map,
     buy: () => { hawara.map = true; toast("🗺️ Nefertari rolls out an old papyrus: \"My grandfather drew every wall of the Labyrinth of Hawara. Take it inside: it will show you where you are.\" (The labyrinth is marked on your map, M.)", true); } } };
+// hover over a little picture in a shop, the forge or the kettle: it says what it is, how many you have and where to get it
+const MAT_WHERE = { coal: "Mine coal ore in stone with a pickaxe", iron: "Mine iron ore with a stone pickaxe or better", gold: "Mine gold ore deep underground", diamond: "Mine diamond ore very deep underground",
+  crystal: "Mine glowing crystals deep in caves", fish: "Catch them with a fishing rod (make one at the forge) in lakes and rivers", feather: "From birds: hit or shoot one", cooked: "Cook fish on a campfire",
+  firearrow: "Hold a bow and click a campfire (1 coal = 8)", peach: "Pick them in the Valley's orchards", mikan: "Pick them in the Valley's orchards", berry: "Pick them in the Valley's orchards", tea: "Pick them in the Valley's tea garden",
+  melon: "Pick them in the melon fields west of the city", grapes: "Pick them in the vineyard north-west of the city, or trade at Shirin's perfume stall", bark: "Click mulberry trees (dark berries) east of the paper mill",
+  paper: "Make it at the paper vat in the mill: 2 bark = 2 paper", silk: "Trade at Li Wei's silk stall (3 grapes) or Mirzo's books (2 paper)",
+  heal: "Brew it at the Valley's tea kettle", swift: "Brew it at the Valley's tea kettle", crane: "Brew it at the Valley's tea kettle" };
+const matTip = m => { const M = MAT[m]; if (!M) return ""; const w = MAT_WHERE[m] || M.desc || ""; return esc(`${M.name} · you have ${mats[m] || 0}${w ? " · " + w : ""}`); };
+const costHTML = cost => Object.keys(cost).map(m => `<span class="tip${(mats[m] || 0) >= cost[m] ? "" : " no"}" data-tip="${matTip(m)}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
 function renderShop() {
   if (merchant && !brewMode) return renderMerchant();
   if (brewMode) { $("shopTitle").textContent = "🍵 THE TEMPLE TEA KETTLE"; $("shopGreet").textContent = "The old monk smiles: \"Fruit from the orchards, leaves from the tea garden, and a little patience. Let's brew a potion!\""; $("shopMats").innerHTML = matsHTML();
-    $("shopList").innerHTML = BREWS.map(([k, cost], i) => { const it = ITEMS[k], can = Object.keys(cost).every(m => mats[m] >= cost[m]), costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
+    $("shopList").innerHTML = BREWS.map(([k, cost], i) => { const it = ITEMS[k], can = Object.keys(cost).every(m => mats[m] >= cost[m]), costH = costHTML(cost);
       return `<div class="slot">${iconHTML(k)}</div><div><b>${it.name}</b> (you have ${mats[k]})<br><small>${it.desc}</small></div><div class="cost">${costH}</div><button class="btn" style="font-size:15px;padding:8px 14px" data-b="${i}" ${can ? "" : "disabled"}>Brew</button>`; }).join(""); return; }
   $("shopTitle").textContent = SHOP.title; $("shopGreet").textContent = SHOP.greet; $("shopMats").innerHTML = matsHTML();
   $("shopList").innerHTML = SHOP.goods.map(([kind, k, cost, n], i) => { if (kind === "special") { const sp = SPECIAL[k]; if (!sp.ok()) return "";
-      const owned = sp.owned(), can = !owned && Object.keys(cost).every(m => mats[m] >= cost[m]), costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
+      const owned = sp.owned(), can = !owned && Object.keys(cost).every(m => mats[m] >= cost[m]), costH = costHTML(cost);
       return `<div class="slot" style="font-size:30px;display:flex;align-items:center;justify-content:center">${sp.icon}</div><div><b>${sp.name}</b><br><small>${sp.desc}</small></div><div class="cost">${costH}</div><button class="btn" style="font-size:15px;padding:8px 14px" data-s="${i}" ${can ? "" : "disabled"}>${owned ? "✔ Have it" : "Trade"}</button>`; }
     const owned = kind === "gear" && unlocked.has(k), can = !owned && Object.keys(cost).every(m => mats[m] >= cost[m]);
-    const costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
+    const costH = costHTML(cost);
     const icon = kind === "gear" ? iconHTML(k) : MAT[k] ? MAT[k].icon : ITEMS[k] ? iconHTML(k) : "?", name = kind === "gear" ? ITEMS[k].name : `${n} × ${MAT[k] ? MAT[k].name : ITEMS[k].name}`;
     const desc = kind === "gear" ? ITEMS[k].desc : MAT[k] && MAT[k].food ? "Special food: heals 8 ♥ (press F to eat)" : k === "feather" ? "For the glider and the best bows" : k === "firearrow" ? "Your bow shoots them first. Mummies burn!" : k === "pilum" ? "Roman throwing spears" : "Swap your gold for a diamond";
     return `<div class="slot">${icon}</div><div><b>${name}</b><br><small>${desc}</small></div><div class="cost">${costH}</div><button class="btn" style="font-size:15px;padding:8px 14px" data-s="${i}" ${can ? "" : "disabled"}>${owned ? "✔ Have it" : "Trade"}</button>`; }).join("");
@@ -4004,7 +4015,7 @@ function renderMerchant() { const M = merchant;
   $("shopTitle").textContent = M.title; $("shopGreet").textContent = `${M.name}: "${M.greet}"`; $("shopMats").innerHTML = matsHTML();
   $("shopList").innerHTML = M.goods.map(([kind, k, cost, n], i) => {
     const owned = kind === "jewel" ? jewels.includes(k) : kind === "pet" ? pets.includes(k) : false, can = !owned && Object.keys(cost).every(m => (mats[m] || 0) >= cost[m]);
-    const costH = Object.keys(cost).map(m => `<span class="${(mats[m] || 0) >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
+    const costH = costHTML(cost);
     const [icon, name, desc] = kind === "jewel" ? [JEWEL[k].icon, JEWEL[k].name, `From ${JEWEL[k].from}. For your jewel box (${jewels.length} / ${JEWELS.length})`] : kind === "pet" ? [PETS[k].icon, PETS[k].name, PETS[k].desc]
       : [MAT[k].icon, `${n} × ${MAT[k].name}`, MAT[k].food ? "Food: heals 8 ♥ (press F to eat)" : MAT[k].desc || ""];
     return `<div class="slot" style="font-size:30px;display:flex;align-items:center;justify-content:center">${icon}</div><div><b>${name}</b><br><small>${desc}</small></div><div class="cost">${costH}</div><button class="btn" style="font-size:15px;padding:8px 14px" data-m="${i}" ${can ? "" : "disabled"}>${owned ? "✔ Have it" : "Trade"}</button>`; }).join(""); }
@@ -5119,7 +5130,7 @@ const slotHTML = (key, i, extra) => `<div class="slot${i === sel && !handEmpty ?
 function buildHotbar() { $("hotbar").innerHTML = HOTBAR.map((k, i) => slotHTML(k, i)).join(""); }
 function selectSlot(i, again) { const j = (i + HOTBAR.length) % HOTBAR.length; handEmpty = again && j === sel && !handEmpty; sel = j; buildHotbar(); buildHeld(); if (menu === "inv") renderInv(); }
 function toggleHand() { handEmpty = !handEmpty; buildHotbar(); buildHeld(); if (handEmpty) toast("✋ Empty hand: clicks only talk, open, pick fruit or punch. Press G or a number to take something out again."); }
-const matsHTML = () => Object.keys(MAT).filter(m => (!MAT[m].food && !MAT[m].desc) || mats[m] || (WORLD === "samarkand" && MAT[m].desc)).map(m => `<span title="${MAT[m].name}">${MAT[m].icon} ${mats[m]}</span>`).join("");
+const matsHTML = () => Object.keys(MAT).filter(m => (!MAT[m].food && !MAT[m].desc) || mats[m] || (WORLD === "samarkand" && MAT[m].desc)).map(m => `<span class="tip" data-tip="${matTip(m)}">${MAT[m].icon} ${mats[m]}</span>`).join("");
 function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 let hudCache = "";
 function updateHud(night) {
@@ -5159,11 +5170,11 @@ function renderInv() {
 function renderForge() {
   $("forgeMats").innerHTML = matsHTML();
   const fixes = Object.values(ITEMS).filter(it => it.dur && used[it.key] && have(it.key) && (!it.world || it.world === KIT)).map(it => { const cost = fixCost(it), can = Object.keys(cost).every(m => mats[m] >= cost[m]);
-      const costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
+      const costH = costHTML(cost);
       return `<div class="slot">${iconHTML(it.key)}</div><div><b>🔧 Repair: ${it.name}</b><br><small>${worn(it) ? "Blunt! Repair it to make it strong again" : `${it.dur - used[it.key]} of ${it.dur} uses left`}</small></div><div class="cost">${costH}</div>
       <button class="btn" style="font-size:15px;padding:8px 14px" data-fix="${it.key}" ${can ? "" : "disabled"}>Repair</button>`; }).join("");
   $("forgeList").innerHTML = fixes + RECIPES.map(([k, cost, batch], idx) => { const it = ITEMS[k]; if (it.world && it.world !== KIT) return ""; const owned = unlocked.has(k) && !batch, can = !owned && Object.keys(cost).every(m => mats[m] >= cost[m]);
-    const costH = Object.keys(cost).map(m => `<span class="${mats[m] >= cost[m] ? "" : "no"}">${cost[m]} ${MAT[m].icon}</span>`).join(" ");
+    const costH = costHTML(cost);
     return `<div class="slot">${iconHTML(k)}</div><div><b>${it.name}</b><br><small>${it.desc || ""}</small></div><div class="cost">${costH}</div>
       <button class="btn" style="font-size:15px;padding:8px 14px" data-r="${idx}" ${can ? "" : "disabled"}>${owned ? "✔ Have it" : batch ? `Make ${batch}` : "Make"}</button>`; }).join("");
 }
