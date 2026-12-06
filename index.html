@@ -200,9 +200,9 @@
   <button class="btn" id="forgeDone">Done (E)</button>
 </div>
 <div id="finale" class="screen hidden">
-  <h1>🏆 CHAMPION OF ROME 🏆</h1>
-  <h2>A hero of the Silk Road!</h2>
-  <div class="keys" style="display:block;max-width:640px;text-align:center;line-height:1.6">
+  <h1 id="finaleH1">🏆 CHAMPION OF ROME 🏆</h1>
+  <h2 id="finaleH2">A hero of the Silk Road!</h2>
+  <div id="finaleBody" class="keys" style="display:block;max-width:640px;text-align:center;line-height:1.6">
     From the cherry blossoms of the sakura world, to the pyramids of Egypt, all the way to the Colosseum of Rome: you did it!<br>
     The emperor gives you the <b>🌿 Golden Laurel</b>: 5 more hearts.<br><br>
     And look: the new portal north of the start is waking up! The Silk Road leads on, east to <b>🕌 Samarkand</b>.<br>The worlds are still yours. Keep building, exploring and doing quests, and visit your old worlds through the portals.<br>
@@ -1995,18 +1995,18 @@ function addLair() { // a sealed chamber deep under the great pyramid, reached b
   lair = { x0, x1, z0, z1, y, seal, sealed: true, cx, cz };
 }
 const inLair = p => lair && p.x >= lair.x0 && p.x < lair.x1 + 1 && p.z >= lair.z0 && p.z < lair.z1 + 1 && p.y < lair.y + 7;
-function genWorldFor(seed) { lair = null; if (WORLD === "egypt") { genEgypt(seed); addLair(); } else if (WORLD === "rome") { genRome(seed); addStreets(); } else if (WORLD === "babylon") { genBabylon(seed); babq = { wet: 0, zod: [] }; dryGardens(rawPut); buildCanal(); } else if (WORLD === "valley") { genWorld(seed); addFarm(); valleyExtras(); } else if (WORLD === "samarkand") genSamarkand(seed); else if (WORLD === "china") { genChina(seed); chinaPart2(); } else genWorld(seed); }
+function genWorldFor(seed) { lair = null; if (WORLD === "egypt") { genEgypt(seed); addLair(); } else if (WORLD === "rome") { genRome(seed); addStreets(); } else if (WORLD === "babylon") { genBabylon(seed); babq = { wet: 0, zod: [] }; dryGardens(rawPut); buildCanal(); } else if (WORLD === "valley") { genWorld(seed); addFarm(); valleyExtras(); } else if (WORLD === "samarkand") genSamarkand(seed); else if (WORLD === "china") { genChina(seed); chinaPart2(); chinaPart3(); } else genWorld(seed); }
 function travel(to) {
   if (riding) dismount(); if (sailing) leaveJunk(); SFX.fanfare(); $("sleep").style.opacity = 1; playing = false; save();
   localStorage.setItem("sakuraworld_current", to); localStorage.setItem("sakuraworld_arrived", "1"); noSave = true; setTimeout(() => location.reload(), 1100);
 }
 let portalT = 0, portalsSeen = false, valleyTip = false, portalCool = 5; // portalCool: after you arrive, portals ignore you for 5 s so you can walk away from the pad
 const PORTAL_NEED = { egypt: 20, babylon: 25, rome: 25, samarkand: 25, china: 25 }; // quests needed to open the portal to each world
-const PORTAL_BOSS = { egypt: ["the Pharaoh", () => unlocked.has("crown"), "in the mummy's tomb inside the mountain"], babylon: ["the Scorpion King", () => bosses.scorpion, "under the great pyramid"], rome: ["Marduk's dragon", () => bosses.dragon, "on top of the great ziggurat"], samarkand: ["the Iron Centurion", () => bosses.centurion, "in the Colosseum"], china: ["the White Div", () => bosses.div, "in his cave in the snowy mountains"] }; // ...and the boss to beat first
+const PORTAL_BOSS = { egypt: ["the Pharaoh", () => unlocked.has("crown"), "in the mummy's tomb inside the mountain"], babylon: ["the Scorpion King", () => bosses.scorpion, "under the great pyramid"], rome: ["Marduk's dragon", () => bosses.dragon, "on top of the great ziggurat"], samarkand: ["the Iron Centurion", () => bosses.centurion, "in the Colosseum"], china: ["the White Div", () => bosses.div, "in his cave in the snowy mountains"], sakura: ["the Nian beast", () => bosses.nian, "in the First Emperor's tomb"] }; // ...and the boss to beat first
 function updatePortals(dt) {
   portalT -= dt;
   const ORDER = ["sakura", "egypt", "babylon", "rome", "samarkand", "china"]; // portals onward need quests (and a boss); portals back are always open
-  for (const p of portals) p.need = ORDER.indexOf(p.to) > ORDER.indexOf(WORLD) ? PORTAL_NEED[p.to] || 0 : 0;
+  for (const p of portals) p.need = p.home ? HOME_NEED : ORDER.indexOf(p.to) > ORDER.indexOf(WORLD) ? PORTAL_NEED[p.to] || 0 : 0;
   for (const p of portals) { const open = !!WORLDS[p.to] && (p.opened || (questsDone >= p.need && (!p.need || !PORTAL_BOSS[p.to] || PORTAL_BOSS[p.to][1]()))), want = open ? PORTAL : PORTAL_OFF, b = get(p.x, p.y, p.z);
     if (open && !p.opened) { p.opened = true; saveDirty = true; } // once a portal has opened it stays open, even if the quests start again
     if ((b === PORTAL || b === PORTAL_OFF) && b !== want) { setB(p.x, p.y, p.z, want); // locked portals sleep (grey, no sparkles) and wake up once enough quests are done
@@ -2026,7 +2026,7 @@ function updatePortals(dt) {
   if (!dest) { toast(on.to === "china" ? "🐉 This portal leads east along the Silk Road to Ming China… the gate-builders are still at work. Coming soon!" : "🌀 This portal leads somewhere new… it's still being built. Coming soon!", true); return; }
   if (!on.opened) { const B = PORTAL_BOSS[on.to], bossOk = !B || B[1]();
     toast(`🔒 The portal to ${dest.icon} ${dest.name} opens after ${on.need} quests in this world (you have done ${questsDone})${B ? ` and once you've defeated ${B[0]} ${B[2]}${bossOk ? " ✅" : ""}` : ""}. Keep going!`, true); return; }
-  toast(`🌀 Off to ${dest.icon} ${dest.name}!`, true); travel(on.to);
+  if (on.home) localStorage.setItem("sakuraworld_homecoming", "1"); toast(on.home ? "🌸 Through the old time gate… HOME to Japan!" : `🌀 Off to ${dest.icon} ${dest.name}!`, true); travel(on.to);
 }
 function addGraniteShell() {
   const top = []; // top ground height per column (trees and water don't count)
@@ -2497,7 +2497,7 @@ function updateBabylonQuests(dt, night) {
   else setTimeout(() => toast(`✨ ${c.name[0].toUpperCase() + c.name.slice(1)} now shines in golden lines in Babylon's night sky. ${3 - babq.zod.length} star picture${3 - babq.zod.length > 1 ? "s" : ""} to go.`, true), 9000);
 }
 function astroHint() { // the Astrolabe: which way to your quest, or to this world's boss
-  const t = mapTarget() || (WORLD === "babylon" && !bosses.dragon ? { x: BAB.zig.cx, z: BAB.zig.cz } : WORLD === "egypt" && lair && !bosses.scorpion ? { x: lair.cx, z: lair.cz } : WORLD === "sakura" && tomb && !tomb.pharaohDown ? { x: tomb.entrance[0], z: tomb.entrance[1] } : WORLD === "samarkand" && !bosses.div ? { x: SAM.div.cx, z: SAM.div.cz } : null);
+  const t = mapTarget() || (WORLD === "babylon" && !bosses.dragon ? { x: BAB.zig.cx, z: BAB.zig.cz } : WORLD === "egypt" && lair && !bosses.scorpion ? { x: lair.cx, z: lair.cz } : WORLD === "sakura" && tomb && !tomb.pharaohDown ? { x: tomb.entrance[0], z: tomb.entrance[1] } : WORLD === "samarkand" && !bosses.div ? { x: SAM.div.cx, z: SAM.div.cz } : WORLD === "china" && !bosses.nian && chq && chq.tomb ? { x: 85, z: TB.gateZ - 2 } : null);
   if (!t) return ""; const dx = t.x - player.pos.x, dz = t.z - player.pos.z, dist = Math.round(Math.hypot(dx, dz));
   if (dist < 4) return " · ✨ you're there!";
   return ` · ✨ ${["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) & 7]}, ${dist} blocks`;
@@ -2531,7 +2531,7 @@ const MAT = { coal: { icon: "⚫", name: "Coal" }, iron: { icon: "🔩", name: "
   peach: { icon: "🍑", name: "Peaches", food: 1 }, mikan: { icon: "🍊", name: "Mikan oranges", food: 1 }, berry: { icon: "🫐", name: "Berries", food: 1 }, tea: { icon: "🍵", name: "Tea leaves", food: 1 },
   melon: { icon: "🍈", name: "Melons", food: 1 }, grapes: { icon: "🍇", name: "Grapes", food: 1 }, non: { icon: "🫓", name: "Non bread", food: 1 }, bark: { icon: "🌿", name: "Mulberry bark", desc: "Make paper with it at the paper mill" }, paper: { icon: "📃", name: "Samarkand paper", desc: "The bazaar merchants love it" }, silk: { icon: "🧵", name: "Silk", desc: "From China, soft as a cloud" }, kaolin: { icon: "⚪", name: "White clay (kaolin)", desc: "Porcelain is made of it" }, dumpling: { icon: "🥟", name: "Dumplings", food: 1 },
   potion_heal: { icon: "💖", name: "Healing potions", food: 1 }, potion_swift: { icon: "💨", name: "Swift-wind potions", food: 1 }, potion_crane: { icon: "🕊️", name: "Crane potions", food: 1 } };
-const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0, pilum: 0, cooked: 0, firearrow: 0, onigiri: 0, honeycake: 0, dates: 0, olives: 0, peach: 0, mikan: 0, berry: 0, tea: 0, potion_heal: 0, potion_swift: 0, potion_crane: 0, melon: 0, grapes: 0, non: 0, bark: 0, paper: 0, silk: 0, kaolin: 0, dumpling: 0 }; // shuriken: how many throwing stars you carry
+const mats = { coal: 0, iron: 0, gold: 0, diamond: 0, fish: 0, feather: 0, crystal: 0, shuriken: 0, pilum: 0, cooked: 0, firearrow: 0, onigiri: 0, honeycake: 0, dates: 0, olives: 0, peach: 0, mikan: 0, berry: 0, tea: 0, potion_heal: 0, potion_swift: 0, potion_crane: 0, melon: 0, grapes: 0, non: 0, bark: 0, paper: 0, silk: 0, kaolin: 0, dumpling: 0, firecracker: 0, rocket: 0 }; // shuriken: how many throwing stars you carry
 let blocksV1 = false; // precious blocks are counted (older saves get a starter stock once)
 const unlocked = new Set();
 // wear: how many times each katana / pickaxe has been used. When it reaches the item's "dur" it goes blunt (never disappears).
@@ -2841,9 +2841,10 @@ function spawnZombie() {
     zombies.push(zb); return;
   }
 }
-function removeZombie(zb) { scene.remove(zb.mesh.g); zb.mesh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); zombies.splice(zombies.indexOf(zb), 1); }
+function removeZombie(zb) { scene.remove(zb.mesh.g); zb.mesh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (zb.terra || zb.boss === "nian") { const shared = new Set(Object.values(vMats)); zb.mesh.g.traverse(o => { if (o.material && !shared.has(o.material)) o.material.dispose(); }); } zombies.splice(zombies.indexOf(zb), 1); }
 function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and thrown things, "marduk" for the Bow of Marduk
   if (zb.ghul) { hurtGhul(zb, dmg, dir); return; }
+  if (zb.terra || zb.boss === "nian") { dmg = chnHurt(zb, dmg, src); if (dmg <= 0) return; }
   if (zb.boss === "whitediv" && zb.sleep) { wakeDiv(zb, false); return; }
   if (zb.boss === "whitediv" && zb.honour) dmg *= 1.5;
   if (zb.boss === "whitediv" && !(zb.lit > 0)) { tone("sine", 300, 200, 0.15, 0.1); burst(zb.pos.x, zb.pos.y + 2.2, zb.pos.z, 0xffffff, 10, 2);
@@ -3018,6 +3019,7 @@ function bossDown(zb) {
     toast(`🐉 Marduk's dragon is defeated! You win the 📜 Tablet of Destinies (5 extra hearts), +5 💎 +5 🪙<br>${questsDone >= PORTAL_NEED.rome ? "The portal to Ancient Rome is waking up!" : `The portal to Rome opens after ${PORTAL_NEED.rome} quests in Babylon (you have ${questsDone}).`}`, true); }
   if (zb.boss === "whitediv") { bosses.div = true; mats.diamond += 5; mats.gold += 5; mats.potion_heal += 3; unlock("potion_heal"); unlock("tigercloak"); player.hp = maxHp(); saveDirty = true; for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); }
     toast(`👹 The White Div is defeated! Just like the hero Rustam in the Persian Book of Kings, you win the 🐯 <b>Tiger-skin cloak</b> (5 extra hearts), +5 💎 +5 🪙, and 3 💖 healing potions${zb.honour ? " · 🦁 a hero's victory!" : ""}<br>${WORLDS.china ? (questsDone >= PORTAL_NEED.china ? "The portal to China is waking up!" : `The portal to China opens after ${PORTAL_NEED.china} quests in Samarkand (you have ${questsDone}).`) : "The way on to China opens soon: the gate-builders are hard at work!"}`, true); }
+  if (zb.boss === "nian") nianDown(zb);
   if (zb.boss === "elephant") { toast("🐘 The war elephant is down! But here comes its master… the IRON CENTURION!", true); setTimeout(() => { if (bossFight) { bossFight = "centurion"; spawnBoss("centurion", ROME.col.cx + ROME.col.ai - 3 + 0.5, ROME.L + 1, ROME.col.cz + 0.5); } }, 2500); }
   if (zb.boss === "centurion") { bosses.centurion = true; bossFight = null; mats.diamond += 5; saveDirty = true; for (const f of zombies.filter(z => z.arena && !z.boss)) { f.hp = 0.001; hurtZombie(f, 1, lookDir(), true); }
     if (questsDone >= CHAMPION && !unlocked.has("laurel")) setTimeout(finale, 3000); else toast(`🏛️ The Iron Centurion is beaten! +5 💎<br>Win ${CHAMPION - questsDone} more quests in Rome to become the Champion.`, true); }
@@ -3168,6 +3170,8 @@ function updateZombies(dt, night) {
   const p = player.pos;
   for (const zb of [...zombies]) {
     if (zb.ghul) { updateGhul(zb, dt); continue; }
+    if (zb.terra) { updateTerra(zb, dt); continue; }
+    if (zb.boss === "nian") { updateNian(zb, dt); continue; }
     if (zb.boss) { updateBoss(zb, dt); continue; }
     if (!night && !zb.burn && !zb.mummy && !zb.arena) zb.burn = 2.5 + Math.random() * 1.5; // sunrise: zombies burn (mummies stay safe in their tomb)
     if (zb.fireT > 0) { zb.fireT -= dt; if (Math.random() < dt * 30) flame(zb.pos.x + (Math.random() - 0.5) * 0.6, zb.pos.y + 0.3 + Math.random() * 1.5, zb.pos.z + (Math.random() - 0.5) * 0.6, Math.random() < 0.5 ? 0xff7a10 : 0xffd040); }
@@ -3578,7 +3582,7 @@ function fossilClue(x, y, z) { // digging right next to the map's fossil shows b
   burst(x + 0.5, y + 0.5, z + 0.5, 0xf4ecd2, 22, 2.5); SFX.ding();
   if (!q.clued) { q.clued = true; toast("🦴 Bits of bone in the dirt… the fossil is right next to here!"); } else toast("🦴 More bits of bone… so close!");
 }
-const maxHp = () => 20 + (unlocked.has("magatama") ? 8 : 0) + (unlocked.has("amulet") ? 4 : 0) + (unlocked.has("mask") ? 8 : 0) + (unlocked.has("crown") ? 10 : 0) + (unlocked.has("laurel") ? 10 : 0) + (unlocked.has("tablet") ? 10 : 0) + (unlocked.has("tigercloak") ? 10 : 0) + (unlocked.has("jcrown") ? 10 : 0);
+const maxHp = () => 20 + (unlocked.has("magatama") ? 8 : 0) + (unlocked.has("amulet") ? 4 : 0) + (unlocked.has("mask") ? 8 : 0) + (unlocked.has("crown") ? 10 : 0) + (unlocked.has("laurel") ? 10 : 0) + (unlocked.has("tablet") ? 10 : 0) + (unlocked.has("tigercloak") ? 10 : 0) + (unlocked.has("jcrown") ? 10 : 0) + (unlocked.has("nianrobe") ? 10 : 0) + (unlocked.has("dragonpearl") ? 10 : 0);
 
 // ---------- Birds (day only; shoot them for feathers) ----------
 let birdT = 0;
@@ -3919,6 +3923,9 @@ addItem("tablet", { gear: true, icon: "📜", name: "Tablet of Destinies", need:
 addItem("magatama", { gear: true, icon: "📿", name: "Yasakani no Magatama (sacred jewel)", need: "valley", desc: "4 extra hearts that come back faster. Special move ☁️ Cloud Step: jump again in mid-air! For 5 quests in Sakura Valley" });
 addItem("yata", { gear: true, icon: "🪞", name: "Yata no Kagami (sacred mirror)", need: "valley", desc: "Bosses hurt you only half as much. Special move 🪞 Mirror Guard: press R (controller: d-pad left) to block everything for 2 seconds. For 10 quests in Sakura Valley" });
 addItem("kusanagi", { gear: true, icon: "🌪️", name: "Kusanagi no Tsurugi (sacred sword)", need: "valley", desc: "Every weapon hits bosses 50% harder. Special move 🌪️ Wind Slash: your charged sword swing (hold, let go) reaches twice as far. For 15 quests in Sakura Valley" });
+addItem("firecracker", { world: "china", tool: "cracker", icon: "🧨", ammo: "firecracker", name: "Firecrackers", need: "terra", desc: "A string of little red paper bangs. Click to throw: BANG! Clay soldiers are stunned, and the Nian beast is terrified of them" });
+addItem("nianrobe", { gear: true, icon: "🧧", name: "Red New Year robe", need: "nian", desc: "5 extra hearts. Red keeps the Nian away: that's why Chinese families wear red at New Year!" });
+addItem("dragonpearl", { gear: true, icon: "🐉", name: "The monks' Dragon Pearl", need: "home", desc: "5 extra hearts. The monks of Sakura Valley give it to travellers who come home safely through the time gate" });
 addItem("tigercloak", { gear: true, icon: "🐯", name: "Rustam's tiger-skin cloak", need: "div", desc: "5 extra hearts. In the Persian Book of Kings, the hero Rustam wore it when he beat the White Div!" });
 addItem("jcrown", { gear: true, icon: "🌟", name: "Jewelled Crown of Samarkand", need: "jewels", desc: "5 extra hearts. For filling your jewel box with all 10 treasures of the bazaar!" });
 addItem("ikat", { gear: true, icon: "🥻", name: "Silk ikat robe", need: "shop", desc: "A shimmering Samarkand silk robe: everything hurts you a bit less" });
@@ -4954,6 +4961,237 @@ function chnSpawn() { chnClear(); const q = quest; if (WORLD !== "china" || !q |
   if (q.type === "dumplings") q.st.forEach((s, i) => { if (s !== 2) return; const g = new THREE.Group(), bas = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.16, 12), new THREE.MeshLambertMaterial({ color: 0xc8a060 }));
     g.add(bas); for (let k = 0; k < 4; k++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshLambertMaterial({ color: 0xf4eedc })); d.position.set(Math.cos(k * 1.57) * 0.12, 0.1, Math.sin(k * 1.57) * 0.12); g.add(d); }
     g.position.set(CUST[i].x + 0.5, CHN.L + 2.08, CUST_Z + 0.5); scene.add(g); chnObjs.push({ g }); }); }
+// ---------- Ming China, part 3: the First Emperor's tomb, its terracotta army, the Nian beast, and the time gate home ----------
+const TOMB_NEED = 12, HOME_NEED = 25; // quests in China before the tomb's gate opens, and before the time gate home wakes
+const TB = { FY: CHN.L, rooms: [[79, 104, 92, 117], [95, 104, 108, 117], [95, 120, 108, 133], [79, 120, 92, 133]], walls: [78, 103, 109, 134], mound: [68, 95, 119, 143],
+  gateZ: 95, seal: 97, doors: [[93, 94, 110, 111], [101, 102, 118, 119], [93, 94, 126, 127], [85, 86, 118, 119]], portal: [85, 129],
+  safe: [[79, 120], [91, 120], [79, 132], [91, 132]], pillars: [[98, 106], [98, 114], [104, 110]] };
+const ROOM_NAME = ["the hall of spearmen", "the hall of archers", "the hall of the war chariot", "the Nian's hall"];
+let tombFight = null, tiles = [], tarrows = [], crackers = [], nianIntro = false;
+const TILE_GEO = new THREE.PlaneGeometry(0.94, 0.94); TILE_GEO.rotateX(-Math.PI / 2);
+function chinaPart3() { // a great earth mound south of the town, with four halls inside (old Chinas get it too)
+  const w = rawPut, g = (x, y, z) => inB(x, y, z) ? world[I(x, y, z)] : 0, F = TB.FY, C = F + 8, plant = b => LEAFY[b] || isLog(b) || b === BAMBOO;
+  const [mx0, mz0, mx1, mz1] = TB.mound, [wx0, wz0, wx1, wz1] = TB.walls;
+  for (let x = mx0; x <= mx1; x++) for (let z = mz0; z <= mz1; z++) { if (!inB(x, 1, z)) continue; const e = Math.min(x - mx0, mx1 - x, z - mz0, mz1 - z);
+    let h = Math.min(F + 19, Math.round(8 + e * 1.6)); if (x >= wx0 - 1 && x <= wx1 + 1 && z >= wz0 - 1 && z <= wz1 + 1) h = Math.max(h, C + 1);
+    let top = H - 1; while (top > 0 && (!g(x, top, z) || g(x, top, z) === WATER || plant(g(x, top, z)))) top--;
+    if (h > top) for (let y = 1; y <= h; y++) { const b = g(x, y, z); if (y > top || !b || b === WATER || plant(b)) w(x, y, z, y === h ? GRASS : y > h - 3 ? DIRT : STONE); }
+    for (let y = Math.max(h, top) + 1; y < H; y++) if (plant(g(x, y, z))) w(x, y, z, AIR); }
+  for (let x = wx0; x <= wx1; x++) for (let z = wz0; z <= wz1; z++) for (let y = F - 2; y <= C; y++) w(x, y, z, y < F ? STONE : y === C ? (z % 3 ? PLANKS : LOG) : WALLBRICK);
+  for (const [a, b, c, d] of TB.rooms) { for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = F + 1; y < C; y++) w(x, y, z, AIR);
+    for (let x = a + 1; x <= c; x += 4) { w(x, F + 5, b - 1, REDLANTERN); w(x, F + 5, d + 1, REDLANTERN); } for (let z = b + 2; z <= d; z += 4) { w(a - 1, F + 5, z, REDLANTERN); w(c + 1, F + 5, z, REDLANTERN); } }
+  for (const [px, pz] of TB.pillars) for (let x = px; x <= px + 1; x++) for (let z = pz; z <= pz + 1; z++) for (let y = F + 1; y < C; y++) w(x, y, z, y === F + 5 && x === px && z === pz ? REDLANTERN : WALLBRICK);
+  for (const [a, c, b, d] of TB.doors) for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = F + 1; y <= F + 3; y++) w(x, y, z, GATE_SEAL);
+  for (const [sx, sz] of TB.safe) for (let x = sx; x <= sx + 1; x++) for (let z = sz; z <= sz + 1; z++) w(x, F, z, LACQUER); // red tiles: the Nian won't step on them
+  { const [px, pz] = TB.portal; for (let x = px - 1; x <= px + 1; x++) for (let z = pz - 1; z <= pz + 1; z++) w(x, F, z, PORTAL_STONE); w(px, F, pz, PORTAL_OFF); // the old time gate in the Nian's hall
+    for (const x of [px - 2, px + 2]) for (let y = F + 1; y <= F + 4; y++) w(x, y, pz, PORTAL_STONE); for (let x = px - 2; x <= px + 2; x++) w(x, F + 5, pz, PORTAL_STONE); w(px, F + 6, pz, GOLD_BLOCK);
+    if (!portals.some(p => p.home)) portals.push({ x: px, y: F, z: pz, to: "sakura", need: HOME_NEED, home: true }); }
+  // the way in: a plaza, a gate with a curved roof, and a passage into the mound
+  for (let x = 77; x <= 93; x++) for (let z = 91; z < TB.gateZ; z++) { w(x, F, z, (x + z) % 2 ? COBBLE : STONE); for (let y = 1; y < F; y++) if (!g(x, y, z) || g(x, y, z) === WATER) w(x, y, z, STONE); for (let y = F + 1; y <= F + 9; y++) w(x, y, z, AIR); }
+  for (let z = TB.gateZ; z <= wz0; z++) for (let x = 83; x <= 87; x++) for (let y = F - 1; y <= F + 4; y++) w(x, y, z, y === F ? WALLBRICK : (x === 83 || x === 87 || y === F + 4 || y < F) ? WALLBRICK : AIR);
+  for (let x = 79; x <= 91; x++) for (let y = F + 1; y <= F + 6; y++) if (!(x >= 84 && x <= 86 && y <= F + 3)) w(x, y, TB.gateZ, (x === 83 || x === 87) && y <= F + 4 ? LACQUER : WALLBRICK);
+  for (let x = 78; x <= 92; x++) { w(x, F + 7, TB.gateZ - 1, ROOF_GREY); w(x, F + 7, TB.gateZ, ROOF_GREY); w(x, F + 7, TB.gateZ + 1, ROOF_GREY); w(x, F + 8, TB.gateZ, ROOF_GREY); }
+  for (const x of [78, 92]) w(x, F + 8, TB.gateZ - 1, ROOF_GREY); w(85, F + 5, TB.gateZ, GOLD_BLOCK); w(85, F + 4, TB.gateZ, LACQUER); w(82, F + 4, TB.gateZ - 1, REDLANTERN); w(88, F + 4, TB.gateZ - 1, REDLANTERN);
+  for (const x of [79, 91]) { for (let y = F + 1; y <= F + 2; y++) w(x, y, 92, STONE); w(x, F + 3, 92, GOLD_BLOCK); } // two stone guardians
+  for (let x = 84; x <= 86; x++) for (let y = F + 1; y <= F + 3; y++) w(x, y, TB.seal, GATE_SEAL);
+  chq.tomb = { sealed: true, cleared: [0, 0, 0] }; chq.p3 = 1; MONUMENTS = null;
+}
+// ---- terracotta warriors: life-size clay soldiers, each one different
+function terraMesh(kind) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const tone0 = [0xb4825a, 0xa87850, 0xbc8a62][Math.floor(Math.random() * 3)];
+  const clay = new THREE.MeshLambertMaterial({ color: tone0, emissive: 0x3a2214 }), dark = VM(0x7a5236), face = new THREE.MeshLambertMaterial({ color: 0xc89870, emissive: 0x3a2214 }), bronze = VM(0x6a8a6a);
+  const box = (p, w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); p.add(b); return b; };
+  const limb = (x, y, w, h, m) => { const p = new THREE.Group(); p.position.set(x, y, 0); box(p, w, h, w + 0.02, m, 0, -h / 2, 0); body.add(p); return p; };
+  const legs = [limb(-0.13, 0.75, 0.19, 0.75, clay), limb(0.13, 0.75, 0.19, 0.75, clay)];
+  box(body, 0.56, 0.75, 0.34, clay, 0, 1.12, 0); for (let k = 0; k < 4; k++) box(body, 0.6, 0.06, 0.38, dark, 0, 0.86 + k * 0.17, 0); // armour plates
+  box(body, 0.6, 0.36, 0.38, clay, 0, 0.62, 0); box(body, 0.66, 0.12, 0.42, dark, 0, 1.46, 0); // a tunic, and armour on the shoulders
+  const arms = [limb(-0.36, 1.45, 0.16, 0.62, clay), limb(0.36, 1.45, 0.16, 0.62, clay)];
+  const head = new THREE.Group(); head.position.y = 1.52; body.add(head); box(head, 0.38, 0.4, 0.38, face, 0, 0.22, 0);
+  box(head, 0.07, 0.05, 0.02, dark, -0.09, 0.27, 0.2); box(head, 0.07, 0.05, 0.02, dark, 0.09, 0.27, 0.2); box(head, 0.16, 0.04, 0.02, dark, 0, 0.12, 0.2); // calm eyes, a moustache
+  box(head, 0.4, 0.1, 0.4, dark, 0, 0.44, 0); box(head, 0.14, 0.14, 0.14, dark, 0.1, 0.56, -0.04); // hair, and a topknot on one side
+  let spear = null, bow = null;
+  if (kind === "spear") { spear = new THREE.Group(); spear.position.set(0.42, 1.0, 0.12); body.add(spear); box(spear, 0.05, 2.6, 0.05, VM(0x5a4030), 0, 0.5, 0); const tip = box(spear, 0.1, 0.3, 0.04, bronze, 0, 1.92, 0); tip.material = new THREE.MeshLambertMaterial({ color: 0x8ab08a, emissive: 0x112211 }); arms[1].rotation.x = -0.5; }
+  if (kind === "archer") { body.position.y = -0.42; legs[0].rotation.x = -1.5; legs[1].rotation.x = 1.45; arms[0].rotation.x = arms[1].rotation.x = -1.4;
+    bow = new THREE.Group(); bow.position.set(0, 1.2, 0.55); body.add(bow); box(bow, 0.06, 0.06, 0.6, VM(0x5a4030), 0, 0, 0); box(bow, 0.8, 0.05, 0.05, VM(0x3a2a1a), 0, 0, 0.26); }
+  scene.add(g); return { g, body, legs, arms, head, spear, bow };
+}
+function chariotMesh() {
+  const g = new THREE.Group(), clay = new THREE.MeshLambertMaterial({ color: 0xb08058, emissive: 0x3a2214 }), dark = VM(0x6a4a30), wood = new THREE.MeshLambertMaterial({ color: 0x7a5232, emissive: 0x201008 });
+  const box = (p, w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); p.add(b); return b; };
+  const legs = [];
+  for (const sx of [-0.45, 0.45]) { const hz = 1.5; box(g, 0.5, 0.6, 1.3, clay, sx, 1.25, hz); const neck = box(g, 0.3, 0.6, 0.3, clay, sx, 1.7, hz + 0.65); neck.rotation.x = 0.4; box(g, 0.28, 0.3, 0.55, clay, sx, 1.95, hz + 0.95); box(g, 0.06, 0.25, 0.3, dark, sx, 1.75, hz + 0.6); // horses
+    for (const [lx, lz] of [[-0.15, 0.45], [0.15, 0.45], [-0.15, -0.45], [0.15, -0.45]]) { const p = new THREE.Group(); p.position.set(sx + lx, 0.95, hz + lz); box(p, 0.13, 0.95, 0.13, clay, 0, -0.47, 0); g.add(p); legs.push(p); } }
+  box(g, 0.08, 0.08, 1.6, wood, 0, 1.0, 0.7); box(g, 1.4, 0.5, 1.0, wood, 0, 0.95, -0.55); box(g, 1.45, 0.08, 1.05, dark, 0, 1.22, -0.55); // the pole and the cart
+  const wheels = []; for (const sx of [-0.82, 0.82]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.08, 14), wood); wh.rotation.z = Math.PI / 2; wh.position.set(sx, 0.62, -0.55); g.add(wh); wheels.push(wh); }
+  const drv = new THREE.Group(); drv.position.set(0, 1.2, -0.6); g.add(drv); box(drv, 0.5, 0.7, 0.3, clay, 0, 0.4, 0); box(drv, 0.36, 0.38, 0.36, VM(0xc89870), 0, 0.95, 0); box(drv, 0.38, 0.1, 0.38, dark, 0, 1.15, 0);
+  box(drv, 0.12, 0.5, 0.12, clay, -0.3, 0.45, 0.2).rotation.x = -1.0; box(drv, 0.12, 0.5, 0.12, clay, 0.3, 0.45, 0.2).rotation.x = -1.0;
+  scene.add(g); return { g, legs, wheels, arms: [], body: g };
+}
+function nianMesh() { // the Nian: a horned beast with a shaggy mane, from the old New Year stories
+  const g = new THREE.Group(), skin = VM(0x2f7a6e), belly = VM(0x8ac0a0), mane = VM(0xe8902a), red = VM(0xc0302a), gold = new THREE.MeshLambertMaterial({ color: 0xf2c440, emissive: 0x3a2a00 });
+  const box = (p, w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); p.add(b); return b; };
+  box(g, 1.7, 1.4, 2.7, skin, 0, 1.75, 0); box(g, 1.3, 0.3, 2.3, belly, 0, 1.0, 0); for (let k = 0; k < 5; k++) box(g, 0.5, 0.25, 0.4, VM(0x1f5a50), 0, 2.5, -1 + k * 0.5); // scales down the back
+  const legs = []; for (const [lx, lz] of [[-0.6, 0.9], [0.6, 0.9], [-0.6, -0.9], [0.6, -0.9]]) { const p = new THREE.Group(); p.position.set(lx, 1.2, lz); box(p, 0.5, 1.2, 0.5, skin, 0, -0.6, 0); box(p, 0.56, 0.18, 0.62, VM(0xf0e8d0), 0, -1.15, 0.05); g.add(p); legs.push(p); }
+  const head = new THREE.Group(); head.position.set(0, 2.3, 1.55); g.add(head);
+  for (const [mx, my, mz, s] of [[0, 0.75, -0.3, 1], [-0.75, 0, -0.3, 1], [0.75, 0, -0.3, 1], [-0.6, 0.6, -0.4, 0.8], [0.6, 0.6, -0.4, 0.8], [-0.6, -0.55, -0.35, 0.8], [0.6, -0.55, -0.35, 0.8]]) box(head, 0.55 * s, 0.55 * s, 0.6, mane, mx, my, mz); // the mane
+  box(head, 1.25, 1.0, 1.0, red, 0, 0, 0.2); const jaw = box(head, 1.1, 0.3, 0.9, red, 0, -0.62, 0.25);
+  for (let k = 0; k < 5; k++) { box(head, 0.12, 0.18, 0.1, VM(0xffffff), -0.44 + k * 0.22, -0.42, 0.68); box(jaw, 0.1, 0.14, 0.1, VM(0xffffff), -0.4 + k * 0.2, 0.2, 0.4); }
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0xffe040 }); for (const sx of [-0.33, 0.33]) { box(head, 0.26, 0.2, 0.06, eyeM, sx, 0.2, 0.71); box(head, 0.3, 0.08, 0.08, VM(0x1a1a1a), sx, 0.36, 0.71); }
+  const horn = box(head, 0.18, 0.7, 0.18, gold, 0, 0.75, 0.25); horn.rotation.x = -0.35; box(head, 0.3, 0.2, 0.25, gold, 0, 0.0, 0.75); // one golden horn, a golden nose
+  const tail = new THREE.Group(); tail.position.set(0, 2.2, -1.35); g.add(tail); box(tail, 0.2, 0.2, 1.0, skin, 0, 0.2, -0.45).rotation.x = 0.6; box(tail, 0.5, 0.5, 0.5, mane, 0, 0.6, -0.9);
+  scene.add(g); return { g, legs, head, jaw, tail, arms: [], body: g };
+}
+function spawnTerra(kind, x, z, room) {
+  const S = { spear: [8, 0.35, 2.0], archer: [6, 0.4, 1.5], chariot: [30, 1.1, 2.4] }[kind];
+  const zb = { pos: new THREE.Vector3(x, TB.FY + 1, z), vel: new THREE.Vector3(), hw: S[1], h: S[2], hp: S[0], maxHp: S[0], terra: kind, room, state: kind === "chariot" ? "aim" : "walk", st: 1.2 + Math.random() * 1.8, t: 0, phase: 0, hurtT: 0, burn: 0, groanT: 2, atkT: 1,
+    face: Math.PI, mesh: kind === "chariot" ? chariotMesh() : terraMesh(kind) };
+  zb.mesh.g.position.copy(zb.pos); zombies.push(zb); burst(x, TB.FY + 2, z, 0xc8946a, 16, 3); return zb; }
+function spawnNian() { const [a, b, c, d] = TB.rooms[3], x = (a + c + 1) / 2, z = b + 4;
+  const zb = { pos: new THREE.Vector3(x, TB.FY + 1, z), vel: new THREE.Vector3(), hw: 1.3, h: 3.2, hp: 90, maxHp: 90, boss: "nian", state: "prowl", st: 2.5, t: 0, phase: 0, hurtT: 0, burn: 0, groanT: 2, atkT: 1, scared: 0, mesh: nianMesh() };
+  zb.mesh.g.position.copy(zb.pos); zombies.push(zb); return zb; }
+// ---- the spearman's strike: a cross of floor tiles lights up, then the spear slams down. Step off the cross in time!
+function crossTiles(zb) { const [a, b, c, d] = TB.rooms[zb.room], cx = Math.floor(zb.pos.x), cz = Math.floor(zb.pos.z), out = [[cx, cz]];
+  for (let k = 1; k <= 5; k++) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = cx + dx * k, z = cz + dz * k; if (x >= a && x <= c && z >= b && z <= d && !get(x, TB.FY + 1, z)) out.push([x, z]); }
+  return out; }
+function showTiles(zb) { const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xffa020, transparent: true, opacity: 0.5, depthWrite: false });
+  for (const [x, z] of zb.cross) { const m = new THREE.Mesh(TILE_GEO, mat); m.position.set(x + 0.5, TB.FY + 1.03, z + 0.5); g.add(m); }
+  scene.add(g); const t = { g, mat, cells: zb.cross, t: 0, owner: zb, struck: false }; tiles.push(t); zb.tile = t; tone("triangle", 300, 520, 0.6, 0.06); }
+function strikeTiles(zb) { const t = zb.tile; if (!t) return; t.struck = true; t.t = 0; t.mat.color.setHex(0xff2010); t.mat.opacity = 0.9;
+  noiseBurst(0.25, 0.4, 260); tone("sawtooth", 140, 50, 0.3, 0.18); for (const [x, z] of t.cells) if (Math.random() < 0.5) burst(x + 0.5, TB.FY + 1.1, z + 0.5, 0xc8946a, 2, 1.5);
+  const px = Math.floor(player.pos.x), pz = Math.floor(player.pos.z);
+  if (!player.dead && player.pos.y < TB.FY + 2.1 && t.cells.some(([x, z]) => x === px && z === pz)) { hurtPlayer(3, Math.sign(player.pos.x - zb.pos.x) * 0.5, Math.sign(player.pos.z - zb.pos.z) * 0.5);
+    bossTip("🗿 The spear strike runs along the glowing cross of tiles! When the tiles light up, step sideways off the cross (or jump!)."); } }
+function dropTile(t) { scene.remove(t.g); t.mat.dispose(); tiles.splice(tiles.indexOf(t), 1); }
+function updateTiles(dt) { for (const t of [...tiles]) { t.t += dt;
+  if (!t.struck) { t.mat.opacity = 0.3 + 0.35 * Math.abs(Math.sin(t.t * 9)); if (!zombies.includes(t.owner) || t.t > 3) dropTile(t); }
+  else { t.mat.opacity = Math.max(0, 0.9 - t.t * 2); if (t.t > 0.45) dropTile(t); } } }
+// ---- the kneeling archers' crossbow bolts
+function shootBolt(zb) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.6), new THREE.MeshLambertMaterial({ color: 0x4a3a2a, emissive: 0x220a00 }));
+  const o = new THREE.Vector3(zb.pos.x, zb.pos.y + 0.95, zb.pos.z), tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.1, player.pos.z), v = tgt.sub(o).normalize().multiplyScalar(15);
+  m.position.copy(o).addScaledVector(v, 0.05); scene.add(m); tarrows.push({ m, v, life: 3 }); tone("triangle", 700, 300, 0.12, 0.1); }
+function updateBolts(dt) { for (const a of [...tarrows]) { a.life -= dt; const p = a.m.position; p.addScaledVector(a.v, dt); a.m.lookAt(p.clone().add(a.v));
+  let done = a.life <= 0 || !!get(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
+  if (!done && !player.dead && Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < 0.5 && p.y > player.pos.y && p.y < player.pos.y + 1.9) { done = true; hurtPlayer(2, a.v.x / 15, a.v.z / 15); bossTip("🏹 Crossbow bolts! Hide behind the brick pillars, then pop out and shoot back."); }
+  if (done) { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); tarrows.splice(tarrows.indexOf(a), 1); } } }
+// ---- firecrackers: a string of little red paper bangs. Every Chinese New Year they scare the Nian away!
+function throwCracker() { if (mats.firecracker <= 0) { toast("🧨 No firecrackers left! You win them in the chambers of the terracotta army."); return; }
+  mats.firecracker--; saveDirty = true; buildHotbar(); const d = lookDir(), g = new THREE.Group();
+  for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.16, 6), new THREE.MeshLambertMaterial({ color: 0xd0201a, emissive: 0x300000 })); c.position.y = -k * 0.13; c.rotation.z = k % 2 ? 0.5 : -0.5; g.add(c); }
+  g.position.copy(eye()).addScaledVector(d, 0.6); scene.add(g); crackers.push({ g, v: new THREE.Vector3(d.x * 11, d.y * 11 + 3.5, d.z * 11), t: 0, landed: false, fuse: 0.9 }); SFX.swing(); }
+function crackerBang(p) { noiseBurst(0.5, 0.6, 1200); for (let i = 0; i < 10; i++) setTimeout(() => { noiseBurst(0.05, 0.4, 2000 + Math.random() * 2000); burst(p.x + (Math.random() - 0.5) * 1.5, p.y + 0.3 + Math.random(), p.z + (Math.random() - 0.5) * 1.5, Math.random() < 0.6 ? 0xff2a1a : 0xffd040, 5, 3); }, i * 70);
+  for (const z of [...zombies]) { const d = Math.hypot(z.pos.x - p.x, z.pos.z - p.z), dir = new THREE.Vector3((z.pos.x - p.x) / (d || 1), 0, (z.pos.z - p.z) / (d || 1));
+    if (z.boss === "nian" && d < 7) { scareNian(z, 6); hurtZombie(z, 3, dir, true, "bang"); }
+    else if (z.terra && d < 4) { z.stun = 2.5; hurtZombie(z, 2, dir, true, "bang"); }
+    else if (!z.boss && !z.terra && !z.ghul && d < 4) hurtZombie(z, 3, dir, true, "bang"); } }
+function updateCrackers(dt) { for (const c of [...crackers]) { c.t += dt; const p = c.g.position;
+  if (!c.landed) { c.v.y -= 16 * dt; const n = p.clone().addScaledVector(c.v, dt); if (get(Math.floor(n.x), Math.floor(n.y - 0.1), Math.floor(n.z)) || c.t > 3) { c.landed = true; p.y = Math.floor(n.y - 0.1) + 1.1; } else p.copy(n); c.g.rotation.x += dt * 8; }
+  else { c.fuse -= dt; if (Math.random() < dt * 30) burst(p.x, p.y + 0.1, p.z, 0xffe080, 1, 1.5); if (c.fuse <= 0) { crackerBang(p.clone()); scene.remove(c.g); c.g.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); crackers.splice(crackers.indexOf(c), 1); } } } }
+function scareNian(z, s) { const was = z.scared > 0; z.scared = Math.max(z.scared, s); z.state = "prowl"; z.st = 1; if (!was && s > 2) { tone("sawtooth", 900, 300, 0.5, 0.15); toast("🐲 BANG! The Nian is terrified! It cowers and trembles: hit it NOW, every hit counts!"); } }
+const rocketReady = () => WORLD === "china" && mats.rocket > 0 && zombies.some(z => (z.terra || z.boss === "nian") && z.pos.distanceTo(player.pos) < 30); // your bow fires rocket arrows by itself in the tomb
+function rocketBang(p) { noiseBurst(0.3, 0.5, 900); burst(p.x, p.y, p.z, 0xff4a1a, 12, 4); burst(p.x, p.y, p.z, 0xffd040, 8, 3); }
+function chnHurt(zb, dmg, src) { // how much a hit really hurts clay soldiers and the Nian
+  if (zb.terra) { if (src === "rocket") return dmg * 1.5; if (zb.terra === "chariot" && zb.state === "stun") dmg *= 2;
+    if (!src && !(item().reach >= 4)) { tone("square", 900, 600, 0.06, 0.1); burst(zb.pos.x, zb.pos.y + 1.2, zb.pos.z, 0xc8946a, 4, 2); bossTip("🗿 Clink! Baked clay is hard: your sword only chips it. Shoot them with a bow, or hit them with a long golden guandao (forge)."); return dmg * 0.35; }
+    return dmg; }
+  if (zb.boss === "nian") { if (zb.scared > 0) return dmg * 1.5; if (src === "rocket") { scareNian(zb, 1.5); return dmg; } if (src === "fire") { scareNian(zb, 1); return dmg * 0.7; } if (src === "bang") return dmg;
+    tone("square", 300, 200, 0.12, 0.12); burst(zb.pos.x, zb.pos.y + 2, zb.pos.z, 0xe8902a, 6, 2);
+    bossTip("🐲 Its thick shaggy hide shrugs it off! The old stories say the Nian is scared of loud BANGS, FIRE and the colour RED. Throw 🧨 firecrackers, shoot 🚀 rocket arrows, and hide on the red tiles in the corners!"); return dmg * 0.15; }
+  return dmg; }
+// ---- how they move and fight
+function updateTerra(zb, dt) {
+  const p = player.pos, m = zb.mesh, dx = p.x - zb.pos.x, dz = p.z - zb.pos.z, dist = Math.hypot(dx, dz) || 1; zb.t += dt; zb.st -= dt;
+  let want = 0, mx = dx / dist, mz = dz / dist, face = Math.atan2(dx, dz);
+  if (zb.stun > 0) { zb.stun -= dt; face = zb.face + Math.sin(zb.t * 25) * 0.08; if (Math.random() < dt * 4) burst(zb.pos.x, zb.pos.y + zb.h + 0.2, zb.pos.z, 0xffe040, 1, 1); if (zb.tile && !zb.tile.struck) { dropTile(zb.tile); zb.tile = null; zb.state = "walk"; zb.st = 2; } }
+  else if (zb.terra === "spear") {
+    if (zb.state === "walk") { want = dist > 2.0 ? 1.7 : 0;
+      if (zb.st <= 0 && dist < 7.5 && !player.dead) { zb.state = "raise"; zb.st = 1.6; zb.cross = crossTiles(zb); showTiles(zb); }
+      if (dist < 1.8 && !player.dead) { zb.atkT -= dt; if (zb.atkT <= 0) { zb.atkT = 1.4; hurtPlayer(1, mx, mz); } } }
+    else if (zb.state === "raise") { face = zb.face; if (zb.st <= 0) { zb.state = "strike"; zb.st = 0.6; strikeTiles(zb); } }
+    else { face = zb.face; if (zb.st <= 0) { zb.state = "walk"; zb.st = 3 + Math.random() * 1.8; zb.tile = null; } }
+    const sp = m.spear; sp.rotation.x += ((zb.state === "raise" ? -0.5 : zb.state === "strike" ? 1.45 : 0) - sp.rotation.x) * Math.min(1, dt * (zb.state === "strike" ? 25 : 6)); sp.position.y = zb.state === "raise" ? 1.35 : 1.0;
+    m.arms[1].rotation.x = zb.state === "raise" ? -2.6 : zb.state === "strike" ? -1.2 : -0.5; }
+  else if (zb.terra === "archer") {
+    if (zb.state === "walk") { if (zb.st <= 0 && dist < 24 && !player.dead) { zb.state = "aim"; zb.st = 0.8; } }
+    else if (zb.state === "aim") { if (Math.random() < dt * 20) burst(zb.pos.x + Math.sin(face) * 0.8, zb.pos.y + 0.95, zb.pos.z + Math.cos(face) * 0.8, 0xff4020, 1, 0.3); if (zb.st <= 0) { shootBolt(zb); zb.state = "walk"; zb.st = 2.4 + Math.random() * 1.2; } } }
+  else if (zb.terra === "chariot") {
+    if (!zb.called && zb.hp < zb.maxHp / 2) { zb.called = true; const [a, b, c, d] = TB.rooms[zb.room]; spawnTerra("spear", a + 2.5, d - 1.5, zb.room); spawnTerra("spear", c - 1.5, d - 1.5, zb.room); toast("🗿 Two more terracotta spearmen come to life!"); }
+    if (zb.state === "aim") { face = zb.face + (Math.atan2(Math.sin(face - zb.face), Math.cos(face - zb.face))) * Math.min(1, dt * 4); if (Math.random() < dt * 12) burst(zb.pos.x + Math.sin(face) * 1.8, zb.pos.y + 0.2, zb.pos.z + Math.cos(face) * 1.8, 0xa88a68, 1, 1);
+      if (zb.st <= 0 && !player.dead) { zb.state = "charge"; zb.st = 3; zb.hitP = false; zb.dir = [Math.sin(face), Math.cos(face)]; tone("sawtooth", 120, 260, 0.5, 0.15); noiseBurst(0.6, 0.2, 400); } }
+    else if (zb.state === "charge") { face = zb.face; zb.vel.x = zb.dir[0] * 10.5; zb.vel.z = zb.dir[1] * 10.5;
+      if (!zb.hitP && dist < 1.9 && Math.abs(p.y - zb.pos.y) < 2 && !player.dead) { zb.hitP = true; hurtPlayer(4, zb.dir[0], zb.dir[1]); bossTip("🐎 The war chariot charges in a straight line! Watch which way the horses face, then dash aside (Q / Y). If it crashes into a wall, it's stuck for a moment: shoot it!"); }
+      if (zb.hitWall && zb.t > 0.2 || zb.st <= 0) { zb.state = zb.hitWall ? "stun" : "aim"; zb.st = zb.hitWall ? 3 : 1.2; zb.vel.set(0, 0, 0); if (zb.hitWall) { noiseBurst(0.5, 0.6, 300); tone("square", 90, 50, 0.4, 0.2); burst(zb.pos.x + zb.dir[0] * 1.8, zb.pos.y + 1, zb.pos.z + zb.dir[1] * 1.8, 0xa88a68, 24, 4); toast("💥 CRASH! The chariot is stuck: hit it now (double damage)!"); } } }
+    else { face = zb.face + Math.sin(zb.t * 20) * 0.05; if (Math.random() < dt * 5) burst(zb.pos.x, zb.pos.y + 2.6, zb.pos.z, 0xffe040, 1, 1); if (zb.st <= 0) { zb.state = "aim"; zb.st = 1.4; } } }
+  if (zb.state !== "charge") { zb.vel.x += (mx * want - zb.vel.x) * Math.min(1, dt * 6); zb.vel.z += (mz * want - zb.vel.z) * Math.min(1, dt * 6); }
+  if (zb.hitWall && zb.onGround && want > 0) zb.vel.y = 7; zb.vel.y -= 28 * dt; zb.t0 = zb.t; moveEntity(zb, dt); if (zb.pos.y < -5) zb.pos.y = TB.FY + 1;
+  zb.face = face; zb.phase += dt * Math.hypot(zb.vel.x, zb.vel.z) * (zb.terra === "chariot" ? 1.6 : 3); m.g.position.copy(zb.pos); m.g.rotation.y = face;
+  if (zb.terra === "chariot") { m.legs.forEach((l, i) => l.rotation.x = Math.sin(zb.phase * 2 + i * 1.6) * 0.7); m.wheels.forEach(w => w.rotation.x += Math.hypot(zb.vel.x, zb.vel.z) * dt * 1.6); }
+  else if (zb.terra === "spear") { m.legs[0].rotation.x = Math.sin(zb.phase) * 0.45; m.legs[1].rotation.x = -Math.sin(zb.phase) * 0.45; m.arms[0].rotation.x = -Math.sin(zb.phase) * 0.3; } }
+function updateNian(zb, dt) {
+  const p = player.pos, m = zb.mesh, dx = p.x - zb.pos.x, dz = p.z - zb.pos.z, dist = Math.hypot(dx, dz) || 1; zb.t += dt; zb.st -= dt; zb.scared = Math.max(0, zb.scared - dt);
+  const red = (x, z) => get(Math.floor(x), TB.FY, Math.floor(z)) === LACQUER, pRed = red(p.x, p.z);
+  let want = 0, mx = dx / dist, mz = dz / dist, face = Math.atan2(dx, dz), jaw = 0;
+  if (!zb.called && zb.hp < zb.maxHp / 2) { zb.called = true; spawnTerra("spear", 81.5, 131.5, 3); spawnTerra("spear", 90.5, 131.5, 3); toast("🐲 The Nian ROARS so loudly that two terracotta guards wake up!"); shockwave(zb); }
+  if (zb.scared > 0) { want = 3.8; mx = -mx; mz = -mz; face = Math.atan2(mx, mz) + Math.sin(zb.t * 30) * 0.1; if (Math.random() < dt * 6) burst(zb.pos.x, zb.pos.y + 3.4, zb.pos.z, 0x9ad8ff, 1, 1); }
+  else if (zb.state === "prowl") { want = pRed || player.dead ? 0 : dist > 2.6 ? 3.0 : 0.6;
+    if (pRed && dist < 9) { jaw = 0.3; bossTip("🐲 The Nian growls, but it won't step onto the red tiles! Red scares it. From here, throw 🧨 firecrackers or shoot 🚀 rocket arrows."); }
+    if (zb.st <= 0 && !player.dead) { if (!pRed && dist > 3.5 && dist < 10) { zb.state = "crouch"; zb.st = 0.8; tone("sawtooth", 80, 60, 0.8, 0.2); }
+      else if (dist < 12) { zb.state = "roar"; zb.st = 1.0; tone("sawtooth", 160, 90, 1.0, 0.25); } else zb.st = 1; }
+    if (dist < 2.7 && !pRed && !player.dead) { zb.atkT -= dt; jaw = zb.atkT < 0.3 ? 0.7 : 0.1; if (zb.atkT <= 0) { zb.atkT = 1.4; hurtPlayer(3, mx, mz); } } }
+  else if (zb.state === "crouch") { want = 0; jaw = 0.2; if (zb.st <= 0) { const tx = p.x - zb.pos.x, tz = p.z - zb.pos.z, l = Math.hypot(tx, tz) || 1; zb.vel.set(tx / l * 10.5, 7.5, tz / l * 10.5); zb.state = "leap"; zb.st = 1.2; zb.hitP = false; noiseBurst(0.2, 0.3, 500); } }
+  else if (zb.state === "leap") { face = Math.atan2(zb.vel.x, zb.vel.z); jaw = 0.8;
+    if (!zb.hitP && dist < 2.4 && Math.abs(p.y - zb.pos.y) < 2.5 && !player.dead) { zb.hitP = true; hurtPlayer(4, mx, mz); bossTip("🐲 The Nian pounces! When it crouches down, dash aside (Q / Y) or run to a red tile."); }
+    if ((zb.onGround && zb.st < 0.9) || zb.st <= 0) { zb.state = "prowl"; zb.st = 2.4 + Math.random() * 1.6; zb.vel.x = zb.vel.z = 0; burst(zb.pos.x, zb.pos.y + 0.2, zb.pos.z, 0xa88a68, 16, 3); noiseBurst(0.3, 0.4, 250); } }
+  else if (zb.state === "roar") { jaw = 0.9; if (zb.st <= 0) { shockwave(zb); zb.state = "prowl"; zb.st = 3 + Math.random() * 1.5; } }
+  if (want > 0 && red(zb.pos.x + mx * 1.8, zb.pos.z + mz * 1.8)) want = 0; // red tiles: it won't step on them
+  if (zb.state !== "leap") { zb.vel.x += (mx * want - zb.vel.x) * Math.min(1, dt * 5); zb.vel.z += (mz * want - zb.vel.z) * Math.min(1, dt * 5); }
+  zb.vel.y -= 24 * dt; moveEntity(zb, dt); if (zb.pos.y < -5) zb.pos.y = TB.FY + 1;
+  zb.phase += dt * Math.hypot(zb.vel.x, zb.vel.z) * 2.2; m.g.position.copy(zb.pos); m.g.position.y -= zb.state === "crouch" ? 0.35 : 0; m.g.rotation.y = face;
+  m.legs.forEach((l, i) => l.rotation.x = Math.sin(zb.phase + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.6); m.jaw.rotation.x += (jaw - m.jaw.rotation.x) * Math.min(1, dt * 12); m.tail.rotation.y = Math.sin(zb.t * 3) * 0.5;
+  m.head.position.y = 2.3 + (zb.scared > 0 ? -0.35 : Math.sin(zb.t * 2) * 0.05); }
+function nianDown(zb) { bosses.nian = true; mats.diamond += 5; mats.gold += 5; unlock("nianrobe"); player.hp = maxHp(); saveDirty = true;
+  for (const z of zombies.filter(z => z.terra)) { burst(z.pos.x, z.pos.y + 1, z.pos.z, 0xc8946a, 16, 3); removeZombie(z); } for (const t of [...tiles]) dropTile(t); tombFight = null;
+  openDoor(3); for (let i = 0; i < 8; i++) setTimeout(() => burst(85.5 + (Math.random() - 0.5) * 8, TB.FY + 3 + Math.random() * 3, 126 + (Math.random() - 0.5) * 8, [0xff2a1a, 0xffd040, 0xff8a20][i % 3], 20, 5), i * 220);
+  toast(`🐲 The Nian is defeated! It runs off into the mountains and will never trouble the people again. You win the 🧧 <b>Red New Year robe</b> (5 extra hearts), +5 💎 +5 🪙<br>${questsDone >= HOME_NEED ? "Look! The old time gate in this hall is waking up… the way HOME to Japan!" : `The old time gate in this hall leads home to Japan. It wakes after ${HOME_NEED} quests in China (you have ${questsDone}).`}`, true);
+  setTimeout(() => toast("🧨 That's why Chinese families light firecrackers and hang red lanterns at New Year: to keep the Nian away! A secret door has opened in the north wall: the quick way out."), 11000); }
+function openDoor(i) { const [a, c, b, d] = TB.doors[i]; for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) if (get(x, y, z) === GATE_SEAL) { setB(x, y, z, AIR); if (y === TB.FY + 2) burst(x + 0.5, y, z + 0.5, 0xf2c440, 6, 3); }
+  noiseBurst(0.5, 0.4, 350); }
+function roomAt(x, y, z) { if (WORLD !== "china" || !chq || !chq.tomb || y < TB.FY + 0.5 || y > TB.FY + 8) return -1;
+  return TB.rooms.findIndex(([a, b, c, d]) => x > a + 0.3 && x < c + 0.7 && z > b + 0.3 && z < d + 0.7); }
+function startFight(i) { const [a, b, c, d] = TB.rooms[i]; tombFight = { room: i };
+  if (i === 0) { for (const x of [82.5, 85.5, 89.5]) spawnTerra("spear", x, d - 2.5, 0);
+    toast("🗿 The clay soldiers are coming to life! Terracotta <b>spearmen</b> of the First Emperor's army… Watch their spears!", true); }
+  if (i === 1) { for (const z of [b + 2.5, b + 7.5, d - 1.5]) spawnTerra("archer", c - 0.5, z, 1); spawnTerra("spear", a + 7.5, b + 7.5, 1);
+    toast("🏹 Kneeling terracotta <b>archers</b> with crossbows! The First Emperor's army had thousands of them.", true); }
+  if (i === 2) { spawnTerra("chariot", a + 7, d - 3, 2); toast("🐎 A terracotta <b>war chariot</b>, pulled by four clay horses! Here it comes…", true); }
+  if (i === 3) { spawnNian(); tombFight = { room: 3 }; if (!nianIntro) { nianIntro = true; SFX.fanfare(); toast("🐲 <b>THE NIAN!</b> The beast from the old New Year stories has made its lair by the old time gate. Every New Year it came down from the mountains… and the villagers found a way to chase it off. Can you?", true); } } }
+const ROOM_PRIZE = [[4, 8], [4, 8], [6, 10]];
+function roomCleared(i) { const T = chq.tomb; T.cleared[i] = 1; tombFight = null; saveDirty = true; openDoor(i); SFX.fanfare();
+  const [fc, ra] = ROOM_PRIZE[i], first = !unlocked.has("firecracker"); mats.firecracker += fc; mats.rocket += ra; unlock("firecracker"); toHotbar("firecracker");
+  const next = ["A golden door has opened to the east: the hall of archers.", "A golden door has opened to the south: the hall of the war chariot.", "A golden door has opened to the west… something big is breathing in there. The NIAN!"][i];
+  toast(`🗿 ${ROOM_NAME[i][0].toUpperCase() + ROOM_NAME[i].slice(1)} is quiet again! In a bronze chest: +${fc} 🧨 firecrackers and +${ra} 🚀 rocket arrows.${first ? " Firecrackers are in your hotbar: click to throw. Your bow shoots rocket arrows by itself when you fight in the tomb." : ""}<br>${next}`, true); }
+function updateChinaTomb(dt) { if (WORLD !== "china" || !chq || !chq.tomb) return; const T = chq.tomb, p = player.pos;
+  updateTiles(dt); updateBolts(dt); updateCrackers(dt);
+  if (T.sealed && questsDone >= TOMB_NEED) { T.sealed = false; saveDirty = true; for (let x = 84; x <= 86; x++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) setB(x, y, TB.seal, AIR); SFX.fanfare();
+    toast("🗿 South of the town, the gate of the great burial mound has opened! Inside sleeps the First Emperor's army of clay soldiers… and something else. Walk south from the town square.", true); }
+  const ri = roomAt(p.x, p.y, p.z);
+  if (!tombFight && ri >= 0 && !player.dead) { if (ri < 3 && !T.cleared[ri]) startFight(ri); else if (ri === 3 && !bosses.nian) startFight(3); }
+  if (tombFight) { const [a, b, c, d] = TB.rooms[tombFight.room], cx = (a + c + 1) / 2, cz = (b + d + 1) / 2;
+    if (player.dead || Math.hypot(p.x - cx, p.z - cz) > 26 || p.y > TB.FY + 9) { for (const z of zombies.filter(z => z.terra || z.boss === "nian")) removeZombie(z); for (const t of [...tiles]) dropTile(t); tombFight = null; }
+    else if (tombFight.room < 3 && !zombies.some(z => z.terra && z.room === tombFight.room)) roomCleared(tombFight.room); } }
+// ---- home at last: the grand finale in the sakura world
+function homecoming() { if (!playing || menu) { setTimeout(homecoming, 700); return; }
+  const first = !unlocked.has("dragonpearl"); unlock("dragonpearl"); player.hp = maxHp(); saveDirty = true; SFX.fanfare();
+  let n = 0; const fw = setInterval(() => { const a = Math.random() * 6.28, r = 5 + Math.random() * 8;
+    burst(player.pos.x + Math.cos(a) * r, player.pos.y + 8 + Math.random() * 6, player.pos.z + Math.sin(a) * r, [0xffb7d5, 0xffd54a, 0xff2a1a, 0x5ad0ff, 0x9aff5a, 0xffffff][n % 6], 34, 6);
+    if (n % 3 === 0) { noiseBurst(0.2, 0.3, 1500); SFX.ding(); } if (++n > 60) clearInterval(fw); }, 220);
+  let q = 0, nw = 0; for (const k of Object.keys(WORLDS)) { try { const o = JSON.parse(localStorage.getItem(WORLDS[k].key)); if (o) { q += o.questsDone || 0; nw++; } } catch (e) {} }
+  const nb = ["scorpion", "dragon", "centurion", "div", "nian"].filter(k => bosses[k]).length + (unlocked.has("crown") ? 1 : 0);
+  $("finaleH1").textContent = "🌸 HOME AGAIN 🌸"; $("finaleH2").textContent = "You walked the Silk Road through time!";
+  $("finaleBody").innerHTML = `Japan → Egypt → Babylon → Rome → Samarkand → China → and home to Japan: <b>4,000 years</b> and more than <b>10,000 km</b>!<br>
+    The monks of Sakura Valley were waiting by the gate. "For a thousand years we have kept the secret of the time gate. We only teach travellers how to come back safely… and you did it!"<br>
+    ${first ? "They give you the <b>🐉 Dragon Pearl</b>: 5 more hearts.<br>" : ""}<br>All your worlds are still yours, and every portal stays open. Visit them, build, and play the quests again whenever you like.<br><br>
+    <span id="finaleInfo">${nw} world${nw === 1 ? "" : "s"} · ${q} quest${q === 1 ? "" : "s"} · ${nb} great foe${nb === 1 ? "" : "s"} defeated</span>`;
+  $("finaleOk").textContent = "Keep playing"; setTimeout(() => openMenu("finale"), 4500); }
 function updateChina(dt) { if (WORLD !== "china") return; const q = quest, act = q && !q.done, L = CHN.L;
   drawCompass(dt); updateKite(dt);
   if (act && q.type === "dumplings" && q.cookT > 0) { q.cookT -= dt; if (Math.random() < dt * 8) { const [sx, sz] = STEAMERS[q.cookI % 2]; burst(sx + 0.5, L + 3, sz + 0.5, 0xffffff, 2, 0.8); }
@@ -5012,6 +5250,7 @@ function monuments() {
       ["the Great Wall", 0, 0, W - 1, 22, null, "Most of the Great Wall you can visit today was built by the Ming emperors, in this very time. All its walls together are more than 20,000 km long!"],
       ["the pagoda", P.cx - 7, P.cz - 7, P.cx + 7, P.cz + 7, null, "Pagodas came to China with Buddhism from India. Their many roofs point up to the sky, and bells on the corners ring in the wind."],
       ["the painted gateway (pailou)", 30, CHN.ST - 5, 34, CHN.ST + 5, null, "A pailou is a gateway built to honour someone special. Its roof is covered in golden tiles."],
+      ...(chq && chq.tomb ? [["the First Emperor's tomb", 76, 91, 111, 136, null, "Qin Shi Huang, the First Emperor of China, was buried 2,200 years ago with an army of more than 8,000 life-size clay soldiers. Every face is different! Farmers digging a well found them in 1974."]] : []),
       ["the stone bridge", rx - 8, CHN.ST - 3, rx + 8, CHN.ST + 3, null, "Chinese builders made arched stone bridges 1,400 years ago. The arch is high, so boats can sail underneath!"]); }
   if (WORLD === "samarkand") m.push(["the Registan", 84, 62, 131, 89, null, "Registan means 'sandy place'. In 1420 it's Samarkand's busiest market, and Prince Ulugh Beg has just built his school here."],
     ["the Bibi-Khanym mosque", 136, 22, 172, 56, null, "Timur built it after his great conquests. Its dome was one of the biggest in the world!"], ["the Gur-e-Amir", 68, 92, 96, 118, null, "Timur, the great conqueror, is buried here under a block of dark green jade."],
@@ -5079,6 +5318,7 @@ function primary() {
   if (it.tool === "cat") { toggleCat(); cool = 0.5; return; }
   if (it.tool === "pet") { togglePet(it.pet); cool = 0.5; return; }
   if (it.tool === "starlamp") { useStarLamp(); cool = 0.4; return; }
+  if (it.tool === "cracker") { throwCracker(); cool = 0.5; return; }
   if (it.tool === "kite") { if (WORLD !== "china") { toast("🪁 Your kite is a Chinese kite: it only flies in the winds of China!"); return; } toggleKite(); cool = 0.4; return; }
   if (it.tool === "compass") { toast(`🧭 You are facing <b>${dirOf(heading()).toUpperCase()}</b>. The red needle always points south.`); cool = 0.4; return; }
   if (it.tool === "map") { cityMapOn = !cityMapOn; localStorage.setItem("sakuraworld_citymap", cityMapOn ? "1" : ""); SFX.place(); cool = 0.4; return; }
@@ -5091,9 +5331,9 @@ function primary() {
     cool = it.rapid ? 0.25 : 0.55; SFX.bow();
     const m = it.proj === "stone" ? new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), new THREE.MeshLambertMaterial({ color: 0x8a8580 }))
       : new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, it.proj === "bolt" ? 0.45 : 0.7), new THREE.MeshLambertMaterial({ color: it.glow ? 0xffd54a : it.proj === "bolt" ? 0x5a4a3a : 0xd9c7a0 }));
-    const fire = it.proj !== "stone" && mats.firearrow > 0; if (fire) { mats.firearrow--; saveDirty = true; buildHotbar(); m.material.emissive.setHex(0xff5a00); }
+    const rocket = it.proj !== "stone" && rocketReady(), fire = !rocket && it.proj !== "stone" && mats.firearrow > 0; if (rocket) { mats.rocket--; saveDirty = true; buildHotbar(); m.material.color.setHex(0xd0201a); m.material.emissive.setHex(0x601000); tone("sawtooth", 300, 1400, 0.3, 0.08); } if (fire) { mats.firearrow--; saveDirty = true; buildHotbar(); m.material.emissive.setHex(0xff5a00); }
     m.position.copy(o).addScaledVector(d, 0.6); scene.add(m);
-    arrows.push({ m, pos: m.position, vel: d.clone().multiplyScalar(it.speed), life: 6, stuck: false, dmg: it.dmg, marduk: it.key === "bow_marduk", fire });
+    arrows.push({ m, pos: m.position, vel: d.clone().multiplyScalar(it.speed * (rocket ? 1.3 : 1)), life: 6, stuck: false, dmg: it.dmg + (rocket ? 3 : 0), marduk: it.key === "bow_marduk", fire, rocket });
     return;
   }
   if (it.tool === "shuriken") {
@@ -5728,6 +5968,9 @@ function buildHeld() {
   } else if (it.tool === "kite") { // a little kite with its string spool
     const g = new THREE.Group(), k = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.01), new THREE.MeshLambertMaterial({ color: 0xe8402a })); k.rotation.z = Math.PI / 4; k.position.y = 0.1;
     const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 10), new THREE.MeshLambertMaterial({ color: 0xc8a060 })); sp.rotation.z = 1.57; sp.position.y = -0.06; sp.scale.setScalar(0.6); g.add(k, sp); held.add(g);
+  } else if (it.tool === "cracker") { // a string of little red firecrackers on a fuse
+    const g = new THREE.Group(), red = new THREE.MeshLambertMaterial({ color: 0xd0201a, emissive: 0x300000 }), fuse = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.36, 0.012), new THREE.MeshLambertMaterial({ color: 0xe8c860 })); g.add(fuse);
+    for (let k = 0; k < 6; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.08, 6), red); c.position.set(k % 2 ? 0.035 : -0.035, 0.14 - k * 0.055, 0); c.rotation.z = k % 2 ? 1.2 : -1.2; g.add(c); } held.add(g);
   } else if (it.tool === "map") { // a rolled-up parchment map with red ribbon
     const g = new THREE.Group(), roll = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.34, 10), new THREE.MeshLambertMaterial({ color: 0xe8d6a8 })), rib = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 10), new THREE.MeshLambertMaterial({ color: 0xb02a2a }));
     roll.rotation.z = rib.rotation.z = 1.2; g.add(roll, rib); held.add(g);
@@ -5881,7 +6124,7 @@ function iconHTML(key) {
     else if (it.tool === "potion") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"), col = "#" + it.color.toString(16).padStart(6, "0");
       x.fillStyle = "#dde8f0"; x.fillRect(13, 5, 6, 8); x.fillStyle = "#9a6a3a"; x.fillRect(13, 2, 6, 4); x.beginPath(); x.arc(16, 20, 9, 0, Math.PI * 2); x.fillStyle = col; x.fill();
       x.lineWidth = 1.5; x.strokeStyle = "#fff"; x.stroke(); x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(11, 15, 3, 5); }
-    else if (it.tool === "cat" || it.tool === "pet" || it.tool === "starlamp" || it.tool === "map" || it.tool === "kite" || it.tool === "compass") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.font = "24px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(it.tool === "cat" ? "🐱" : it.icon, 16, 18); }
+    else if (it.tool === "cat" || it.tool === "pet" || it.tool === "starlamp" || it.tool === "map" || it.tool === "kite" || it.tool === "compass" || it.tool === "cracker") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.font = "24px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(it.tool === "cat" ? "🐱" : it.icon, 16, 18); }
     else if (it.tool === "pick") { c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d");
       x.lineWidth = 4; x.strokeStyle = "#7a5530"; x.beginPath(); x.moveTo(6, 27); x.lineTo(22, 11); x.stroke();
       x.lineWidth = 5; x.strokeStyle = "#" + it.color.toString(16).padStart(6, "0"); x.beginPath(); x.moveTo(10, 6); x.quadraticCurveTo(24, 6, 27, 20); x.stroke(); }
@@ -5901,7 +6144,7 @@ function iconHTML(key) {
   return `<img src="${iconCache[key]}">`;
 }
 const esc = s => String(s).replace(/"/g, "&quot;");
-const ammoHTML = key => { const it = ITEMS[key]; if (it.ammo) return `<i class="cnt">${mats[it.ammo]}</i>`; if (it.tool === "bow" && it.proj !== "stone" && it.proj !== "sun" && mats.firearrow) return `<i class="cnt">🔥${mats.firearrow}</i>`;
+const ammoHTML = key => { const it = ITEMS[key]; if (it.tool === "bow" && WORLD === "china" && mats.rocket && it.proj !== "stone" && it.proj !== "sun") return `<i class="cnt">🚀${mats.rocket}</i>`; if (it.ammo) return `<i class="cnt">${mats[it.ammo]}</i>`; if (it.tool === "bow" && it.proj !== "stone" && it.proj !== "sun" && mats.firearrow) return `<i class="cnt">🔥${mats.firearrow}</i>`;
   if (!it.dur || !used[key]) return ""; if (worn(it)) return `<i class="blunt">💥</i>`;
   const f = 1 - used[key] / it.dur; return `<b class="wear"><b style="width:${Math.round(f * 100)}%;background:${f > 0.5 ? "#5d5" : f > 0.2 ? "#ec3" : "#e44"}"></b></b>`; };
 const slotHTML = (key, i, extra) => `<div class="slot${i === sel && !handEmpty ? " sel" : ""}${extra || ""}" data-i="${i}" data-name="${esc(ITEMS[key].name)}"><span>${i + 1}</span>${iconHTML(key)}${ammoHTML(key)}</div>`;
@@ -5915,11 +6158,11 @@ function updateHud(night) {
   $("hearts").innerHTML = Array.from({ length: maxHp() / 2 }, (_, i) => { const v = player.hp - i * 2; return `<span style="color:${v >= 1.5 ? "#ff3b4a" : v >= 0.5 ? "#ff9aa2" : "#3a3a3a"}">♥</span>`; }).join("");
   const toNight = tod < NIGHT_START ? (NIGHT_START - tod) * DAY_LEN : (1 - tod + NIGHT_START) * DAY_LEN;
   $("clock").textContent = (night ? `🌙 Night ${dayNum} · sunrise in ${fmt((tod < NIGHT_END ? NIGHT_END - tod : 1 - tod + NIGHT_END) * DAY_LEN)}` : `☀️ Day ${dayNum} · ${WORLD === "samarkand" && !bosses.div && questsDone >= DIV_NEED ? (isNoon() ? `🌞 NOON: divs are drowsy (${fmt(noonLeft())})` : `noon in ${fmt(noonIn())} · ` ) : ""}${WORLD === "samarkand" && !bosses.div && questsDone >= DIV_NEED && isNoon() ? "" : `night in ${fmt(toNight)}`}`) + (night && unlocked.has("astrolabe") ? astroHint() : "");
-  { const q = quest, bz = zombies.find(z => (z.pharaoh || z.boss) && z.pos.distanceTo(player.pos) < 30) || zombies.filter(z => z.arena).sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos))[0];
+  { const q = quest, bz = zombies.find(z => (z.pharaoh || z.boss || z.terra === "chariot") && z.pos.distanceTo(player.pos) < 30) || zombies.filter(z => z.arena).sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos))[0];
     $("boss").classList.toggle("hidden", !bz);
-    if (bz) { const name = bz.boss === "dragon" ? "🐉 Mušḫuššu, Marduk's dragon" : bz.boss === "scorpion" ? "🦂 The Scorpion King" : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.boss === "whitediv" ? `👹 The White Div${bz.sleep ? " · 💤 asleep" : bz.honour ? " · 🦁 hero's honour" : ""}${isNoon() ? "" : " · 😡 FULL strength"}` : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : bz.kind === "retiarius" ? "🔱 Retiarius (net-fighter)" : bz.kind === "spearman" ? "🗡 Spear fighter" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
+    if (bz) { const name = bz.boss === "nian" ? `🐲 The Nian${bz.scared > 0 ? " · 😱 TERRIFIED!" : ""}` : bz.terra === "chariot" ? `🐎 Terracotta war chariot${bz.state === "stun" ? " · 💫 stuck!" : ""}` : bz.boss === "dragon" ? "🐉 Mušḫuššu, Marduk's dragon" : bz.boss === "scorpion" ? "🦂 The Scorpion King" : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.boss === "whitediv" ? `👹 The White Div${bz.sleep ? " · 💤 asleep" : bz.honour ? " · 🦁 hero's honour" : ""}${isNoon() ? "" : " · 😡 FULL strength"}` : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : bz.kind === "retiarius" ? "🔱 Retiarius (net-fighter)" : bz.kind === "spearman" ? "🗡 Spear fighter" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
       if ($("boss").firstChild.textContent !== name) $("boss").firstChild.textContent = name; $("boss").lastChild.firstChild.style.width = Math.max(0, bz.hp / (bz.maxHp || 10) * 100) + "%"; } }
-  $("kills").textContent = `${FOE.icon} ${kills}   ·   ${FOE.many} near: ${zombies.length}`;
+  $("kills").textContent = `${FOE.icon} ${kills}   ·   ${FOE.many} near: ${zombies.filter(z => !z.terra && z.boss !== "nian").length}`;
   const mh = matsHTML(); if ($("mats").innerHTML !== mh) $("mats").innerHTML = mh;
   if (quest) {
     const qt = questText(quest);
@@ -5934,10 +6177,10 @@ let menu = null, chestKey = null, dragSrc = null;
 function renderInv() {
   $("invMats").innerHTML = matsHTML();
   $("invGrid").innerHTML = INV_ORDER.filter(k => !ITEMS[k].world || ITEMS[k].world === KIT).map(k => { const ok = have(k), it = ITEMS[k];
-    const tip = ok ? it.name : `${it.name}: ${it.need === "forge" ? "make it at the forge" : it.need === "tomb" ? "find it in the mummy's tomb" : it.need === "rome" ? "become the Champion of Rome" : it.need === "sphinx" ? "find it in the Great Sphinx's secret room" : it.need === "arena" ? "win an arena fight in the Colosseum" : it.need === "pyramid" ? "win a pyramid treasure quest in Egypt" : it.need === "valley" ? "do quests at the temple in Sakura Valley" : it.need === "brew" ? "brew it at the tea kettle in Sakura Valley's temple" : it.need === "shop" ? "trade for it at the market" : it.need === "pyramid_treasure" ? "find it in a pyramid in Egypt" : "win it in a daily quest"}`;
+    const tip = ok ? it.name : `${it.name}: ${it.need === "forge" ? "make it at the forge" : it.need === "tomb" ? "find it in the mummy's tomb" : it.need === "rome" ? "become the Champion of Rome" : it.need === "sphinx" ? "find it in the Great Sphinx's secret room" : it.need === "arena" ? "win an arena fight in the Colosseum" : it.need === "pyramid" ? "win a pyramid treasure quest in Egypt" : it.need === "valley" ? "do quests at the temple in Sakura Valley" : it.need === "brew" ? "brew it at the tea kettle in Sakura Valley's temple" : it.need === "shop" ? "trade for it at the market" : it.need === "pyramid_treasure" ? "find it in a pyramid in Egypt" : it.need === "nian" ? "beat the Nian in the First Emperor's tomb in China" : it.need === "home" ? "come home to Japan through the old time gate in China" : it.need === "div" ? "beat the White Div in Samarkand" : it.need === "terra" ? "win it in the First Emperor's tomb in China" : "win it in a daily quest"}`;
     return `<div class="slot pick${ok ? "" : " locked"}" ${ok ? 'draggable="true"' : ""} data-k="${k}" data-name="${esc(tip)}">${iconHTML(k)}</div>`; }).join("");
   $("invGear").innerHTML = GEAR_ORDER.map(k => { const ok = have(k), it = ITEMS[k];
-    return `<div class="slot ${ok ? "owned" : "locked"}" data-gear="1" data-name="${esc(it.name + ": " + it.desc + (ok ? " (you have it!)" : it.need === "forge" ? " (make it at the forge)" : it.need === "tomb" ? " (find it in the mummy's tomb)" : it.need === "rome" ? " (become the Champion of Rome)" : it.need === "sphinx" ? " (find it in the Great Sphinx's secret room)" : it.need === "arena" ? " (win an arena fight in the Colosseum)" : it.need === "pyramid" ? " (win a pyramid treasure quest in Egypt)" : it.need === "valley" ? " (do quests at the temple in Sakura Valley)" : it.need === "shop" ? " (trade for it at the market)" : it.need === "pyramid_treasure" ? " (find it in a pyramid in Egypt)" : " (win it in a daily quest)"))}">${iconHTML(k)}</div>`; }).join("");
+    return `<div class="slot ${ok ? "owned" : "locked"}" data-gear="1" data-name="${esc(it.name + ": " + it.desc + (ok ? " (you have it!)" : it.need === "forge" ? " (make it at the forge)" : it.need === "tomb" ? " (find it in the mummy's tomb)" : it.need === "rome" ? " (become the Champion of Rome)" : it.need === "sphinx" ? " (find it in the Great Sphinx's secret room)" : it.need === "arena" ? " (win an arena fight in the Colosseum)" : it.need === "pyramid" ? " (win a pyramid treasure quest in Egypt)" : it.need === "valley" ? " (do quests at the temple in Sakura Valley)" : it.need === "shop" ? " (trade for it at the market)" : it.need === "pyramid_treasure" ? " (find it in a pyramid in Egypt)" : it.need === "nian" ? " (beat the Nian in the First Emperor's tomb in China)" : it.need === "home" ? " (come home to Japan through the old time gate in China)" : it.need === "div" ? " (beat the White Div in Samarkand)" : it.need === "terra" ? " (win it in the First Emperor's tomb in China)" : " (win it in a daily quest)"))}">${iconHTML(k)}</div>`; }).join("");
   $("invFossils").innerHTML = FOSSILS.map((f, i) => { const n = fossils[f.key];
     return `<div class="slot ${n ? "owned" : "locked"}" data-gear="1" data-name="${esc(n ? `${f.name}: you found ${n}` : LOOSE_FOSSILS.includes(i) ? "??? Not found yet: rare, deep in the stone and the mountain" : "??? Not found yet: only found with a fossil map quest")}"><img src="${tileCanvas[T.FOSSIL0 + i].toDataURL()}"></div>`; }).join("");
   $("invBar").innerHTML = HOTBAR.map((k, i) => slotHTML(k, i, " pick").replace('class="slot', 'draggable="true" class="slot')).join("");
@@ -6103,6 +6346,7 @@ function showPause() { drawJourney($("journey")); jewelRow(); $("bonusQ").classL
   const bossInfo = WORLD === "valley" ? " · 🌸 a calm valley: no enemies here" : WORLD === "sakura" ? (unlocked.has("crown") ? " · 👑 Pharaoh beaten" : " · 👑 Pharaoh: not beaten yet") : WORLD === "egypt" ? (bosses.scorpion ? " · 🦂 Scorpion King beaten" : ` · 🦂 Scorpion King: ${questsDone >= LAIR_NEED ? "his door is open!" : `door opens at ${LAIR_NEED} quests`}`)
     : WORLD === "babylon" ? (bosses.dragon ? " · 🐉 Marduk's dragon beaten" : ` · 🐉 Marduk's dragon: ${questsDone >= ZIG_NEED ? "the ziggurat gate is open!" : `the ziggurat gate opens at ${ZIG_NEED} quests`}`)
     : WORLD === "samarkand" ? (bosses.div ? " · 👹 White Div beaten" : ` · 👹 White Div: ${questsDone >= DIV_NEED ? "his cave is open!" : `his cave opens at ${DIV_NEED} quests`}`)
+    : WORLD === "china" ? (bosses.nian ? " · 🐲 Nian beaten" : ` · 🐲 The Nian: ${questsDone >= TOMB_NEED ? "the tomb is open!" : `the tomb opens at ${TOMB_NEED} quests`}`)
     : (bosses.centurion ? " · 🛡 Iron Centurion beaten" : ` · 🛡 Iron Centurion: ${questsDone >= CENTURION_NEED ? "waiting in the Colosseum!" : `fights you at ${CENTURION_NEED} quests`}`);
   $("pauseInfo").textContent = `${WORLDS[WORLD].icon} ${WORLDS[WORLD].name} · Day ${dayNum} · quests completed: ${questsDone}${bossInfo}${gate && !gate.opened ? ` · portal to ${WORLDS[gate.to].name}: ${Math.min(questsDone, gate.need)} / ${gate.need}` : ""}${WORLD === "rome" ? (unlocked.has("laurel") ? " · 🏆 Champion of Rome!" : ` · Champion of Rome: ${Math.min(questsDone, CHAMPION)} / ${CHAMPION}`) : ""} · ${FOE.many} defeated: ${kills}`; show("pause"); }
 document.addEventListener("pointerlockchange", () => {
@@ -6133,7 +6377,7 @@ $("importFile").onchange = async e => {
 let peaceful = localStorage.getItem("sakuraworld_peaceful") === "1"; // night enemies off: for players who want to build and explore in peace
 function peaceLabel() { for (const b of document.querySelectorAll(".peaceBtn")) b.textContent = peaceful ? `🌙 Night ${FOE.many}: OFF (peaceful)` : `${FOE.icon} Night ${FOE.many}: ON`; }
 for (const b of document.querySelectorAll(".peaceBtn")) b.onclick = () => { peaceful = !peaceful; localStorage.setItem("sakuraworld_peaceful", peaceful ? "1" : "0"); peaceLabel();
-  if (peaceful) { for (const z of [...zombies]) if (!z.mummy && !z.arena && !z.boss) removeZombie(z); // the night ones vanish
+  if (peaceful) { for (const z of [...zombies]) if (!z.mummy && !z.arena && !z.boss && !z.terra) removeZombie(z); // the night ones vanish
     if (quest && !quest.done && (quest.type === "zombies" || quest.type === "survive")) { newQuest(); hudCache = ""; } }
   saveDirty = true; };
 peaceLabel();
@@ -6221,6 +6465,7 @@ function load() {
     if (WORLD === "rome" && !portals.some(p => p.to === "samarkand")) { buildPortal(48, 40, "samarkand", PORTAL_NEED.samarkand); saveDirty = true; setTimeout(() => toast("🕌 A new portal has appeared just north of the other two! It leads east along the Silk Road to <b>Samarkand</b>. It wakes up after 25 quests in Rome and the Iron Centurion's defeat.", true), 3000); }
     samq = o.samq || null; chq = o.chq || null;
     if (WORLD === "china" && chq && !chq.p2) { chinaPart2(); saveDirty = true; setTimeout(() => toast("🏮 China has grown! A <b>dumpling house</b> on the main street, a <b>porcelain workshop</b> with a dragon kiln south-west of the town, a <b>boatyard</b> on the lake with a harbour on the far shore, and stone steps up onto the <b>Great Wall</b>!", true), 2500); }
+    if (WORLD === "china" && chq && !chq.p3) { chinaPart3(); saveDirty = true; setTimeout(() => toast("🗿 A great burial mound has risen south of the town: the tomb of the First Emperor and his army of clay soldiers. Its gate opens after " + TOMB_NEED + " quests in China.", true), 4000); }
     if (WORLD === "egypt") { if (o.lair) lair = o.lair; else { addLair(); saveDirty = true; } } // Egypts made before the Scorpion King moved in
     if (WORLD === "rome" && !o.streetsV1) { addStreets(); saveDirty = true; }
     if (WORLD === "rome" && !o.spinaV2) { const C = ROME.cir; for (let x = C.x0 + 4; x <= C.x1 - 4; x++) if (world[I(x, ROME.L + 1, C.cz)] === MARBLE && world[I(x, ROME.L + 2, C.cz)] === AIR) world[I(x, ROME.L + 2, C.cz)] = MARBLE; saveDirty = true; } // the middle wall grew one block
@@ -6387,7 +6632,7 @@ function step(dt) {
   fishT -= dt; if (fishT <= 0) { fishT = 4; if (fishes.length < 16) spawnFish(); }
   updateFish(dt);
   updateBirds(dt, night);
-  updateTomb(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updateChina(dt); updateSpirits(dt, night); updatePet(dt); if (pet && petFloatT > 0) { pet.g.position.y += Math.min(2.2, (25 - petFloatT) * 2, petFloatT * 1.5) + Math.sin(clock * 2) * 0.2; pet.g.rotation.z = Math.sin(clock * 1.3) * 0.25; } else if (pet) pet.g.rotation.z = 0; updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
+  updateTomb(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updateChina(dt); updateChinaTomb(dt); updateSpirits(dt, night); updatePet(dt); if (pet && petFloatT > 0) { pet.g.position.y += Math.min(2.2, (25 - petFloatT) * 2, petFloatT * 1.5) + Math.sin(clock * 2) * 0.2; pet.g.rotation.z = Math.sin(clock * 1.3) * 0.25; } else if (pet) pet.g.rotation.z = 0; updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
   updateCampfires(dt); updateTrader(dt); updateVillagers(dt, night);
   updateQuestObjs(dt, clock);
   // arrows
@@ -6396,12 +6641,14 @@ function step(dt) {
     if (!a.stuck) {
       const prev = a.pos.clone(); a.vel.y -= (a.sun ? 0 : a.star ? 4 : 12) * dt; a.pos.addScaledVector(a.vel, dt);
       if (a.star && !a.jav) a.m.rotateZ(dt * 30); else a.m.lookAt(a.pos.clone().add(a.vel));
+      if (a.rocket && Math.random() < dt * 60) flame(a.pos.x, a.pos.y, a.pos.z, Math.random() < 0.5 ? 0xff3010 : 0xffd040);
       if (a.fire && Math.random() < dt * 40) flame(a.pos.x, a.pos.y, a.pos.z, Math.random() < 0.5 ? 0xff7a10 : 0xffd040);
       const seg = a.pos.clone().sub(prev), len = seg.length(), dir = seg.clone().normalize();
       const zt = targetZombie(prev, dir, len), bt = targetBird(prev, dir, len);
       if (bt && (!zt || bt.t < zt.t)) { hitBird(bt.b); a.life = 0; }
-      else if (zt) { const zp = zt.zb.pos.clone(); hurtZombie(zt.zb, a.dmg, dir, false, a.marduk ? "marduk" : a.fire ? "fire" : "proj"); if (a.fire) zt.zb.fireT = 3; if (a.star) { a.stuck = true; a.life = 60; a.pos.set(zp.x, zp.y + 0.12, zp.z); a.m.rotation.set(-Math.PI / 2, 0, 0); } else a.life = 0; }
+      else if (zt) { const zp = zt.zb.pos.clone(); hurtZombie(zt.zb, a.dmg, dir, false, a.rocket ? "rocket" : a.marduk ? "marduk" : a.fire ? "fire" : "proj"); if (a.rocket) rocketBang(zp.clone().setY(zp.y + 1)); if (a.fire) zt.zb.fireT = 3; if (a.star) { a.stuck = true; a.life = 60; a.pos.set(zp.x, zp.y + 0.12, zp.z); a.m.rotation.set(-Math.PI / 2, 0, 0); } else a.life = 0; }
       else if (a.sun && raycastBlock(prev, dir, len)) { burst(prev.x, prev.y, prev.z, 0xffc040, 12, 3); a.life = 0; }
+      else if (a.rocket && raycastBlock(prev, dir, len)) { rocketBang(prev); a.life = 0; }
       else if (raycastBlock(prev, dir, len)) { a.stuck = true; a.life = a.star ? 60 : Math.min(a.life, 4); }
     } else if (a.star && !player.dead && a.pos.distanceTo(eye()) < 2.2) { // walk up to a stuck shuriken to pick it up
       mats[a.ammo || "shuriken"]++; saveDirty = true; buildHotbar(); SFX.ding(); a.life = 0; }
@@ -6448,7 +6695,7 @@ function renderFrame(night) {
   updatePetals(1 / 60, performance.now() / 1000);
   crackMesh.visible = !!mining; $("minebar").classList.toggle("hidden", !mining);
   if (mining) { crackMesh.position.set(mining.x + 0.5, mining.y + 0.5, mining.z + 0.5); crackMesh.material.map = crackTex[Math.min(3, Math.floor(mining.p * 4))]; $("minebar").firstChild.style.width = Math.min(100, mining.p * 100) + "%"; }
-  const wantFov = fovBase + (riding && sprinting && Math.hypot(riding.vel.x, riding.vel.z) > 7 ? 8 : 0); // your gentle zoom, plus a little rush when galloping
+  const wantFov = fovBase + (tombFight ? 10 : 0) + (riding && sprinting && Math.hypot(riding.vel.x, riding.vel.z) > 7 ? 8 : 0); // your gentle zoom, plus a little rush when galloping
   if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov) * 0.08; camera.updateProjectionMatrix(); }
   const glow = (item().block === LANTERN || item().block === CRYSTAL || item().proj === "sun") && !player.dead ? 11 : 0; lantern.intensity += (glow - lantern.intensity) * 0.15; // hold a lantern to light up caves
   renderer.render(scene, camera);
@@ -6479,6 +6726,7 @@ if (WORLD === "rome" && fresh) setTimeout(() => toast("🏛️ Welcome to Ancien
   if (showStory()) {} else if (arrived && !fresh && questsDone > 0) { // back in a world you've played before: carry on, or do its quests again
     $("backTitle").textContent = `Welcome back to ${WORLDS[WORLD].icon} ${WORLDS[WORLD].name}!`; $("backInfo").textContent = `You've completed ${questsDone} quests here.`; menu = "back"; show("back"); } }
 if (WORLD === "babylon" && fresh) setTimeout(() => toast("🦁 Welcome to Babylon, the greatest city of the ancient world! Follow the road to the blue Ishtar Gate. The great ziggurat waits at the end of the Processional Way. Ghost warriors roam at night!", true), 1500);
+if (WORLD === "sakura" && localStorage.getItem("sakuraworld_homecoming")) { localStorage.removeItem("sakuraworld_homecoming"); setTimeout(homecoming, 1500); }
 if (WORLD === "china" && fresh) setTimeout(() => toast("🏮 Welcome to Ming China! The town is just east of here: white walls, grey roofs, red lanterns. Follow the main street to the pagoda by the river. The Great Wall runs along the mountains in the north, and stone peaks rise out of the misty lake in the south.", true), 9000);
 if (WORLD === "samarkand" && fresh) setTimeout(() => toast("🕌 Welcome to Samarkand, the Pearl of the East! Follow the road east to the Registan: its bazaar is full of merchants. Blue domes everywhere: Bibi-Khanym, Gur-e-Amir, Shah-i-Zinda… Divs prowl at night!", true), 1500);
 if (WORLD === "egypt" && fresh) setTimeout(() => toast("🏜️ Welcome to Ancient Egypt! Camels roam the desert, pyramids hide treasure, and mummies walk at night. The portal home is right next to you.", true), 1500);
@@ -6495,7 +6743,7 @@ requestAnimationFrame(frame);
 window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { chq: () => chq, chnQuestSetup, chinaPart2, chinaInit, junk: () => junkObj, sailing: () => sailing, boardJunk, leaveJunk, useSteamer, useWheel, useKiln, chnTalk, toggleKite, kite: () => kiteObj, kiteOn: () => kiteOn, onWall, buildJunk, toHotbar, heading, CUST, junkPick, spawnGhul, placeLamp, rubLamp, djinnAnswer, grantWish, djinnTrick, djinnState: () => djinn && djinn.state, lampPos: () => djinn && djinn.pos, isNoon, noonIn, wakeDiv, spirits: () => ({ hideT, tinyT, petFloatT }), item, stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { chinaPart3, TB, tombFight: () => tombFight, spawnTerra, spawnNian, throwCracker, crackerBang, roomCleared, startFight, homecoming, tiles: () => tiles, bosses, maxHp, chq: () => chq, chnQuestSetup, chinaPart2, chinaInit, junk: () => junkObj, sailing: () => sailing, boardJunk, leaveJunk, useSteamer, useWheel, useKiln, chnTalk, toggleKite, kite: () => kiteObj, kiteOn: () => kiteOn, onWall, buildJunk, toHotbar, heading, CUST, junkPick, spawnGhul, placeLamp, rubLamp, djinnAnswer, grantWish, djinnTrick, djinnState: () => djinn && djinn.state, lampPos: () => djinn && djinn.pos, isNoon, noonIn, wakeDiv, spirits: () => ({ hideT, tinyT, petFloatT }), item, stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>

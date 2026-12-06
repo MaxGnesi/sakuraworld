@@ -163,7 +163,7 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
 - **🧞 The djinn of the lamp** (from the Thousand and One Nights): rarely, in the late afternoon, an old brass lamp glints somewhere near you. It sinks back into the sand at nightfall. Click it (left or right): a big blue djinn rises out of the smoke, and his smoke blows the little divs away. He asks a riddle with three answers. Get it right and pick a wish: 🧺 5 melons + 5 grapes, 💍 a jewel for your jewel box (3 💎 if it's full), 💖 full hearts + 2 minutes of running like the wind, or 🌫️ a cloak of smoke (divs and ghuls can't see you for 3 minutes). Get it wrong and he plays a harmless trick: you shrink to mouse size for 30 seconds, it rains melons, a wind whisks you elsewhere in the city, or your pet floats away like a balloon 🎈.
 - After 25 quests and the White Div, the portal leads on to **Ming China**.
 
-**🏮 Ming China** (about 1500 AD), the far end of the Silk Road. *Being built now:* the land and the quests are here. The secret chambers and the boss are coming next.
+**🏮 Ming China** (about 1500 AD), the far end of the Silk Road, and the last world before the journey home.
 - **A South China landscape:** steep karst peaks with pines clinging to the cliffs, a winding river into a misty lake with stone towers rising out of the water, terraced rice paddies, bamboo groves, willows and peach trees in blossom. Layers of misty mountains fade into the distance all round, like a Chinese ink painting.
 - **The Great Wall** runs along the mountain ridge in the north, with battlements, watchtowers and a gate tower with golden roof tiles at the pass. Stone steps cut into the ridge just east of the gate tower lead up onto the walkway.
 - **The town:** white walls, grey curved roofs, paper windows and red lanterns, a painted pailou gateway, a seven-storey pagoda by the river and an arched stone bridge.
@@ -176,11 +176,17 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
   - 🪁 **Kites on the Great Wall:** Old Zhang the kite maker gives you a swallow kite. Climb onto the Wall, click to fly the kite, and keep it high in the wind for 30 seconds. Down in the town there isn't enough wind. You keep the kite.
   - 🧭 **The south-pointing compass:** hold the compass and a dial appears in the corner, showing which way you face, with a red needle that points south. Follow three directions ("walk south-east about 20 steps") from the town square to three red banners. There is no map circle for this quest: only the compass.
   - 🚢 **The junk:** help Master Chen build a Chinese sailing ship at the boatyard on the lake. It needs 3 iron for nails. Lay the keel, build the hull with watertight walls, raise the battened sails and paint the eyes on the bow, then launch it. Load the cargo and sail it across the lake, between the stone towers, to the harbour on the far shore. The junk is yours: right-click it to sail any time. **W** sails, **S** slows down, **A**/**D** steer, **Shift** steps ashore.
-- **Coming next:** under a hill, a secret army of terracotta soldiers. Each chamber gives firecrackers and rocket arrows for the final boss: the **Nian beast**, who's scared of bangs, fire and the colour red.
+- **🗿 The First Emperor's tomb:** a great burial mound south of the town. Its gate opens after **12 quests** in China. Inside are four halls, each sealed by a golden door until the one before it is quiet. Baked clay is hard: a sword only chips it, so use a bow or the long golden guandao.
+  - **Hall of spearmen:** when a spearman raises his spear, a cross of floor tiles glows orange around him. Step off the cross (or jump) before it turns red and the spear slams down.
+  - **Hall of archers:** kneeling crossbowmen shoot bolts at you. Hide behind the brick pillars and shoot back.
+  - **Hall of the war chariot:** four clay horses charge in a straight line. Dash aside (Q / Y). If the chariot crashes into a wall it's stuck for a moment and takes double damage. At half health, two more spearmen wake up.
+  - Each hall's bronze chest gives **🧨 firecrackers** (click to throw: BANG! Clay soldiers are stunned) and **🚀 rocket arrows** (your bow fires them by itself when you fight in the tomb: faster, harder, with a bang). The view widens a little while you fight.
+- **Boss: the Nian** 🐲, the beast from the Chinese New Year stories, has made its lair in the last hall, by an old time gate. Its shaggy hide shrugs off weapons. If you try anyway, the tips tell you what the old stories say: the Nian is scared of loud **bangs**, **fire** and the colour **red**. Firecrackers terrify it for a few seconds (every hit counts 1½ times), rocket arrows and fire arrows make it flinch, and it won't step onto the **red tiles** in the corners. It pounces (watch it crouch, then dash), roars a golden shockwave (jump it), and at half health wakes two clay guards. Beat it for the **🧧 Red New Year robe** (5 more hearts) +5 💎 +5 🪙. A secret door opens in the north wall as a quick way out.
+- **🌸 The way home:** after the Nian and 25 quests in China, the old time gate in the Nian's hall wakes up and leads home to the sakura world. The monks of Sakura Valley are waiting with fireworks, a **HOME AGAIN** screen, and the **🐉 Dragon Pearl** (5 more hearts). All your worlds and portals stay open afterwards.
 
 **Going back:** when you return to a world you've played before, you can carry on or start its quests again. Your buildings stay, and an opened portal stays open.
 
-**What travels:** what you wear (armour, the Pharaoh's crown, Sun Shield, Tablet of Destinies, Scutum, glider, boots, laurel, Jewelled Crown, Tiger Cloak), your pet and jewel box, your fossils, boss wins and records. **What stays:** weapons, tools, materials and blocks stay in the world where you got them, waiting for you when you come back. In a new world you start with a starter kit and rebuild with that world's own weapons:
+**What travels:** what you wear (armour, the Pharaoh's crown, Sun Shield, Tablet of Destinies, Scutum, glider, boots, laurel, Jewelled Crown, Tiger Cloak, Red New Year robe, Dragon Pearl), your pet and jewel box, your fossils, boss wins and records. **What stays:** weapons, tools, materials and blocks stay in the world where you got them, waiting for you when you come back. In a new world you start with a starter kit and rebuild with that world's own weapons:
 
 | | Starter | At the forge |
 |---|---|---|
@@ -248,7 +254,11 @@ Each world also keeps its own buildings, animals and quest count. The pause scre
 | ![The potter's workshop](screenshots/china_porcelain.png) | ![The dragon kiln, firing](screenshots/china_kiln.png) |
 | ![A swallow kite over the Great Wall](screenshots/china_kite.png) | ![The compass dial](screenshots/china_compass.png) |
 | ![Building the junk at the boatyard](screenshots/china_junk_build.png) | ![The junk under sail](screenshots/china_junk.png) |
-| ![Sailing to the harbour](screenshots/china_sailing.png) | |
+| ![Sailing to the harbour](screenshots/china_sailing.png) | ![The gate of the First Emperor's tomb](screenshots/china_tomb_gate.png) |
+| ![The burial mound among the karst peaks](screenshots/china_tomb_mound.png) | ![A spearman's strike lights up a cross of tiles](screenshots/china_tomb_spearmen.png) |
+| ![Kneeling terracotta archers](screenshots/china_tomb_archers.png) | ![The terracotta war chariot, stuck after a crash](screenshots/china_tomb_chariot.png) |
+| ![The Nian beast](screenshots/china_nian.png) | ![Firecrackers: BANG!](screenshots/china_nian_firecrackers.png) |
+| ![The old time gate home](screenshots/china_home_gate.png) | ![Home again!](screenshots/homecoming.png) |
 
 ## Pictures
 
