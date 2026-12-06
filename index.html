@@ -275,7 +275,7 @@ const PAINT0 = 102; // six Egyptian wall paintings: 102..107 (Eye of Horus, ankh
 const SCREW = 108; // the Archimedes screw of the great canal
 const TILE_BLUE = 109, DOME = 110, MAJOLICA = 111, KUFIC = 112, MELON = 113, GRAPE = 114, MULBERRY = 115, CARPET = 116, SUZANI = 117, PAPERVAT = 118, SEXTANT = 119, SACK = 120, SPICE = 121, GRAIN = 122, SILKBOLT = 123;
 const KARST = 124, PADDY = 125, BAMBOO = 126, BAMBOO_LEAVES = 127, ROOF_GREY = 128, ROOF_GOLD = 129, WALLBRICK = 130, PORCELAIN = 131, REDLANTERN = 132, PLASTER = 133, STEAMER = 134, KILN = 135, POTWHEEL = 136, KAOLIN = 137; // Ming China // Samarkand: turquoise tiles, dome tiles, star mosaic, kufic brick, melons, vines, mulberry, carpets, embroidery, the paper vat, the observatory arc
-const PORTCULLIS = 138, CHN_DOOR = 139, ICE_DOOR = 140; // Rome: the iron portcullis of the Colosseum gates · China: a red lacquered door with golden studs
+const PORTCULLIS = 138, CHN_DOOR = 139, ICE_DOOR = 140, BUDDHA_GOLD = 141, LOTUS = 142; // Rome: the iron portcullis of the Colosseum gates · China: a red lacquered door with golden studs
 const isPaint = b => b >= PAINT0 && b < PAINT0 + 6; // Sakura Valley: fruit, the tea kettle, the offering box, the temple bell, raked zen sand, stone lanterns // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
 let tomb = null; // the mummy's tomb: a labyrinth deep in the mountain
 const TRANSP = { [PORTCULLIS]: 1, [BAMBOO]: 1, [BAMBOO_LEAVES]: 1, [GRAPE]: 1, [MULBERRY]: 1, [ROSE]: 1, [LILY]: 1, [IRIS]: 1, [JASMINE]: 1, [PEACH]: 1, [MIKAN]: 1, [BERRY]: 1, [TEA]: 1, [PAPYRUS]: 1, [CAMPFIRE]: 1, [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
@@ -2156,7 +2156,7 @@ const jit = (R, c, v) => c.map(k => Math.max(0, Math.min(255, k + (R() - 0.5) * 
 const T = { GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, LOG_SIDE: 4, LOG_TOP: 5, LEAVES: 6, PLANKS: 7, GLASS: 8, SAND: 9, BEDROCK: 10, BRICK: 11, COBBLE: 12, BLOSSOM: 13, CHERRY_SIDE: 14, CHERRY_TOP: 15, PETAL_TOP: 16, PETAL_SIDE: 17, DOOR_LOW: 18, DOOR_UP: 19,
   WATER: 20, COAL_ORE: 21, IRON_ORE: 22, GOLD_ORE: 23, DIAMOND_ORE: 24, FORGE_FRONT: 25, FORGE_SIDE: 26, FORGE_TOP: 27, CHEST_FRONT: 28, CHEST_SIDE: 29, CHEST_TOP: 30, TREASURE_FRONT: 31, TREASURE_SIDE: 32,
   BED_TOP: 33, BED_SIDE: 34, BIRCH_SIDE: 35, BIRCH_TOP: 36, BIRCH_LEAVES: 37, PINE_SIDE: 38, PINE_TOP: 39, PINE_LEAVES: 40, MAPLE: 41, IRON_BLOCK: 42, GOLD_BLOCK: 43, DIAMOND_BLOCK: 44, RAINBOW: 45, CRYSTAL: 46, SNOW_TOP: 47, SNOW_SIDE: 48, GRANITE: 49, TOMB_BRICK: 50, TOMB_GLYPH: 51, LAMP: 52, FOSSIL0: 53,
-  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87, PEACH: 88, MIKAN: 89, BERRY: 90, TEA: 91, KETTLE: 92, OFFERING: 93, BELL: 94, RAKED: 95, TORO: 96, TORO_LIT: 97, ROSE: 98, LILY: 99, IRIS: 100, JASMINE: 101, PAINT0: 102, SCREW: 108, TILE_BLUE: 109, DOME: 110, MAJOLICA: 111, KUFIC: 112, MELON_SIDE: 113, MELON_TOP: 114, GRAPE: 115, MULBERRY: 116, CARPET: 117, SUZANI: 118, VAT_SIDE: 119, VAT_TOP: 120, SEXTANT: 121, SACK_SIDE: 122, SACK_TOP: 123, SPICE_TOP: 124, GRAIN_TOP: 125, SILK_SIDE: 126, SILK_TOP: 127, KARST: 128, PADDY: 129, BAMBOO: 130, BAMBOO_TOP: 131, BAMBOO_LEAVES: 132, ROOF_GREY: 133, ROOF_GOLD: 134, WALLBRICK: 135, PORCELAIN: 136, REDLANTERN: 137, PLASTER: 138, STEAMER: 139, KILN: 140, POTWHEEL: 141, KAOLIN: 142, PORTCULLIS: 143, CHN_DOOR: 144, ICE_DOOR: 145 };
+  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87, PEACH: 88, MIKAN: 89, BERRY: 90, TEA: 91, KETTLE: 92, OFFERING: 93, BELL: 94, RAKED: 95, TORO: 96, TORO_LIT: 97, ROSE: 98, LILY: 99, IRIS: 100, JASMINE: 101, PAINT0: 102, SCREW: 108, TILE_BLUE: 109, DOME: 110, MAJOLICA: 111, KUFIC: 112, MELON_SIDE: 113, MELON_TOP: 114, GRAPE: 115, MULBERRY: 116, CARPET: 117, SUZANI: 118, VAT_SIDE: 119, VAT_TOP: 120, SEXTANT: 121, SACK_SIDE: 122, SACK_TOP: 123, SPICE_TOP: 124, GRAIN_TOP: 125, SILK_SIDE: 126, SILK_TOP: 127, KARST: 128, PADDY: 129, BAMBOO: 130, BAMBOO_TOP: 131, BAMBOO_LEAVES: 132, ROOF_GREY: 133, ROOF_GOLD: 134, WALLBRICK: 135, PORCELAIN: 136, REDLANTERN: 137, PLASTER: 138, STEAMER: 139, KILN: 140, POTWHEEL: 141, KAOLIN: 142, PORTCULLIS: 143, CHN_DOOR: 144, ICE_DOOR: 145, BUDDHA_GOLD: 146, LOTUS: 147 };
 const doorWood = (x, y, R) => jit(R, x % 5 === 0 ? [120, 84, 46] : [158, 116, 66], 14);
 const stoneCol = (R) => R() < 0.12 ? jit(R, [100, 100, 104], 14) : jit(R, [128, 128, 130], 18);
 const ringTop = (bark, a, b) => (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7 ? bark : jit(R, Math.floor(d) % 3 === 0 ? a : b, 12); };
@@ -2346,6 +2346,8 @@ paint(T.CHN_DOOR, (x, y, R) => { if (x === 0 || y === 0 || x === 15 || y === 15)
   return jit(R, [178, 30, 24], 10); }, 176);
 paint(T.ICE_DOOR, (x, y, R) => { if (x === 0 || y === 0 || x === 15 || y === 15) return [140, 196, 236]; // a wall of magic ice
   const crack = Math.abs(x - y * 0.7 - 3) < 0.6 || Math.abs(x + y * 0.5 - 13) < 0.5 || (y === 10 && x > 6 && x < 12); return crack ? [250, 254, 255] : jit(R, (x + y) % 7 === 0 ? [226, 244, 252] : [170, 214, 240], 10); }, 177);
+paint(T.BUDDHA_GOLD, (x, y, R) => (x === 0 || y === 0 || x === 15 || y === 15) ? [150, 98, 20] : (x === 1 || y === 1) ? [255, 232, 150] : jit(R, [246 - y * 3, 194 - y * 3, 70 - y * 2], 6), 178); // the warm gold of the great Buddha, with edges so you can see his shape
+paint(T.LOTUS, (x, y, R) => { const petal = Math.abs(((x + 2) % 8) - 4) * 2 + y * 0.6 < 9; return y === 15 ? [150, 60, 100] : petal ? (Math.abs(((x + 2) % 8) - 4) < 1 && y < 10 ? [255, 236, 246] : jit(R, [246, 160, 200], 8)) : jit(R, [200, 90, 140], 8); }, 179); // pink lotus petals // the warm, softly glowing gold of the great Buddha
 paint(T.KAOLIN, (x, y, R) => R() < 0.08 ? jit(R, [206, 202, 194], 8) : jit(R, [244, 242, 236], 8), 174); // white porcelain clay
 paint(T.SCREW, (x, y, R) => ((x + y) % 6 < 2) ? jit(R, [96, 64, 34], 10) : jit(R, [168, 124, 70], 14), 130); // wood wound in a spiral
 paint(T.TORO_LIT, (x, y, R) => (x > 3 && x < 12 && y > 3 && y < 12) ? jit(R, [255, 196, 90], 30) : jit(R, [150, 146, 136], 14), 109);
@@ -2381,7 +2383,7 @@ function tileFor(b, f) { // faces: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z
     case FENCE: case GATE_X: case GATE_Z: case GATE_XO: case GATE_ZO: return T.PLANKS;
     case SANDSTONE: return tb ? T.SANDSTONE_TOP : T.SANDSTONE_SIDE;
     case PALM: return tb ? T.PALM_TOP : T.PALM_SIDE;
-    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case SCREW: return T.SCREW; case TILE_BLUE: return T.TILE_BLUE; case DOME: return T.DOME; case MAJOLICA: return T.MAJOLICA; case KUFIC: return T.KUFIC; case MELON: return tb ? T.MELON_TOP : T.MELON_SIDE; case SACK: return tb ? T.SACK_TOP : T.SACK_SIDE; case SPICE: return tb ? T.SPICE_TOP : T.SACK_SIDE; case GRAIN: return tb ? T.GRAIN_TOP : T.SACK_SIDE; case SILKBOLT: return tb ? T.SILK_TOP : T.SILK_SIDE; case KARST: return T.KARST; case PADDY: return f === 2 ? T.DIRT : tb ? T.PADDY : T.DIRT; case BAMBOO: return tb ? T.BAMBOO_TOP : T.BAMBOO; case BAMBOO_LEAVES: return T.BAMBOO_LEAVES; case ROOF_GREY: return T.ROOF_GREY; case ROOF_GOLD: return T.ROOF_GOLD; case WALLBRICK: return T.WALLBRICK; case PORCELAIN: return T.PORCELAIN; case REDLANTERN: return tb ? T.ROOF_GOLD : T.REDLANTERN; case PLASTER: return T.PLASTER; case STEAMER: return T.STEAMER; case KILN: return T.KILN; case POTWHEEL: return T.POTWHEEL; case KAOLIN: return T.KAOLIN; case PORTCULLIS: return T.PORTCULLIS; case CHN_DOOR: return T.CHN_DOOR; case ICE_DOOR: return T.ICE_DOOR; case GRAPE: return T.GRAPE; case MULBERRY: return T.MULBERRY; case CARPET: return T.CARPET; case SUZANI: return T.SUZANI; case PAPERVAT: return f === 3 ? T.VAT_TOP : T.VAT_SIDE; case SEXTANT: return T.SEXTANT; case ROSE: return T.ROSE; case 102: case 103: case 104: case 105: case 106: case 107: return T.PAINT0 + b - PAINT0; case LILY: return T.LILY; case IRIS: return T.IRIS; case JASMINE: return T.JASMINE; case PEACH: return T.PEACH; case MIKAN: return T.MIKAN; case BERRY: return T.BERRY; case TEA: return T.TEA; case KETTLE: return T.KETTLE; case OFFERING: return T.OFFERING; case BELL: return T.BELL; case RAKED: return f === 3 ? T.RAKED : T.SAND; case TORO: return tb ? T.STONE : T.TORO; case TORO_LIT: return tb ? T.STONE : T.TORO_LIT; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
+    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case SCREW: return T.SCREW; case TILE_BLUE: return T.TILE_BLUE; case DOME: return T.DOME; case MAJOLICA: return T.MAJOLICA; case KUFIC: return T.KUFIC; case MELON: return tb ? T.MELON_TOP : T.MELON_SIDE; case SACK: return tb ? T.SACK_TOP : T.SACK_SIDE; case SPICE: return tb ? T.SPICE_TOP : T.SACK_SIDE; case GRAIN: return tb ? T.GRAIN_TOP : T.SACK_SIDE; case SILKBOLT: return tb ? T.SILK_TOP : T.SILK_SIDE; case KARST: return T.KARST; case PADDY: return f === 2 ? T.DIRT : tb ? T.PADDY : T.DIRT; case BAMBOO: return tb ? T.BAMBOO_TOP : T.BAMBOO; case BAMBOO_LEAVES: return T.BAMBOO_LEAVES; case ROOF_GREY: return T.ROOF_GREY; case ROOF_GOLD: return T.ROOF_GOLD; case WALLBRICK: return T.WALLBRICK; case PORCELAIN: return T.PORCELAIN; case REDLANTERN: return tb ? T.ROOF_GOLD : T.REDLANTERN; case PLASTER: return T.PLASTER; case STEAMER: return T.STEAMER; case KILN: return T.KILN; case POTWHEEL: return T.POTWHEEL; case KAOLIN: return T.KAOLIN; case PORTCULLIS: return T.PORTCULLIS; case CHN_DOOR: return T.CHN_DOOR; case ICE_DOOR: return T.ICE_DOOR; case BUDDHA_GOLD: return T.BUDDHA_GOLD; case LOTUS: return T.LOTUS; case GRAPE: return T.GRAPE; case MULBERRY: return T.MULBERRY; case CARPET: return T.CARPET; case SUZANI: return T.SUZANI; case PAPERVAT: return f === 3 ? T.VAT_TOP : T.VAT_SIDE; case SEXTANT: return T.SEXTANT; case ROSE: return T.ROSE; case 102: case 103: case 104: case 105: case 106: case 107: return T.PAINT0 + b - PAINT0; case LILY: return T.LILY; case IRIS: return T.IRIS; case JASMINE: return T.JASMINE; case PEACH: return T.PEACH; case MIKAN: return T.MIKAN; case BERRY: return T.BERRY; case TEA: return T.TEA; case KETTLE: return T.KETTLE; case OFFERING: return T.OFFERING; case BELL: return T.BELL; case RAKED: return f === 3 ? T.RAKED : T.SAND; case TORO: return tb ? T.STONE : T.TORO; case TORO_LIT: return tb ? T.STONE : T.TORO_LIT; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
     case DIRT: return T.DIRT; case STONE: return T.STONE; case LEAVES: return T.LEAVES; case PLANKS: return T.PLANKS;
     case GLASS: return T.GLASS; case SAND: return T.SAND; case BEDROCK: return T.BEDROCK; case BRICK: return T.BRICK; case COBBLE: return T.COBBLE;
     case WATER: return T.WATER; case COAL_ORE: return T.COAL_ORE; case IRON_ORE: return T.IRON_ORE; case GOLD_ORE: return T.GOLD_ORE; case DIAMOND_ORE: return T.DIAMOND_ORE;
@@ -2440,7 +2442,7 @@ function buildChunk(cx, cz) {
   const pushUV = (o, t, u, v) => { const tu = (t % AT) / AT, tv = Math.floor(t / AT) / AT, e = 0.0005; o.u.push(tu + e + u * (1 / AT - 2 * e), 1 - (tv + e + (1 - v) * (1 / AT - 2 * e))); };
   for (let y = 0; y < H; y++) for (let z = cz * CH; z < cz * CH + CH; z++) for (let x = cx * CH; x < cx * CH + CH; x++) {
     const b = get(x, y, z); if (!b) continue;
-    const o = b === WATER ? A.w : b === GLASS ? A.g : (b === CRYSTAL || b === LAMP || b === LANTERN || b === REDLANTERN || b === PORTAL || b === CANOPIC || b === CAMPFIRE || b === TORO_LIT || b === ICE_DOOR) ? A.e : A.s;
+    const o = b === WATER ? A.w : b === GLASS ? A.g : (b === CRYSTAL || b === LAMP || b === LANTERN || b === REDLANTERN || b === PORTAL || b === CANOPIC || b === CAMPFIRE || b === TORO_LIT || b === ICE_DOOR || b === BUDDHA_GOLD || b === LOTUS) ? A.e : A.s;
     if (SHAPE[b]) { // doors, stairs, beds, fences: draw each box, texture cut to the box size
       const dt = isDoor(b) ? (isDoor(get(x, y - 1, z)) ? T.DOOR_UP : T.DOOR_LOW) : -1;
       for (const q of shapeOf(b, x, y, z)) for (let f = 0; f < 6; f++) {
@@ -4235,7 +4237,7 @@ for (let i = 0; i < 6; i++) { NEED_TIER_LATE.push(PAINT0 + i); BLOCK_COL[PAINT0 
 HARD[ROSE] = HARD[LILY] = HARD[IRIS] = HARD[JASMINE] = 0.05; HARD[PEACH] = HARD[MIKAN] = HARD[BERRY] = HARD[TEA] = 0.1; HARD[RAKED] = 0.3; HARD[SANDSTONE] = 0.6; HARD[PALM] = 0.4; HARD[MARBLE] = 0.7; HARD[ROOF] = 0.5;
 const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99, [SEAL]: 99, [GATE_SEAL]: 99, [CANOPIC]: 99, [STALL]: 99, [KETTLE]: 99, [OFFERING]: 99, [BELL]: 99, [TORO]: 99, [TORO_LIT]: 99 };
 NEED_TIER[SCREW] = 99; BLOCK_COL[SCREW] = 0xa87c46; NEED_TIER[PAPERVAT] = NEED_TIER[SEXTANT] = 99; NEED_TIER[STEAMER] = NEED_TIER[KILN] = NEED_TIER[POTWHEEL] = 99; HARD[KAOLIN] = 0.3;
-NEED_TIER[PORTCULLIS] = NEED_TIER[CHN_DOOR] = NEED_TIER[ICE_DOOR] = 99; Object.assign(BLOCK_COL, { [ICE_DOOR]: 0xa8d4f0, [PORTCULLIS]: 0x4a4c54, [CHN_DOOR]: 0xb21e18, [STEAMER]: 0xd8b078, [KILN]: 0xa05040, [POTWHEEL]: 0x8a5a32, [KAOLIN]: 0xf2f0ea });
+NEED_TIER[PORTCULLIS] = NEED_TIER[CHN_DOOR] = NEED_TIER[ICE_DOOR] = NEED_TIER[BUDDHA_GOLD] = NEED_TIER[LOTUS] = 99; Object.assign(BLOCK_COL, { [BUDDHA_GOLD]: 0xf2c040, [LOTUS]: 0xf6a0c8, [ICE_DOOR]: 0xa8d4f0, [PORTCULLIS]: 0x4a4c54, [CHN_DOOR]: 0xb21e18, [STEAMER]: 0xd8b078, [KILN]: 0xa05040, [POTWHEEL]: 0x8a5a32, [KAOLIN]: 0xf2f0ea });
 Object.assign(BLOCK_COL, { [KARST]: 0xb0b2aa, [PADDY]: 0x6a9ab0, [BAMBOO]: 0x82b246, [BAMBOO_LEAVES]: 0x62a03a, [ROOF_GREY]: 0x686e78, [ROOF_GOLD]: 0xf0c03c, [WALLBRICK]: 0x76746e, [PORCELAIN]: 0xe8ecf4, [REDLANTERN]: 0xe0402a, [PLASTER]: 0xeeece4, [TILE_BLUE]: 0x2a8ab0, [DOME]: 0x3cc0d0, [MAJOLICA]: 0x1c3a8a, [KUFIC]: 0xc49c6a, [MELON]: 0xd6c860, [GRAPE]: 0x6a3a7a, [MULBERRY]: 0x406a30, [CARPET]: 0xa01e2a, [SUZANI]: 0xeee2c8, [SACK]: 0xb08e5c, [SPICE]: 0xd07a30, [GRAIN]: 0xe8dcc0, [SILKBOLT]: 0xc83a5a, [PAPERVAT]: 0x8a8a8c, [SEXTANT]: 0xece8e0 });
 HARD[ROOF_GREY] = HARD[ROOF_GOLD] = 0.6; HARD[WALLBRICK] = 1.0; HARD[PLASTER] = 0.5; HARD[PORCELAIN] = 0.4; HARD[REDLANTERN] = 0.2; HARD[BAMBOO] = 0.3; HARD[BAMBOO_LEAVES] = 0.05; HARD[PADDY] = 0.3; HARD[KARST] = 1.2; HARD[TILE_BLUE] = HARD[DOME] = HARD[MAJOLICA] = 0.7; HARD[KUFIC] = 0.6; HARD[MELON] = 0.2; HARD[GRAPE] = 0.05; HARD[MULBERRY] = 0.1; HARD[CARPET] = HARD[SUZANI] = 0.2; HARD[SACK] = HARD[SPICE] = HARD[GRAIN] = HARD[SILKBOLT] = 0.2; for (const b of NEED_TIER_LATE) NEED_TIER[b] = 99; // the paintings can't be broken, like the tomb walls // granite needs an iron pickaxe; the tomb can't be broken at all
 let mining = null, lmb = false, tooHardT = 0, regrow = [];
@@ -4463,7 +4465,7 @@ function updateMoves(dt) {
   if (mirrorT > 0) { mirrorT -= dt; if (mirrorMesh) { mirrorMesh.rotation.z += dt * 3; if (mirrorT <= 0) mirrorMesh.visible = false; } }
 }
 function updateValley(dt) {
-  if (WORLD !== "valley") return; bellT -= dt; if (temple && !temple.buddha2) bigBuddha(); // the great Buddha for every Valley, old or new
+  if (WORLD !== "valley") return; bellT -= dt; if (temple && (!temple.buddha4 || !buddhaMesh)) bigBuddha(); // the great Buddha for every Valley, old or new
   for (let i = fruitR.length - 1; i >= 0; i--) { const f = fruitR[i]; f[4] -= dt; if (f[4] > 0) continue; const b = get(f[0], f[1], f[2]);
     if (b === LEAVES || (b === AIR && !cellHasEntity(f[0], f[1], f[2]))) setB(f[0], f[1], f[2], f[3]); fruitR.splice(i, 1); saveDirty = true; }
   if (!temple) return; const p = player.pos;
@@ -5460,16 +5462,49 @@ function updateChinaTomb(dt) { if (WORLD !== "china" || !chq || !chq.tomb) retur
     if (player.dead || Math.hypot(p.x - cx, p.z - cz) > 26 || p.y > TB.FY + 9) { for (const z of zombies.filter(z => z.terra || z.boss === "nian")) removeZombie(z); for (const t of [...tiles]) dropTile(t); for (const a of [...tarrows]) { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); } tarrows = []; healRedTiles(); tombFight = null; if (T.cleared[2] && doorShut(2)) openDoor(2); }
     else if (tombFight.room < 3 && !zombies.some(z => z.terra && z.room === tombFight.room)) roomCleared(tombFight.room); } }
 // ---- home at last: the grand finale in the sakura world
-function bigBuddha() { // the great golden Buddha of the Valley temple, sitting on a pink lotus (like the Daibutsu of Nara and Kamakura)
-  if (WORLD !== "valley" || !temple || temple.buddha2) return; const Ty = temple.y, ZC = temple.zc, put = (x, y, z, b) => { if (get(x, y, z) !== b) setB(x, y, z, b); };
-  for (let y = Ty + 3; y <= Ty + 6; y++) for (let x = 179; x <= 180; x++) for (let z = ZC - 2; z <= ZC + 2; z++) put(x, y, z, AIR); // the old small statue
-  for (let x = 177; x <= 180; x++) for (let z = ZC - 3; z <= ZC + 3; z++) put(x, Ty + 2, z, LACQUER);
-  for (let x = 177; x <= 180; x++) for (let z = ZC - 2; z <= ZC + 2; z++) put(x, Ty + 3, z, (Math.abs(z - ZC) === 2 || x === 177) ? BLOSSOM : GOLD_BLOCK); // lotus petals all round
-  for (let x = 178; x <= 180; x++) for (let z = ZC - 2; z <= ZC + 2; z++) put(x, Ty + 4, z, GOLD_BLOCK); // crossed legs
-  for (let y = Ty + 5; y <= Ty + 7; y++) for (let x = 179; x <= 180; x++) for (let z = ZC - 1; z <= ZC + 1; z++) put(x, y, z, GOLD_BLOCK); put(178, Ty + 5, ZC, GOLD_BLOCK); // body, hands in his lap
-  put(179, Ty + 8, ZC, GOLD_BLOCK); put(180, Ty + 8, ZC, GOLD_BLOCK); put(180, Ty + 9, ZC, GOLD_BLOCK); // head and top-knot
-  put(180, Ty + 8, ZC - 1, LANTERN); put(180, Ty + 8, ZC + 1, LANTERN); put(180, Ty + 9, ZC - 1, LANTERN); put(180, Ty + 9, ZC + 1, LANTERN); put(176, Ty + 6, ZC, AIR); put(176, Ty + 6, ZC - 3, LANTERN); put(176, Ty + 6, ZC + 3, LANTERN); // a glowing halo behind him; the hanging lantern moves aside so you can see his face
-  temple.buddha2 = true; saveDirty = true; }
+function makeBuddhaMesh() { // a smooth golden statue: the Buddha sitting in meditation on a lotus, a halo behind his head
+  const gold = new THREE.MeshLambertMaterial({ color: 0xf0bc48, emissive: 0x5a3a08 }), robe = new THREE.MeshLambertMaterial({ color: 0xe0a838, emissive: 0x4a2e06 }), hair = new THREE.MeshLambertMaterial({ color: 0x2a3a6a, emissive: 0x0a1020 });
+  const pink = new THREE.MeshLambertMaterial({ color: 0xf6a2c8, emissive: 0x5a2038 }), white = new THREE.MeshLambertMaterial({ color: 0xfff0f6, emissive: 0x504048 }), dark = new THREE.MeshBasicMaterial({ color: 0x4a2a08 });
+  const halo = new THREE.MeshBasicMaterial({ color: 0xffe080, transparent: true, opacity: 0.85 }), aura = new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false });
+  const g = new THREE.Group(), add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, par = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); par.add(m); return m; };
+  const S = n => new THREE.SphereGeometry(1, n || 20, Math.max(8, (n || 20) * 0.7));
+  // the lotus: a pink cushion ringed with two rows of petals
+  add(new THREE.CylinderGeometry(2.3, 2.0, 0.5, 24), pink, 0, 0.25, 0);
+  for (let row = 0; row < 2; row++) for (let i = 0; i < 12; i++) { const a = (i + row * 0.5) / 12 * Math.PI * 2, r = row ? 1.9 : 2.3, p = add(S(10), row ? white : pink, Math.sin(a) * r, 0.4 + row * 0.15, Math.cos(a) * r, 0.36, 0.42, 0.18); p.rotation.y = a; p.rotation.x = -0.35; }
+  // crossed legs, the robe falling over them, and the body
+  add(S(), robe, 0, 0.95, 0.25, 1.9, 0.6, 1.15);
+  for (const sx of [-1, 1]) add(S(12), gold, sx * 0.75, 1.0, 1.15, 0.35, 0.22, 0.3); // the soles of his feet, turned up
+  add(S(), robe, 0, 2.35, 0, 1.15, 1.5, 0.8);
+  add(new THREE.CylinderGeometry(1.0, 1.25, 0.6, 20), robe, 0, 3.45, -0.05, 1, 1, 0.75); // sloping shoulders
+  for (const sx of [-1, 1]) { const arm = add(new THREE.CapsuleGeometry(0.28, 1.2, 6, 12), robe, sx * 1.05, 2.55, 0.25); arm.rotation.x = 0.55; arm.rotation.z = sx * 0.12; } // arms coming down to the lap
+  add(S(14), gold, 0, 1.55, 0.95, 0.62, 0.22, 0.42); // hands resting in his lap (the meditation pose)
+  add(new THREE.TorusGeometry(0.16, 0.05, 8, 16), gold, 0, 1.75, 1.05).rotation.x = Math.PI / 2; // thumbs touching
+  // the head: neck, face, long ears, curls of hair and the top-knot
+  add(new THREE.CylinderGeometry(0.32, 0.38, 0.45, 14), gold, 0, 3.9, 0);
+  add(S(), gold, 0, 4.6, 0.05, 0.72, 0.85, 0.75);
+  for (const sx of [-1, 1]) { add(S(12), gold, sx * 0.72, 4.45, 0, 0.14, 0.5, 0.22); add(new THREE.BoxGeometry(0.26, 0.04, 0.04), dark, sx * 0.25, 4.68, 0.76).rotation.z = -sx * 0.12; } // ears and calm, closed eyes
+  add(S(8), dark, 0, 4.9, 0.79, 0.05, 0.05, 0.02); // the jewel on his forehead (urna)
+  add(new THREE.BoxGeometry(0.2, 0.03, 0.03), dark, 0, 4.25, 0.78); // a gentle smile
+  add(S(10), gold, 0, 4.48, 0.8, 0.09, 0.13, 0.1); // nose
+  const cap = add(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, 0, 4.72, 0, 0.76, 0.78, 0.78);
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, h = 0.2 + (i % 5) * 0.12; add(S(6), hair, Math.sin(a) * 0.7 * Math.cos(h), 4.8 + Math.sin(h) * 0.7, Math.cos(a) * 0.7 * Math.cos(h), 0.11, 0.11, 0.11); } // curls
+  add(S(), hair, 0, 5.5, 0, 0.36, 0.36, 0.36); // the top-knot (ushnisha)
+  // the halo and a soft golden glow behind him
+  add(new THREE.TorusGeometry(1.15, 0.09, 10, 40), halo, 0, 4.6, -0.75);
+  add(new THREE.CircleGeometry(1.1, 32), aura, 0, 4.6, -0.8);
+  add(new THREE.CircleGeometry(2.4, 32), aura, 0, 2.6, -0.9, 1, 1.25, 1);
+  const light = new THREE.PointLight(0xffd080, 2.5, 12); light.position.set(0, 4, 2.5); g.add(light);
+  return g; }
+let buddhaMesh = null;
+function bigBuddha() { // the great golden Buddha of the Valley temple (like the Daibutsu of Nara and Kamakura), facing the door of the main hall
+  if (WORLD !== "valley" || !temple) return; const Ty = temple.y, ZC = temple.zc;
+  if (!temple.buddha4) { const put = (x, dy, dz, b) => { if (get(x, Ty + dy, ZC + dz) !== b) setB(x, Ty + dy, ZC + dz, b); };
+    for (let x = 174; x <= 180; x++) for (let dz = -5; dz <= 5; dz++) for (let dy = 3; dy <= 12; dy++) { const b = get(x, Ty + dy, ZC + dz); if ([GOLD_BLOCK, BLOSSOM, LANTERN, BUDDHA_GOLD, BASALT, LOTUS].includes(b) || (b === LACQUER && dy <= 6)) put(x, dy, dz, AIR); } // the old block statue goes
+    for (let x = 175; x <= 180; x++) for (let dz = -3; dz <= 3; dz++) put(x, 2, dz, LACQUER); // the dais
+    for (let dy = 3; dy <= 6; dy++) put(178, dy, 0, BUDDHA_GOLD); // a solid core inside the statue, so you can't walk through him
+    for (const dz of [-5, 5]) put(173, 6, dz, LANTERN);
+    temple.buddha4 = true; saveDirty = true; }
+  if (!buddhaMesh) { buddhaMesh = makeBuddhaMesh(); buddhaMesh.position.set(178.5, Ty + 3, ZC + 0.5); buddhaMesh.rotation.y = -Math.PI / 2; buddhaMesh.scale.setScalar(1.05); scene.add(buddhaMesh); } }
 function homecoming() { if (!playing || menu) { setTimeout(homecoming, 700); return; }
   const first = !unlocked.has("dragonpearl"); unlock("dragonpearl"); player.hp = maxHp(); saveDirty = true; SFX.fanfare();
   if (WORLD === "valley" && temple) { const Ty = temple.y, ZC = temple.zc; bigBuddha(); // home at the temple: the monks are waiting
@@ -5478,7 +5513,8 @@ function homecoming() { if (!playing || menu) { setTimeout(homecoming, 700); ret
     for (const l of temple.lanterns) if (get(...l) === TORO) setB(...l, TORO_LIT);
     for (let k = 0; k < 3; k++) setTimeout(() => { bellT = 0; ringBell(); }, 800 + k * 2600);
     setTimeout(() => { const v = villagers.find(v => v.role === "monk"); if (v) sayV(v, "Welcome home, traveller! The gate has brought you back to us 🙏", 6); }, 1200);
-    fireworks(172, Ty + 6, ZC, 45, 300, 14); victoryTune(); }
+    fireworks(172, Ty + 6, ZC, 45, 300, 14); victoryTune();
+    setTimeout(teaWithMonks, 9000); setTimeout(() => openMenu("finale"), 22000); }
   let n = 0; const fw = setInterval(() => { const a = Math.random() * 6.28, r = 5 + Math.random() * 8;
     burst(player.pos.x + Math.cos(a) * r, player.pos.y + 8 + Math.random() * 6, player.pos.z + Math.sin(a) * r, [0xffb7d5, 0xffd54a, 0xff2a1a, 0x5ad0ff, 0x9aff5a, 0xffffff][n % 6], 34, 6);
     if (n % 3 === 0) { noiseBurst(0.2, 0.3, 1500); SFX.ding(); } if (++n > 60) clearInterval(fw); }, 220);
@@ -5489,7 +5525,19 @@ function homecoming() { if (!playing || menu) { setTimeout(homecoming, 700); ret
     The monks of Sakura Valley were waiting at their temple, with bells, lanterns and fireworks. "For a thousand years we have kept the secret of the time gate. We only teach travellers how to come back safely… and you did it!"<br>
     ${first ? "They give you the <b>🐉 Dragon Pearl</b>: 5 more hearts.<br>" : ""}<br>All your worlds are still yours, and every portal stays open. Visit them, build, and play the quests again whenever you like.<br><br>
     <span id="finaleInfo">${nw} world${nw === 1 ? "" : "s"} · ${q} quest${q === 1 ? "" : "s"} · ${nb} great foe${nb === 1 ? "" : "s"} defeated</span>`;
-  $("finaleOk").textContent = "Keep playing"; setTimeout(() => openMenu("finale"), 4500); }
+  $("finaleOk").textContent = "Keep playing"; if (WORLD !== "valley" || !temple) setTimeout(() => openMenu("finale"), 4500); }
+function teaWithMonks() { // after the fireworks, the monks invite you into the great hall: a bowl of tea in front of the golden Buddha
+  if (WORLD !== "valley" || !temple) return; if (!playing || menu) { setTimeout(teaWithMonks, 700); return; } const Ty = temple.y, ZC = temple.zc, kx = 171, kz = ZC;
+  if (riding) dismount(); bigBuddha(); if (get(kx, Ty + 2, kz) !== KETTLE) setB(kx, Ty + 2, kz, KETTLE); // the iron tea kettle on the tatami
+  player.pos.set(167.3, Ty + 2.01, ZC + 0.5); player.vel.set(0, 0, 0); yaw = -Math.PI / 2; pitch = 0.15; // you sit facing the Buddha, the kettle in front of you
+  const seats = [[170.5, ZC - 1.5], [172.5, ZC - 1.5], [170.5, ZC + 2.5], [172.5, ZC + 2.5], [173.5, ZC + 0.5]];
+  villagers.filter(v => v.role === "monk" || v.role === "pilgrim").slice(0, seats.length).forEach((v, i) => { const [x, z] = seats[i];
+    v.kind = "sit"; v.target = null; v.vel.set(0, 0, 0); v.cheerT = 0; v.pos.set(x, Ty + 1.55, z); v.yaw = Math.atan2(kx + 0.5 - x, kz + 0.5 - z); for (const l of v.mesh.legs) l.rotation.x = -1.5; v.mesh.body.position.y = 0; v.mesh.arms[0].rotation.x = v.mesh.arms[1].rotation.x = -0.6; });
+  tone("sine", 660, 660, 1.2, 0.05); for (let k = 0; k < 6; k++) setTimeout(() => burst(kx + 0.5, Ty + 3.2 + k * 0.15, kz + 0.5, 0xffffff, 2, 0.4), k * 400); // steam from the kettle
+  toast("🍵 The monks lead you into the great hall. You all sit on the tatami in front of the golden Buddha, and the old monk whisks a bowl of green matcha tea for you…", true);
+  const m = villagers.find(v => v.role === "monk");
+  if (m) { setTimeout(() => sayV(m, "You walked the Silk Road through 4,000 years, and came home. Drink slowly, traveller 🍵", 7), 4000); setTimeout(() => sayV(m, "In Japan we call this chadō, the Way of Tea: one cup, one moment, enjoyed in peace.", 7), 11000); }
+  setTimeout(() => { player.hp = maxHp(); SFX.ding(); toast("🍵 Warm, green and a little bitter… You feel completely at peace. Welcome home! 🌸"); }, 8000); }
 function chinaFix1() { // the gate you can walk through, stairs up the Great Wall, a fortress gatehouse, and the river under the bridge (old Chinas get it too)
   const w = rawPut, g = (x, y, z) => inB(x, y, z) ? world[I(x, y, z)] : 0, L = CHN.L, gate = Math.round((CHN.pass[0] + CHN.pass[1]) / 2), zc = Math.round(wallZ(gate));
   const soft = b => !b || b === WATER || LEAFY[b] || isLog(b) || b === BAMBOO || b === GRASS || b === DIRT || b === STONE || b === KARST;
