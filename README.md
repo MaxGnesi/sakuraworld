@@ -39,7 +39,9 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - **Look:** drag anywhere on the right side.
 - **Use things:** tap them on the screen: villagers, horses, doors, chests, fruit, blocks to place.
 - **Buttons on the right:** ⚔️ hit, shoot or use (hold it to break blocks or charge the katana), ⬆️ jump (hold to swim up or glide; tap in mid-air for Cloud Step), ⚡ dodge, ✋ place / use, ⬇️ crouch on/off (🐎 gets off the horse, ⚓ gets off the boat), 🪞 Mirror Guard once you have the sacred mirror.
-- **Top right:** 🗺️ map, 🐟 eat a fish, 🎒 inventory, ⏸ pause. Tap a hotbar slot to pick it (tap it again for an empty hand).
+- **Top right:** 🗺️ map (tap anywhere to close it), 🐟 eat a fish, 🎒 inventory, ⏸ pause. Tap a hotbar slot to pick it (tap it again for an empty hand). The little maps and the compass sit just below these buttons.
+- Your thumb can slide off a button while you hold it (charging the katana, mining, swimming up): it keeps working until you lift it.
+- In the inventory, tap an item to see what it is and where to find it. In the shops, tap a price to see what it is.
 - A controller paired to the tablet works too: the touch buttons hide while it's connected.
 
 **Playing on a laptop?** You don't need the right click. The left click does the right thing for what you look at and hold:
@@ -97,6 +99,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
   - 🌸 Sakura and the Valley: chill-out koto, shakuhachi flute and soft pads (the Valley with a temple bell)
   - 🏜️ Egypt: harp, ney flute and frame drum · 🦁 Babylon: lyre and big frame drums · 🏛️ Rome: kithara and aulos
   - 🕌 Samarkand: oud, ney and darbuka · 🏮 China: guzheng and erhu
+- **🎵 Music** and **🔊 Sounds** buttons are on the pause screen too (for tablets and controllers).
 - **Battle music** starts when a great foe wakes up and stops after the fight. In the Colosseum it's a big choir with trumpets and timpani.
 - All the music is composed and played by the game itself, live: no recordings and nobody else's tunes. `B` turns it on or off.
 - **The Colosseum crowd is alive:** the spectators sway, jump and throw their arms up, and you hear them roar, shout, whistle and clap.
@@ -151,6 +154,8 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - In the south, **Aswan's granite quarry** with the **Unfinished Obelisk** still lying in it, and **Abu Simbel**: four giant seated statues of Ramesses II cut into a cliff (one lost its head in an earthquake), with a hall, a sanctuary and a treasure inside.
 - Try to break a monument and a magic stops you, and tells you something about it.
 - The **Great Sphinx**, looking west towards the pyramids. There's a tunnel between its paws… and the secret room hides the golden **Khopesh of Anubis**, a sword that hits every enemy in front of you.
+  - **The Sphinx's secret alphabet:** the secret room's back wall shows the **Sacred Signs**, 8 hieroglyphs with their sounds (the vulture is A, the owl is M…). A riddle asks for the name of a goddess (Bast, Isis or Maat). Touch the signs on the side walls in the right order to spell it. Wrong letters make the signs go dark, and after a few tries you get a hint. The right name opens the floor: a hidden stairway leads down to a **lost pharaoh's tomb** with a starry blue ceiling, Osiris pillars and heaps of gold.
+  - Open the **golden coffin** and the **Lost Pharaoh** rises (he calls two guards when he's hurt). Beat him for his chest: the **Scarab of Khepri** 🪲 (if you fall, it brings you back to life with half your hearts, once a day), 10 gold and 5 diamonds.
 - **Camels** to tame and ride: they are a little faster than horses.
 - **Mummies** walk at night.
 - **Boss: the Scorpion King.** After 15 quests in Egypt, a sealed door deep under the great pyramid crashes open (steps lead down on its south side). His bronze shell is very hard… watch him closely: his belly is his weak spot, but only from the **front**, and only while his tail is up. Hits grow with your hearts in his lair (armour only softens them so much), and you can't build walls in there while he's awake. Once he wakes, the stone door of his lair slams shut behind you, and hits from outside the lair don't count.
