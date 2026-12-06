@@ -2901,7 +2901,7 @@ function textSprite(text, w, col) { const c = document.createElement("canvas"); 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(w, w / 2, 1); return sp; }
 function bossTip(msg) { if (bossTipT <= 0) { bossTipT = 4; toast(msg); } }
 function spawnBoss(kind, x, y, z) {
-  const S = { whitediv: { hp: 60, hw: 1.0, h: 4.4 }, scorpion: { hp: 125, hw: 1.2, h: 2.0 }, elephant: { hp: 115, hw: 1.1, h: 3.3 }, centurion: { hp: 170, hw: 0.45, h: 2.6 }, dragon: { hp: 200, hw: 1.0, h: 3.0 } }[kind];
+  const S = { whitediv: { hp: 60, hw: 1.0, h: 4.4 }, scorpion: { hp: 125, hw: 1.2, h: 2.0 }, elephant: { hp: 115, hw: 1.1, h: 3.3 }, centurion: { hp: 170, hw: 0.45, h: 2.6 }, dragon: { hp: 300, hw: 1.0, h: 3.0 } }[kind];
   const zb = { pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(), hw: S.hw, h: S.h, hp: S.hp, maxHp: S.hp, atkT: 1, phase: 0, hurtT: 0, burn: 0, groanT: 2, boss: kind, arena: kind === "elephant" || kind === "centurion", fireT: 4,
     state: kind === "elephant" ? "aim" : "walk", st: 1.5, spitT: 3, raiseT: 4, summonT: 8, shieldDown: 0, mesh: makeZombieMesh(kind) };
   zombies.push(zb); burst(x, y + 1.5, z, 0xffd54a, 20, 4); return zb;
@@ -3073,12 +3073,12 @@ function updateBoss(zb, dt) {
     if (samq && samq.div) { const c = samq.div, ex = zb.pos.x - c.cx - 0.5, ez = zb.pos.z - c.cz - 0.5, dd = Math.hypot(ex, ez); if (dd > 7) { zb.pos.x = c.cx + 0.5 + ex / dd * 7; zb.pos.z = c.cz + 0.5 + ez / dd * 7; } } }
   if (zb.boss === "dragon") { const hp = zb.hp / zb.maxHp, stage = hp < 0.3 ? 3 : hp < 0.65 ? 2 : 1; zb.stage = zb.stage || 1;
     if (stage > zb.stage) { zb.stage = stage; SFX.fanfare(); toast(stage === 2 ? "🐉 The dragon spreads its eagle wings… <b>fireballs</b> rain on the roof, and it leaps from side to side!" : "🐉 <b>The dragon's fury!</b> Its fire reaches further and sweeps faster: keep moving!", true); }
-    zb.fireT -= dt; zb.ballT = (zb.ballT ?? 4) - dt; zb.leapT = (zb.leapT ?? 7) - dt; zb.stagT = Math.max(0, (zb.stagT || 0) - dt);
+    zb.fireT -= dt; zb.ballT = (zb.ballT ?? 2.5) - dt; zb.leapT = (zb.leapT ?? 7) - dt; zb.stagT = Math.max(0, (zb.stagT || 0) - dt);
     const behind = Math.cos(face - m.g.rotation.y) < -0.3, reach = stage === 3 ? 13 : 8;
     if (zb.state === "walk") { want = dist > 2.6 ? [0, 2.2, 2.6, 3.0][stage] : 0; melee(3.0, 3, 1.3);
       if (behind && dist < 3.5) { zb.state = "sweep"; zb.st = 0.5; tone("sawtooth", 220, 120, 0.4, 0.15); }
       else if (stage >= 2 && zb.leapT <= 0) { zb.state = "crouch"; zb.st = 0.6; noiseBurst(0.3, 0.3, 500); }
-      else if (stage >= 2 && zb.ballT <= 0 && dist > 4) { zb.ballT = stage === 3 ? 5 : 6.5; for (let k = 0; k < 3; k++) dragonBall(zb, k); }
+      else if (zb.ballT <= 0 && dist > 4) { const far = dist > 9, n = far ? 5 : 3; zb.ballT = (far ? 2.0 : 3.4) - (stage - 1) * 0.4 + Math.random() * 0.6; for (let k = 0; k < n; k++) dragonBall(zb, k, n); } // shooting from far away is no safe spot
       else if (zb.fireT <= 0 && dist < reach + 1) { zb.state = "rear"; zb.st = 1.1; tone("sawtooth", 90, 220, 0.8, 0.25); noiseBurst(0.6, 0.35, 400); } }
     else if (zb.state === "sweep") { want = 0; m.tail.rotation.y = Math.sin(clock * 30) * 1.2; // its scorpion tail whips round
       if (zb.st <= 0) { if (alive && dist < 3.6 && Math.abs(p.y - zb.pos.y) < 2) { hurtPlayer(4, fx * 2.5, fz * 2.5); bossTip("🐉 Its scorpion tail whips round! Sneaking behind it isn't safe: keep in front, at a distance."); } zb.state = "walk"; zb.atkT = 1; } }
@@ -3260,15 +3260,15 @@ function learnTex(n) { // a numbered scroll, clay tablet or coin
 }
 const onZigTop = p => zig && Math.abs(p.x - (zig.cx + 0.5)) < 9.5 && Math.abs(p.z - (zig.cz + 0.5)) < 9.5 && p.y >= zig.top - 0.5;
 let dballs = [], dpatches = [];
-function dragonBall(zb, k) { // an arcing fireball that leaves a burning patch on the roof
+function dragonBall(zb, k, n = 3) { // an arcing fireball that leaves a burning patch on the roof
   const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff7a20 })); m.position.set(zb.pos.x, zb.pos.y + 3, zb.pos.z); scene.add(m);
-  const a = (k - 1) * 0.5 + (Math.random() - 0.5) * 0.3, rx = player.pos.x - zb.pos.x, rz = player.pos.z - zb.pos.z, c = Math.cos(a), sn = Math.sin(a), d = k === 1 ? 1 : 0.8 + Math.random() * 0.4;
+  const mid = (n - 1) / 2, a = (k - mid) * (n > 3 ? 0.32 : 0.5) + (Math.random() - 0.5) * 0.2, rx = player.pos.x + player.vel.x * 0.6 - zb.pos.x, rz = player.pos.z + player.vel.z * 0.6 - zb.pos.z, c = Math.cos(a), sn = Math.sin(a), d = k === mid ? 1 : 0.8 + Math.random() * 0.4;
   const to = new THREE.Vector3(zb.pos.x + (rx * c - rz * sn) * d, zig.top, zb.pos.z + (rx * sn + rz * c) * d); to.x = Math.max(zig.cx - 8, Math.min(zig.cx + 5, to.x)); to.z = Math.max(zig.cz - 8, Math.min(zig.cz + 9, to.z));
   dballs.push({ m, from: m.position.clone(), to, t: -k * 0.15 }); tone("sawtooth", 200, 500, 0.3, 0.1); }
 function updateDragonFire(dt) {
   for (const f of [...dballs]) { f.t += dt / 1.0; if (f.t < 0) continue; const k = Math.min(1, f.t); f.m.position.lerpVectors(f.from, f.to, k); f.m.position.y += Math.sin(k * Math.PI) * 4; if (Math.random() < dt * 40) flame(f.m.position.x, f.m.position.y, f.m.position.z, 0xff5a10);
     if (k >= 1) { scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); dballs.splice(dballs.indexOf(f), 1); noiseBurst(0.3, 0.4, 500); burst(f.to.x, f.to.y + 0.3, f.to.z, 0xff5a10, 16, 3);
-      const pm = new THREE.Mesh(new THREE.CircleGeometry(1.3, 16), new THREE.MeshBasicMaterial({ color: 0xff6a10, transparent: true, opacity: 0.7, depthWrite: false })); pm.rotation.x = -Math.PI / 2; pm.position.set(f.to.x, f.to.y + 0.04, f.to.z); scene.add(pm); dpatches.push({ m: pm, t: 6, tick: 0 }); } }
+      const pm = new THREE.Mesh(new THREE.CircleGeometry(1.3, 16), new THREE.MeshBasicMaterial({ color: 0xff6a10, transparent: true, opacity: 0.7, depthWrite: false })); pm.rotation.x = -Math.PI / 2; pm.position.set(f.to.x, f.to.y + 0.04, f.to.z); scene.add(pm); dpatches.push({ m: pm, t: 5, tick: 0 }); while (dpatches.length > 12) { const o = dpatches.shift(); scene.remove(o.m); o.m.geometry.dispose(); o.m.material.dispose(); } } }
   for (const d of [...dpatches]) { d.t -= dt; d.tick -= dt; d.m.material.opacity = Math.min(0.7, d.t / 1.5) * (0.75 + Math.sin(clock * 12) * 0.25); if (Math.random() < dt * 8) flame(d.m.position.x + (Math.random() - 0.5) * 2, d.m.position.y + 0.1, d.m.position.z + (Math.random() - 0.5) * 2, Math.random() < 0.5 ? 0xff7a10 : 0xffd040);
     if (!player.dead && d.tick <= 0 && Math.hypot(player.pos.x - d.m.position.x, player.pos.z - d.m.position.z) < 1.3 && Math.abs(player.pos.y - d.m.position.y) < 1) { d.tick = 0.6; hurtPlayer(2, 0, 0); bossTip("🔥 The roof is burning! Keep off the fire patches."); }
     if (d.t <= 0) { scene.remove(d.m); d.m.geometry.dispose(); d.m.material.dispose(); dpatches.splice(dpatches.indexOf(d), 1); } } }
