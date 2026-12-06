@@ -1279,7 +1279,66 @@ function buildPyramid(P) {
       put(x, y0 + i, z, b); } }
   if (style !== "step") put(cx, y0 + top, cz, GOLD_BLOCK); // a golden capstone
   const P2 = { cx, cz, half, y0, style, name: P.name, fact: P.fact, looted: false };
-  if (P.maze) { // a maze UNDER the pyramid, reached by a passage sloping down from the north side (real pyramids have their doors on the north)
+  const inside = (x, y, z) => { const i = y - y0, hs = i < 0 ? 99 : hsAt(i); return hs >= 0 && Math.abs(x - cx) < hs && Math.abs(z - cz) < hs; }; // strictly inside the faces
+  const putIn = (x, y, z, b) => { if (y < y0 || inside(x, y, z)) put(x, y, z, b); };
+  const glyphWall = (x, y, z) => (x + y + z) % 4 === 0 ? TOMB_GLYPH : TOMB_BRICK;
+  const SDIR = (dx, dz) => STAIR_C + (dx > 0 ? 0 : dx < 0 ? 1 : dz > 0 ? 2 : 3); // a stone stair whose high side points (dx, dz)
+  const RING = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+  const northDoor = zEnd => { for (let z = cz - half - 1; z <= zEnd; z++) for (let y = y0 + 1; y <= y0 + 2; y++) put(cx, y, z, AIR); put(cx, y0, cz - half, SDIR(0, 1)); P2.entrance = [cx + 0.5, cz - half - 1.5]; }; // a stone step up into the door
+  if (style === "khafre") { // a dark hall of pillars under the pyramid, flooded by water seeping in from the Nile, with stepping stones
+    const F = L - 6;
+    for (let k = 0; k <= 6; k++) { const z = cz - 16 + k, fl = L - k; // the sloping passage from the north
+      for (const x of [cx, cx + 1]) { put(x, fl, z, k ? STAIR_C + 3 : SANDSTONE); for (let y = fl + 1; y <= fl + 3; y++) put(x, y, z, AIR); if (fl + 4 <= L) put(x, fl + 4, z, TOMB_BRICK); }
+      for (const x of [cx - 1, cx + 2]) for (let y = fl; y <= Math.max(fl + 3, L); y++) put(x, y, z, TOMB_BRICK); }
+    for (const x of [cx - 1, cx + 2]) for (let y = L + 1; y <= L + 3; y++) put(x, y, cz - 16, TOMB_GLYPH); for (let x = cx - 1; x <= cx + 2; x++) put(x, L + 4, cz - 16, TOMB_BRICK);
+    for (let x = cx - 10; x <= cx + 10; x++) for (let z = cz - 10; z <= cz + 10; z++) for (let y = F - 1; y <= F + 6; y++) {
+      const edge = Math.abs(x - cx) === 10 || Math.abs(z - cz) === 10; put(x, y, z, y <= F ? TOMB_BRICK : y === F + 6 ? TOMB_BRICK : edge ? glyphWall(x, y, z) : AIR); }
+    for (let y = F + 1; y <= F + 3; y++) for (const x of [cx, cx + 1]) put(x, y, cz - 10, AIR);
+    for (const z of [cz - 2, cz - 1, cz + 1, cz + 2]) for (let x = cx - 9; x <= cx + 9; x++) put(x, F, z, ((x - cx) % 3 + 3) % 3 === 1 ? SANDSTONE : WATER); // the flooded channels and their stepping stones
+    for (const i of [-6, -3, 0, 3, 6]) for (const j of [-6, -3, 0, 3, 6]) { if (i === 0 && j === 6) continue;
+      for (let y = F + 1; y <= F + 5; y++) put(cx + i, y, cz + j, y === F + 3 ? TOMB_GLYPH : y === F + 5 ? GOLD_BLOCK : SANDSTONE); } // a forest of pillars, no lamps at all
+    put(cx - 1, F + 1, cz + 8, GOLD_BLOCK); put(cx + 1, F + 1, cz + 8, GOLD_BLOCK); P2.chest = [cx, F + 1, cz + 8]; put(...P2.chest, TREASURE);
+    P2.entrance = [cx + 1, cz - 15.5];
+  } else if (style === "red") { // three corbelled rooms in a row, like the real Red Pyramid: a pit with stepping pillars, a guardians' hall, and the high vault
+    for (let x = cx - 3; x <= cx + 3; x++) for (let z = cz - 8; z <= cz + 5; z++) for (let y = y0; y <= y0 + 8; y++) putIn(x, y, z, y % 2 ? BRICK : GRANITE);
+    const vault = (z0, z1, fy, h) => { for (let z = z0; z <= z1; z++) { for (let x = cx - 2; x <= cx + 2; x++) put(x, fy, z, BASALT);
+      for (let y = fy + 1; y <= fy + h; y++) { const w = y - fy <= h - 2 ? 2 : y - fy === h - 1 ? 1 : 0; for (let x = cx - w; x <= cx + w; x++) put(x, y, z, AIR); } } }; // every row of stones sticks out further: an upside-down staircase
+    northDoor(cz - 8);
+    vault(cz - 7, cz - 5, y0, 5); vault(cz - 3, cz - 1, y0, 5); for (let z = cz + 1; z <= cz + 4; z++) for (let x = cx - 2; x <= cx + 2; x++) put(x, y0, z, BASALT); vault(cz + 1, cz + 4, y0 + 1, 6);
+    for (let y = y0 + 1; y <= y0 + 2; y++) put(cx, y, cz - 4, AIR); put(cx, y0, cz - 4, BASALT); // the door to the guardians' hall
+    put(cx, y0 + 1, cz, SDIR(0, 1)); for (let y = y0 + 2; y <= y0 + 3; y++) put(cx, y, cz, AIR); // a step up into the high vault
+    for (let x = cx - 2; x <= cx + 2; x++) for (let z = cz - 7; z <= cz - 5; z++) { put(x, y0, z, AIR); put(x, y0 - 1, z, AIR); put(x, y0 - 2, z, SAND); put(x, y0 - 3, z, GRANITE); } // the sand pit
+    for (let y = y0 - 1; y <= y0; y++) put(cx, y, cz - 6, GRANITE); // a stone column to hop onto
+    put(cx - 2, y0 - 1, cz - 5, GRANITE); for (let y = y0 - 1; y <= y0; y++) put(cx - 2, y, cz - 6, GRANITE); // fell in? climb out here
+    for (const [z, y] of [[cz - 6, y0 + 3], [cz - 2, y0 + 3], [cz + 2, y0 + 4]]) { put(cx - 3, y, z, LAMP); put(cx + 3, y, z, LAMP); }
+    for (const x of [cx - 2, cx + 2]) for (let y = y0 + 1; y <= y0 + 3; y++) put(x, y, cz - 1, y === y0 + 3 ? GOLD_BLOCK : TOMB_GLYPH); // two statues watching the hall
+    put(cx - 1, y0 + 2, cz + 3, GOLD_BLOCK); put(cx + 1, y0 + 2, cz + 3, GOLD_BLOCK); P2.chest = [cx, y0 + 2, cz + 3]; put(...P2.chest, TREASURE);
+  } else if (style === "step") { // a spiral shaft down to a gallery lined with blue faience tiles, like Imhotep's rooms under the real Step Pyramid
+    northDoor(cz - 2);
+    for (let x = cx - 2; x <= cx + 2; x++) for (let z = cz - 2; z <= cz + 2; z++) for (let y = y0 - 9; y <= y0 - 1; y++) put(x, y, z, TOMB_BRICK);
+    for (let y = y0 - 9; y <= y0; y++) put(cx, y, cz, TOMB_GLYPH); // the middle pillar
+    for (let n = 0; n < 8; n++) { const [a, b] = RING[n], [pa, pb] = n ? RING[n - 1] : [0, -2], fl = y0 - 1 - n;
+      put(cx + a, fl, cz + b, SDIR(pa - a, pb - b)); for (let y = fl + 1; y <= fl + 3; y++) put(cx + a, y, cz + b, AIR); }
+    const G = y0 - 8; for (let x = cx - 9; x <= cx - 2; x++) for (let z = cz - 4; z <= cz + 2; z++) for (let y = G; y <= G + 5; y++) {
+      const side = z === cz - 4 || z === cz + 2, end = x === cx - 9 || x === cx - 2;
+      put(x, y, z, y === G ? SANDSTONE : y === G + 5 ? SANDSTONE : end ? (x === cx - 9 ? TOMB_GLYPH : TOMB_BRICK) : side ? ((x - cx) % 3 === 0 ? SANDSTONE : y === G + 4 ? GOLD_BLOCK : TILE_BLUE) : AIR); }
+    for (let y = G + 1; y <= G + 3; y++) put(cx - 2, y, cz - 1, AIR);
+    put(cx - 5, G + 3, cz - 4, LAMP); put(cx - 5, G + 3, cz + 2, LAMP);
+    put(cx - 8, G + 1, cz - 2, GOLD_BLOCK); put(cx - 8, G + 1, cz, GOLD_BLOCK); P2.chest = [cx - 8, G + 1, cz - 1]; put(...P2.chest, TREASURE);
+  } else if (style === "bent") { // two levels, like the real Bent Pyramid: a lower room, a winding stair up, and a high room where a shaft of sunlight falls on the treasure
+    northDoor(cz - 6);
+    for (let x = cx - 3; x <= cx + 3; x++) for (let z = cz - 6; z <= cz - 1; z++) for (let y = y0; y <= y0 + 4; y++) putIn(x, y, z, Math.abs(x - cx) === 3 || z === cz - 6 || z === cz - 1 || y === y0 || y === y0 + 4 ? glyphWall(x, y, z) : AIR);
+    for (let y = y0 + 1; y <= y0 + 2; y++) put(cx, y, cz - 6, AIR);
+    for (let x = cx - 1; x <= cx + 1; x++) for (let z = cz - 1; z <= cz + 1; z++) for (let y = y0; y <= y0 + 7; y++) put(x, y, z, TOMB_BRICK);
+    for (let n = 0; n < 4; n++) { const [a, b] = RING[n], [na, nb] = RING[n + 1], fl = y0 + 1 + n;
+      put(cx + a, fl, cz + b, SDIR(na - a, nb - b)); for (let y = fl + 1; y <= fl + 3; y++) put(cx + a, y, cz + b, AIR); }
+    for (let x = cx - 4; x <= cx + 4; x++) for (let z = cz + 1; z <= cz + 5; z++) for (let y = y0 + 4; y <= y0 + 7; y++) { if (z === cz + 1 && Math.abs(x - cx) <= 1) continue;
+      putIn(x, y, z, Math.abs(x - cx) === 4 || z === cz + 1 || z === cz + 5 || y === y0 + 4 || y === y0 + 7 ? glyphWall(x, y, z) : AIR); }
+    for (let y = y0 + 5; y <= y0 + 6; y++) put(cx + 1, y, cz + 1, AIR);
+    put(cx, y0 + 7, cz + 3, AIR); // the skylight: open to the sky
+    put(cx - 3, y0 + 2, cz - 6 + 1, LAMP); put(cx - 4, y0 + 5, cz + 3, LAMP); put(cx + 4, y0 + 5, cz + 3, LAMP);
+    P2.chest = [cx, y0 + 5, cz + 3]; put(...P2.chest, TREASURE);
+  } else if (P.maze) { // (older worlds) a maze UNDER the pyramid, reached by a passage sloping down from the north side (real pyramids have their doors on the north)
     const N = Math.floor((base - 1) / 3), S = 3 * N + 1, mx0 = cx - (S >> 1), mz0 = cz - (S >> 1), yF = L - 5, R = rng(cx * 131 + cz);
     const BR = () => R() < 0.12 ? TOMB_GLYPH : TOMB_BRICK;
     for (let x = mx0; x < mx0 + S; x++) for (let z = mz0; z < mz0 + S; z++) { put(x, yF, z, TOMB_BRICK); put(x, yF + 4, z, TOMB_BRICK); for (let y = yF + 1; y <= yF + 3; y++) put(x, y, z, BR()); }
@@ -3907,7 +3966,7 @@ function addHawaraN(N, HI) {
   const g = Math.max(gTop(top - 1, zc), gTop(top - 1, zc + 1), y0 + d);
   for (let x = top - 2; x <= top - 1; x++) { for (const z of [zc, zc + 1]) { w(x, g, z, SANDSTONE); for (let y = g + 1; y <= g + 3; y++) w(x, y, z, AIR); w(x, g + 4, z, TOMB_GLYPH); w(x, g + 5, z, SANDSTONE); }
     for (const z of [zc - 3, zc - 2, zc - 1, zc + 2, zc + 3, zc + 4]) { for (let y = gTop(x, z) + 1; y <= g; y++) w(x, y, z, SANDSTONE); for (let y = g + 1; y <= g + 6; y++) w(x, y, z, y === g + 3 && (z === zc - 2 || z === zc + 3) ? TOMB_GLYPH : SANDSTONE); } }
-  hawara = { x0, z0, y: y0, N, S, chest, door: [top - 1.5, zc + 1], looted: false, map: false, seen: false }; saveDirty = true; MONUMENTS = null;
+  hawara = { x0, z0, y: y0, N, S, chest, door: [top - 1.5, zc + 1], looted: false, map: false, seen: false }; saveDirty = true; MONUMENTS = null; hawaraWings();
   for (let x = x0 - RUN - 3; x <= x0 + S + 1; x++) for (let z = z0 - 6; z <= z0 + S + 6; z++) if (inB(x, 0, z)) dirtyChunk(x, z);
   return true;
 }
@@ -3917,6 +3976,58 @@ function spawnGuard() { const h = hawara;
     if (Math.hypot(x - player.pos.x, z - player.pos.z) < 9 || get(x, h.y + 1, z) !== AIR) continue;
     const zb = { pos: new THREE.Vector3(x, h.y + 1, z), vel: new THREE.Vector3(), hw: 0.3, h: 1.9, hp: 8, maxHp: 8, atkT: 0, phase: Math.random() * 6, hurtT: 0, burn: 0, groanT: 2 + Math.random() * 4, mummy: true, hawara: true, mesh: makeZombieMesh("mummy") };
     zombies.push(zb); return; } }
+// ---------- Egypt: each pyramid's own inside (Khafre's dark flooded hall, the Red Pyramid's corbelled rooms, Djoser's blue gallery, the Bent Pyramid's two levels) ----------
+const pyrSeen = {}, pyrWoke = {}; let bentBeam = null;
+const PYR_FACTS = { khafre: "🌑 A dark hall full of pillars, half flooded by water seeping in from the Nile. You can hardly see… and something is moving in the shadows!",
+  red: "🔺 Look up! Each row of stones sticks out a little further than the one below, like an upside-down staircase. That's a <b>corbelled ceiling</b>: the real Red Pyramid has three rooms like this, one after another.",
+  step: "💙 The blue gallery! Under the real Step Pyramid, the architect Imhotep covered the walls with thousands of shiny blue-green tiles, made to look like woven reed mats.",
+  bent: "☀️ The real Bent Pyramid has two sets of rooms, one above the other, and two different doors: one in the north side and one in the west!" };
+function pyrZone(py) { const p = player.pos, { cx, cz, y0 } = py, L = y0 - 1, inB2 = (x0, x1, z0, z1, ya, yb) => p.x >= x0 && p.x < x1 + 1 && p.z >= z0 && p.z < z1 + 1 && p.y >= ya && p.y < yb;
+  if (py.style === "khafre") return inB2(cx - 9, cx + 9, cz - 9, cz + 9, L - 6, L) ? "hall" : null;
+  if (py.style === "red") return inB2(cx - 2, cx + 2, cz - 3, cz - 1, y0, y0 + 5) ? "guards" : inB2(cx - 2, cx + 2, cz - 7, cz + 4, y0 - 2, y0 + 8) ? "in" : null;
+  if (py.style === "step") return inB2(cx - 8, cx - 3, cz - 3, cz + 1, y0 - 8, y0 - 3) ? "in" : null;
+  if (py.style === "bent") return inB2(cx - 3, cx + 3, cz + 2, cz + 4, y0 + 4, y0 + 7) ? "in" : null;
+  return null; }
+function pyrMummy(x, y, z, tag) { const zb = { pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(), hw: 0.3, h: 1.9, hp: 8, maxHp: 8, atkT: 0.8, phase: Math.random() * 6, hurtT: 0, burn: 0,
+    groanT: 1 + Math.random() * 3, mummy: true, pyrM: tag, mesh: makeZombieMesh("mummy") }; zombies.push(zb); burst(x, y + 1, z, 0xd9cfae, 16, 2.5); }
+function updatePyrRooms(dt) { if (WORLD !== "egypt") return; const p = player.pos;
+  for (const py of pyramids) { if (!PYR_FACTS[py.style]) continue; const zone = pyrZone(py), { cx, cz, y0 } = py;
+    if (zone && !pyrSeen[py.style]) { pyrSeen[py.style] = true; toast(PYR_FACTS[py.style], true); }
+    if (!py.looted && !pyrWoke[py.style] && ((py.style === "khafre" && zone === "hall") || (py.style === "red" && zone === "guards"))) { pyrWoke[py.style] = true; SFX.groan();
+      if (py.style === "red") { for (const [a, b] of [[-1, 0], [1, 0], [0, 0.6]]) pyrMummy(cx + 0.5 + a, y0 + 1, cz - 1.5 + b, "red"); toast("🧟 The guardians of the hall wake up!"); }
+      else { const spots = []; for (const i of [-6, -3, 3, 6]) for (const j of [-6, 3, 6]) spots.push([cx + i + 1.5, cz + j + 0.5]);
+        spots.sort((a, b) => Math.hypot(b[0] - p.x, b[1] - p.z) - Math.hypot(a[0] - p.x, a[1] - p.z)); for (const [x, z] of spots.slice(0, 3)) pyrMummy(x, y0 - 6, z, "khafre"); } }
+    if (pyrWoke[py.style] && Math.hypot(p.x - cx, p.z - cz) > 40) { pyrWoke[py.style] = false; for (const z of [...zombies]) if (z.pyrM === py.style) removeZombie(z); }
+    if (py.style === "bent") { // a shaft of sunlight falls through the skylight onto the treasure
+      if (!bentBeam) { bentBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 3.2, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
+        bentBeam.position.set(cx + 0.5, y0 + 6.4, cz + 3.5); scene.add(bentBeam); }
+      bentBeam.visible = sun.intensity > 0.9; if (bentBeam.visible) bentBeam.material.opacity = 0.22 + Math.sin(clock * 1.5) * 0.06; } } }
+function pyrInteriorsV4() { // an Egypt from before: give Khafre, the Red, the Step and the Bent Pyramid their new insides (the Great Pyramid and the Sphinx stay as they are)
+  const L = SEA + 4, OLD = new Set([TOMB_BRICK, TOMB_GLYPH, LAMP, AIR, BASALT, TREASURE, GOLD_BLOCK, SANDSTONE, STAIR_C + 3, 102, 103, 104, 105, 106, 107]);
+  const fill = (x, y, z, b) => { if (inB(x, y, z) && OLD.has(world[I(x, y, z)])) world[I(x, y, z)] = b; };
+  pyramids.forEach((py, k) => { const P = PYR_V2.find(q => q.style === py.style); if (!P || !PYR_FACTS[py.style]) return;
+    if (P.maze) { const N = Math.floor((P.base - 1) / 3), S = 3 * N + 1, mx0 = P.cx - (S >> 1), mz0 = P.cz - (S >> 1), yF = L - 5, xa = mx0 + 3 * (N >> 1) + 1; // fill in the old maze
+      for (let x = mx0 - 1; x <= mx0 + S; x++) for (let z = mz0 - 1; z <= mz0 + S; z++) for (let y = yF; y <= yF + 4; y++) fill(x, y, z, STONE);
+      for (let z = mz0 - 6; z <= mz0; z++) for (let x = xa - 1; x <= xa + 2; x++) for (let y = yF; y <= L + 4; y++) fill(x, y, z, y < L ? STONE : y === L ? SAND : AIR); }
+    const np = buildPyramid(P); np.looted = !!py.looted; if (np.looted) world[I(...np.chest)] = AIR;
+    if (quest && quest.chest && py.chest && quest.chest.join() === py.chest.join()) { quest.chest = np.chest; quest.center = [np.entrance[0], np.entrance[1]]; }
+    pyramids[k] = np; });
+  MONUMENTS = null; }
+// ---------- the Labyrinth of Hawara: four wings you can tell apart, pillared courtyards, smooth stairs ----------
+const HAW_WING = () => [TILE_BLUE, MARBLE, GRANITE, SANDSTONE];
+function hawaraWings() { const h = hawara; if (!h) return; const W4 = HAW_WING(), half = h.S / 2, q = (x, z) => (x - h.x0 < half ? 0 : 1) + (z - h.z0 < half ? 0 : 2);
+  for (let x = h.x0; x < h.x0 + h.S; x++) for (let z = h.z0; z < h.z0 + h.S; z++) for (let y = h.y + 1; y <= h.y + 3; y++) if (world[I(x, y, z)] === TOMB_BRICK) world[I(x, y, z)] = W4[q(x, z)];
+  const a = Math.max(1, Math.floor(h.N / 4)), mid = (h.N >> 1) - 1, t0 = h.x0 + 3 * mid, tz0 = h.z0 + 3 * mid;
+  for (const i of [a, h.N - 2 - a]) for (const j of [a, h.N - 2 - a]) { const xs = h.x0 + 3 * i + 1, zs = h.z0 + 3 * j + 1;
+    if (xs + 5 >= t0 && xs <= t0 + 6 && zs + 5 >= tz0 && zs <= tz0 + 6) continue; // not on top of the treasure room
+    if (i === 0 && j === h.N >> 1) continue;
+    for (let x = xs; x <= xs + 4; x++) for (let z = zs; z <= zs + 4; z++) for (let y = h.y + 1; y <= h.y + 3; y++)
+      world[I(x, y, z)] = x === xs + 2 && z === zs + 2 ? (y === h.y + 3 ? LAMP : W4[q(x, z)]) : AIR; } // a little courtyard with a pillar and a lamp in the middle
+  const zc = h.z0 + 3 * (h.N >> 1) + 1; for (let d = 1; d < 30; d++) { const x = h.x0 - d, f = h.y + d; let any = false;
+    for (const z of [zc, zc + 1]) if (inB(x, f + 1, z) && world[I(x, f, z)] === SANDSTONE && !world[I(x, f + 1, z)]) { world[I(x, f, z)] = STAIR_C + 1; any = true; }
+    if (!any) break; } // stone stairs, not big blocks, on the way in
+  h.wings = 1; }
+const HAW_MON = { name: "the Labyrinth of Hawara", fact: "Herodotus said this labyrinth was more amazing than the pyramids! Its walls are magic.", y0: 0, x0: 0, z0: 0, x1: 0, z1: 0 };
 function updateHawara(dt) {
   if (!hawara) return; const h = hawara, guards = zombies.filter(z => z.hawara), inside = inHawara(player.pos);
   if (!inside) { if (Math.hypot(player.pos.x - h.x0 - h.S / 2, player.pos.z - h.z0 - h.S / 2) > 45) for (const g of guards) removeZombie(g);
@@ -4040,7 +4151,7 @@ function smashJar(x, y, z) {
 }
 function updateTomb(dt) {
   if (!tomb) return;
-  const mums = zombies.filter(z => z.mummy && !z.sphx);
+  const mums = zombies.filter(z => z.mummy && !z.sphx && !z.pyrM);
   { // a golden beam of light shines up from every whole jar, and you can see it through the maze walls
     const show = inTomb(player.pos) && tomb.jars && !tomb.pharaohDown && tomb.sight;
     tomb.jars && tomb.jars.forEach((j, k) => { let m = jarBeams[k]; const on = show && get(...j) === CANOPIC;
@@ -5976,6 +6087,7 @@ const NATURAL = new Set([PAPYRUS, FIELD, GRASS, DIRT, SAND, PETALGRASS, WATER, T
 const KARST_MON = { name: "the karst peaks", fact: "These steep stone towers are limestone, worn away by rain and rivers for millions of years. Chinese painters and poets have loved them for more than 1,000 years!", y0: 0 };
 function monumentAt(x, y, z) {
   if (WORLD === "china" && get(x, y, z) === KARST) return KARST_MON;
+  if (WORLD === "egypt" && hawara && x >= hawara.x0 && x < hawara.x0 + hawara.S && z >= hawara.z0 && z < hawara.z0 + hawara.S && y >= hawara.y && y <= hawara.y + 4) return HAW_MON; // the maze's walls
   if (!MONUMENTS) MONUMENTS = monuments();
   for (const mo of MONUMENTS) if (x >= mo.x0 && x <= mo.x1 && z >= mo.z0 && z <= mo.z1 && y >= mo.y0 && !(mo.hole && x > mo.hole[0] && x < mo.hole[2] && z > mo.hole[1] && z < mo.hole[3])) return mo;
   return null; }
@@ -7190,7 +7302,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, swapDay, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
-      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, qtypes: [...doneTypes], paintV1: paintedV1 ? 1 : 0, placed: [...placedSet], egy: egySites, shop, hawara, temple, fruitR, babq, samq, chq, prizesV3: 1, egyptV2: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
+      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, qtypes: [...doneTypes], paintV1: paintedV1 ? 1 : 0, placed: [...placedSet], egy: egySites, shop, hawara, temple, fruitR, babq, samq, chq, prizesV3: 1, egyptV2: 1, pyrV4: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && (ITEMS[k].gear || ITEMS[k].tool === "potion")), potions: Object.fromEntries(POTIONS.map(k => [k, mats[k] || 0])), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) { if (!saveWarned) { saveWarned = true; toast("⚠️ The game couldn't save: the browser's storage is full! Pause and use 💾 Export to keep a copy of your worlds.", true); } }
 }
 const POTIONS = ["potion_heal", "potion_swift", "potion_crane"];
@@ -7246,6 +7358,8 @@ function load() {
     if (WORLD === "valley" && !temple) { valleyExtras(); MONUMENTS = null; saveDirty = true; setTimeout(() => toast("⛩️ Sakura Valley has grown! Follow the red torii gates east to a great temple. Orchards full of peaches, mikan and berries grow in the south. The monks have spiritual quests for you, and sacred treasures with special moves…", true), 2500); }
     if (WORLD === "valley") setTimeout(() => grantTreasures(0), 9000);
     if (WORLD === "egypt" && o.egyptV2 && !o.canals) { egyptCanals(); saveDirty = true; }
+    if (WORLD === "egypt" && hawara && !hawara.wings) { hawaraWings(); saveDirty = true; }
+    if (WORLD === "egypt" && o.egyptV2 && !o.pyrV4 && pyramids.length) { pyrInteriorsV4(); saveDirty = true; setTimeout(() => toast("🔺 The pyramids have new insides! Khafre hides a dark flooded hall, the Red Pyramid three vaulted rooms, the Step Pyramid a blue gallery, and the Bent Pyramid a room high up in the sunlight.", true), 3000); }
     if (WORLD === "egypt" && !o.prizesV3) { const kh = pyramids.find(p => p.style === "khafre"); // Khafre's maze now hides the Staff of Ra: put its treasure back if you'd already opened it
       if (kh && kh.looted && !unlocked.has("staff_ra")) { kh.looted = false; world[I(...kh.chest)] = TREASURE; } saveDirty = true; }
     if (WORLD === "egypt" && !o.egyptV2 && pyramids.length) { egyptUpgrade(); saveDirty = true; setTimeout(() => toast("🔺 Egypt has changed! Every pyramid is different now, each with its own treasure (two have mazes underneath). Look for the Rosetta Stone in the north, and Aswan and Abu Simbel in the south!", true), 2500); }
@@ -7404,7 +7518,7 @@ function step(dt) {
   fishT -= dt; if (fishT <= 0) { fishT = 4; if (fishes.length < 16) spawnFish(); }
   updateFish(dt);
   updateBirds(dt, night);
-  updateTomb(dt); updateSphinx(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updateChina(dt); updateChinaTomb(dt); updateSpirits(dt, night); updatePet(dt); if (pet && petFloatT > 0) { pet.g.position.y += Math.min(2.2, (25 - petFloatT) * 2, petFloatT * 1.5) + Math.sin(clock * 2) * 0.2; pet.g.rotation.z = Math.sin(clock * 1.3) * 0.25; } else if (pet) pet.g.rotation.z = 0; updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
+  updateTomb(dt); updateSphinx(dt); updatePyrRooms(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updateChina(dt); updateChinaTomb(dt); updateSpirits(dt, night); updatePet(dt); if (pet && petFloatT > 0) { pet.g.position.y += Math.min(2.2, (25 - petFloatT) * 2, petFloatT * 1.5) + Math.sin(clock * 2) * 0.2; pet.g.rotation.z = Math.sin(clock * 1.3) * 0.25; } else if (pet) pet.g.rotation.z = 0; updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
   updateCampfires(dt); updateTrader(dt); updateVillagers(dt, night);
   updateQuestObjs(dt, clock);
   // arrows
