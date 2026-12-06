@@ -32,6 +32,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 | Map (portals, your bed, treasure circle) | `M` | D-pad up |
 | Eat a fish (cooked heals twice as much) | `F` | D-pad down |
 | Pause and controls | `H` or `Esc` | + (controls: −) |
+| Music on / off (sound effects stay on); `N` turns all sound off | `B` | |
 
 **Playing on a laptop?** You don't need the right click. The left click does the right thing for what you look at and hold:
 - Click a **villager, merchant, horse or pet** to talk, trade, ride or pat it.
@@ -82,6 +83,17 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - **Onward to a new world:** a tall golden beam of light, gold-and-green sparkles, and a gold sign (for example ⏩ ONWARD: 🏮 Ming China, with a 🔒 while it's still locked).
 - **Back to an old world:** no beam, calm blue-and-white sparkles, and a small blue sign (for example ⏪ back to 🏛️ Rome).
 - Portals to Sakura Valley have a pink sign.
+
+### 🎵 Music and sounds
+- **Each world has its own little songs**, played now and then (not all the time): about 20 seconds after you arrive, then one every 3–4 minutes, with quiet in between.
+  - 🌸 Sakura and the Valley: chill-out koto, shakuhachi flute and soft pads (the Valley with a temple bell)
+  - 🏜️ Egypt: harp, ney flute and frame drum · 🦁 Babylon: lyre and big frame drums · 🏛️ Rome: kithara and aulos
+  - 🕌 Samarkand: oud, ney and darbuka · 🏮 China: guzheng and erhu
+- **Battle music** starts when a great foe wakes up and stops after the fight. In the Colosseum it's a big choir with trumpets and timpani.
+- All the music is composed and played by the game itself, live: no recordings and nobody else's tunes. `B` turns it on or off.
+- **The Colosseum crowd is alive:** the spectators sway, jump and throw their arms up, and you hear them roar, shout, whistle and clap.
+- **Horses** really gallop (ta-ta-ta-DUM), trot (clip-clop) and walk (four slow steps). Camels sound softer.
+- **Every weapon sounds a little different:** katanas and khopeshes swish, spears thrust, maces thud. Wood clacks, iron rings, gold rings brighter, diamond and crystal sparkle, and the Sakura blade chimes.
 
 ### 🏆 Boss fights and victories
 - **Every boss fight is a closed fight.** When it starts, a door shuts behind you in that world's own style:

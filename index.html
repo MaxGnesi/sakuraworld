@@ -132,6 +132,7 @@
     <b>F</b><span>eat a fish (cook it on a campfire first: it heals twice as much)</span>
     <b>H</b><span>pause and show these controls</span>
     <b>N</b><span>sound on / off · <b>Esc</b> pause</span>
+    <b>B</b><span>🎵 music on / off (each world has its own songs, and the great fights have battle music)</span>
     <b>🎮 Controller</b><span>left stick walk (press it: run) · right stick look (press it: crouch / get off a horse) · <b class="jumpName">A</b> jump · <b>B</b> crouch (hold) / get off a horse · <b>ZR</b> hit / hold to break · <b>ZL</b> place / use · <b>L R</b> choose · <b>X</b> inventory · <b>Y</b> dodge · ↑ map · ↓ eat fish · <b>−</b> controls · <b>+</b> pause / play. In menus: stick moves the pointer, <b>A</b> clicks, <b>B</b> goes back.</span>
   </div>
   <div id="note"></div>
@@ -1610,12 +1611,19 @@ function crowd(cells) { // one merged mesh for a whole crowd of spectators (chea
   const add = (w, h, d, x, y, z, c, yaw, cx, cy, cz) => { const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(); q.setFromAxisAngle(up, yaw);
     const off = new THREE.Vector3(x, y, z).applyQuaternion(q); m4.compose(new THREE.Vector3(cx + off.x, cy + off.y, cz + off.z), q, new THREE.Vector3(1, 1, 1)); g.applyMatrix4(m4);
     pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); c3.setHex(c); for (let i = 0; i < g.attributes.position.count; i++) col.push(c3.r, c3.g, c3.b); g.dispose(); };
-  for (const [x, y, z, yaw] of cells) { const skin = pick(SKINS.rome), cloth = pick([0xf2eee2, 0xf2eee2, 0xc03030, 0x3a6ab0, 0xc0902a, 0x6a9a4a, 0x8a3a8a]), cheer = Math.random() < 0.35;
-    add(0.46, 0.2, 0.44, 0, 0.1, 0.16, cloth, yaw, x, y, z); add(0.48, 0.66, 0.3, 0, 0.5, -0.02, cloth, yaw, x, y, z); add(0.36, 0.36, 0.36, 0, 1.02, 0, skin, yaw, x, y, z);
-    if (cheer) { add(0.13, 0.5, 0.13, -0.32, 1.05, 0, skin, yaw, x, y, z); add(0.13, 0.5, 0.13, 0.32, 1.05, 0, skin, yaw, x, y, z); }
-    else { add(0.13, 0.5, 0.13, -0.32, 0.5, 0.04, cloth, yaw, x, y, z); add(0.13, 0.5, 0.13, 0.32, 0.5, 0.04, cloth, yaw, x, y, z); } }
+  const ph = [], arm = []; let cph = 0, carm = 0; const add0 = add; // each spectator: its own rhythm, and which blocks are arms
+  const addP = (...a) => { const n0 = pos.length; add0(...a); for (let i = n0; i < pos.length; i += 3) { ph.push(cph); arm.push(carm); } };
+  for (const [x, y, z, yaw] of cells) { cph = Math.random(); const skin = pick(SKINS.rome), cloth = pick([0xf2eee2, 0xf2eee2, 0xc03030, 0x3a6ab0, 0xc0902a, 0x6a9a4a, 0x8a3a8a]), cheer = Math.random() < 0.35;
+    carm = 0; addP(0.46, 0.2, 0.44, 0, 0.1, 0.16, cloth, yaw, x, y, z); addP(0.48, 0.66, 0.3, 0, 0.5, -0.02, cloth, yaw, x, y, z); addP(0.36, 0.36, 0.36, 0, 1.02, 0, skin, yaw, x, y, z);
+    if (cheer) { carm = 0.3; addP(0.13, 0.5, 0.13, -0.32, 1.05, 0, skin, yaw, x, y, z); addP(0.13, 0.5, 0.13, 0.32, 1.05, 0, skin, yaw, x, y, z); }
+    else { carm = 1; addP(0.13, 0.5, 0.13, -0.32, 0.5, 0.04, cloth, yaw, x, y, z); addP(0.13, 0.5, 0.13, 0.32, 0.5, 0.04, cloth, yaw, x, y, z); } }
   const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); scene.add(mesh); crowds.push(mesh); return mesh;
+  geo.setAttribute("aPh", new THREE.Float32BufferAttribute(ph, 1)); geo.setAttribute("aArm", new THREE.Float32BufferAttribute(arm, 1));
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = sh => { sh.uniforms.uT = CROWD_U.uT; sh.uniforms.uH = CROWD_U.uH; // the crowd comes alive: they sway, jump up and throw their arms in the air when they cheer
+    sh.vertexShader = "uniform float uT; uniform float uH; attribute float aPh; attribute float aArm;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      float hop = max(0.0, sin(uT * (6.0 + aPh * 4.0) + aPh * 40.0)); transformed.y += hop * hop * 0.34 * uH + sin(uT * 1.4 + aPh * 30.0) * 0.025;
+      transformed.y += aArm * clamp(uH * 1.6 - 0.15, 0.0, 1.0) * (0.55 + 0.08 * sin(uT * 11.0 + aPh * 20.0));`); };
+  const mesh = new THREE.Mesh(geo, mat); scene.add(mesh); crowds.push(mesh); return mesh;
 }
 function makeVillagers() {
   makeVillagers2();
@@ -2681,6 +2689,151 @@ const SFX = {
   splash: () => noiseBurst(0.25, 0.3, 600),
   fanfare: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone("triangle", f, f, i === 3 ? 0.5 : 0.16, 0.25), i * 130)),
 };
+// ---------- Music: short pieces for each world, and battle music for the great fights. The game composes and plays them itself, live (no recordings, nobody else's tunes)
+let musicOn = localStorage.getItem("sakuraworld_music") !== "0", MB = null, mus = null, musGap = 20, noiseBufC = null; const ksCache = new Map();
+function noiseBuf() { if (noiseBufC) return noiseBufC; const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return noiseBufC = b; }
+function noiseSrc() { const s = ac.createBufferSource(); s.buffer = noiseBuf(); s.loop = true; return s; }
+function musBus() { if (MB && MB.context === ac) return MB; const inp = ac.createGain(), rv = ac.createConvolver(), wet = ac.createGain(), comp = ac.createDynamicsCompressor(), n = Math.floor(ac.sampleRate * 2.4), ir = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5) * 0.5; }
+  rv.buffer = ir; wet.gain.value = 0.35; comp.threshold.value = -14; comp.ratio.value = 4; inp.gain.value = 0.45; inp.connect(comp); inp.connect(rv); rv.connect(wet); wet.connect(comp); comp.connect(ac.destination); return MB = inp; }
+function envG(g, t, a, peak, hold, rel) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.setValueAtTime(Math.max(0.0002, peak), t + a + Math.max(0, hold)); g.gain.exponentialRampToValueAtTime(0.0001, t + a + Math.max(0, hold) + rel); return t + a + Math.max(0, hold) + rel; }
+function outP(O, pan) { if (!pan) return O; const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(O); return p; }
+function oscA(type, f) { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; return o; }
+function filt(type, f, q) { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q != null) b.Q.value = q; return b; }
+function vib(o, t, f, rate, depth, delay) { const l = oscA("sine", rate), g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(f * depth, t + delay); l.connect(g); g.connect(o.frequency); l.start(t); return l; }
+const INS = {
+  pluck(O, t, f, v, br = 0.5, bend = 0, pan = 0) { // koto, guzheng, oud, harp, lyre: a plucked string (Karplus-Strong)
+    const sr = ac.sampleRate, P = Math.max(2, Math.round(sr / f)), key = P * 10 + Math.round(br * 9); let b = ksCache.get(key);
+    if (!b) { const n = Math.floor(sr * 2.4), r = new Float32Array(P); b = ac.createBuffer(1, n, sr); const d = b.getChannelData(0); let p = 0, mx = 0;
+      for (let i = 0; i < P; i++) { p += (Math.random() * 2 - 1 - p) * br; r[i] = p; mx = Math.max(mx, Math.abs(p)); } for (let i = 0; i < P; i++) r[i] /= mx || 1;
+      let k = 0; for (let i = 0; i < n; i++) { const k2 = k + 1 === P ? 0 : k + 1, x = r[k]; d[i] = x; r[k] = (x + r[k2]) * 0.4985; k = k2; } ksCache.set(key, b); }
+    const s = ac.createBufferSource(), g = ac.createGain(), rate = f / (sr / (P + 0.5)); s.buffer = b; s.playbackRate.setValueAtTime(rate * Math.pow(2, bend / 12), t);
+    if (bend) s.playbackRate.exponentialRampToValueAtTime(rate, t + 0.1); g.gain.value = v; s.connect(g); g.connect(outP(O, pan)); s.start(t); s.stop(t + 2.4); },
+  flute(O, t, f, d, v, pan = 0) { // shakuhachi, ney, dizi: a breathy flute with a slow vibrato
+    const o = oscA("sine", f), o2 = oscA("triangle", f * 2), g2 = ac.createGain(), g = ac.createGain(), n = noiseSrc(), bp = filt("bandpass", f * 1.5, 1.5), ng = ac.createGain(), out = outP(O, pan);
+    g2.gain.value = 0.12; o2.connect(g2); g2.connect(g); o.connect(g); const l = vib(o, t, f, 5, 0.012, Math.min(d, 0.5)); const end = envG(g, t, 0.08, v, d - 0.12, 0.3);
+    n.connect(bp); bp.connect(ng); envG(ng, t, 0.03, v * 0.35, d * 0.2, 0.25); ng.connect(out); g.connect(out);
+    for (const x of [o, o2, n]) { x.start(t); x.stop(end + 0.05); } l.stop(end + 0.05); },
+  bow(O, t, f, d, v, from = 0, pan = 0) { // erhu, kamancheh: a bowed string, sliding into the note
+    const o = oscA("sawtooth", f), pk = filt("peaking", 1100, 1.4), lp = filt("lowpass", 2400, 0.5), g = ac.createGain(); pk.gain.value = 9;
+    if (from) { o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.14); } const l = vib(o, t, f, 6, 0.016, Math.min(d, 0.45));
+    o.connect(pk); pk.connect(lp); lp.connect(g); g.connect(outP(O, pan)); const end = envG(g, t, 0.1, v, d - 0.18, 0.22); o.start(t); o.stop(end + 0.05); l.stop(end + 0.05); },
+  reed(O, t, f, d, v, pan = 0) { // aulos, zurna: a buzzing double reed
+    const o = oscA("square", f), o2 = oscA("sawtooth", f * 1.003), bp = filt("bandpass", f * 3, 0.8), g = ac.createGain(); const l = vib(o, t, f, 5.5, 0.01, 0.3);
+    o.connect(bp); o2.connect(bp); bp.connect(g); g.connect(outP(O, pan)); const end = envG(g, t, 0.05, v, d - 0.1, 0.15); for (const x of [o, o2]) { x.start(t); x.stop(end + 0.05); } l.stop(end + 0.05); },
+  pad(O, t, fs, d, v, cut = 900) { // warm strings / synth pad
+    const g = ac.createGain(), lp = filt("lowpass", cut, 0.6); lp.connect(g); g.connect(O); const end = envG(g, t, Math.min(1.2, d * 0.4), v, d - Math.min(1.2, d * 0.4), 1.4);
+    for (const f of fs) for (const det of [-7, 7]) { const o = oscA("sawtooth", f); o.detune.value = det; o.connect(lp); o.start(t); o.stop(end + 0.05); } },
+  choir(O, t, fs, d, v, a = 0.08) { // a choir singing "aah"
+    const g = ac.createGain(), out = ac.createGain(); out.connect(O); const end = envG(out, t, a, v, d - a, Math.min(0.5, d * 0.6) + 0.1);
+    for (const [ff, q, gg] of [[750, 5, 1], [1150, 6, 0.55], [2700, 7, 0.22]]) { const b = filt("bandpass", ff, q), bg = ac.createGain(); bg.gain.value = gg * 3; g.connect(b); b.connect(bg); bg.connect(out); }
+    for (const f of fs) for (const det of [-9, 0, 9]) { const o = oscA("sawtooth", f); o.detune.value = det + (Math.random() - 0.5) * 6; o.connect(g); const l = vib(o, t, f, 4.5 + Math.random(), 0.007, 0.25); o.start(t); o.stop(end + 0.05); l.stop(end + 0.05); } },
+  brass(O, t, f, d, v) { // trumpets and horns
+    const g = ac.createGain(), lp = filt("lowpass", 300, 1.2); lp.frequency.setValueAtTime(300, t); lp.frequency.exponentialRampToValueAtTime(2600, t + 0.06); lp.frequency.exponentialRampToValueAtTime(1300, t + 0.35);
+    lp.connect(g); g.connect(O); const end = envG(g, t, 0.035, v, d - 0.08, 0.18); for (const det of [-5, 5, 1200]) { const o = oscA("sawtooth", f); o.detune.value = det; o.connect(lp); o.start(t); o.stop(end + 0.05); } },
+  bass(O, t, f, d, v) { const o = oscA("triangle", f), o2 = oscA("sine", f / 2), g = ac.createGain(), lp = filt("lowpass", 500); o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(O); const end = envG(g, t, 0.02, v, d - 0.1, 0.25); o.start(t); o2.start(t); o.stop(end + 0.05); o2.stop(end + 0.05); },
+  drum(O, t, k, v, f = 0) { // taiko, darbuka (dum / tek), frame drum, timpani, gong, rim, shaker, snare, clap, cymbal
+    const thump = (f0, f1, dec, vol, type = "sine") => { const o = oscA(type, f0), g = ac.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dec * 0.6); o.connect(g); g.connect(O); envG(g, t, 0.004, vol, 0, dec); o.start(t); o.stop(t + dec + 0.05); };
+    const hiss = (type, ff, q, dec, vol, at = t) => { const s = noiseSrc(), b = filt(type, ff, q), g = ac.createGain(); s.connect(b); b.connect(g); g.connect(O); envG(g, at, 0.002, vol, 0, dec); s.start(at, Math.random()); s.stop(at + dec + 0.05); };
+    if (k === "taiko") { thump(120, 48, 0.9, v); hiss("lowpass", 400, 1, 0.12, v * 0.5); }
+    else if (k === "kick") { thump(130, 42, 0.4, v); }
+    else if (k === "timp") { thump(f || 73, (f || 73) * 0.96, 1.3, v); thump((f || 73) * 1.5, (f || 73) * 1.45, 0.6, v * 0.3, "triangle"); hiss("lowpass", 300, 1, 0.08, v * 0.4); }
+    else if (k === "dum") { thump(170, 85, 0.32, v); }
+    else if (k === "tek") { hiss("highpass", 2500, 0.7, 0.06, v * 0.7); thump(720, 600, 0.05, v * 0.4); }
+    else if (k === "frame") { thump(95, 70, 0.6, v); hiss("bandpass", 700, 1, 0.14, v * 0.35); }
+    else if (k === "rim") { thump(1700, 1500, 0.035, v * 0.5, "square"); }
+    else if (k === "shaker") { hiss("highpass", 6500, 0.7, 0.055, v * 0.5); }
+    else if (k === "snare") { hiss("bandpass", 2200, 0.8, 0.2, v); thump(210, 150, 0.09, v * 0.5, "triangle"); }
+    else if (k === "clap") { for (let i = 0; i < 3; i++) hiss("bandpass", 1400, 1.2, 0.04 + i * 0.03, v, t + i * 0.011); }
+    else if (k === "cym") { hiss("highpass", 5000, 0.5, 1.6, v * 0.6); }
+    else if (k === "block") { thump(900, 880, 0.06, v * 0.6, "triangle"); }
+    else if (k === "gong") { const b = f || 98; for (const [r, gv, dec] of [[1, 1, 4.5], [1.48, 0.5, 3.5], [2.08, 0.35, 2.5], [2.92, 0.2, 2]]) { const o = oscA("sine", b * r), g = ac.createGain(); o.frequency.setValueAtTime(b * r * 1.02, t); o.frequency.exponentialRampToValueAtTime(b * r, t + 0.4); o.connect(g); g.connect(O); envG(g, t, 0.015, v * gv, 0, dec); o.start(t); o.stop(t + dec + 0.05); } hiss("highpass", 3000, 0.5, 1.2, v * 0.15); }
+  } };
+const SCALES = { yo: [0, 2, 5, 7, 9], in: [0, 1, 5, 7, 8], penta: [0, 2, 4, 7, 9], mpenta: [0, 3, 5, 7, 10], hijaz: [0, 1, 4, 5, 7, 8, 10], phryg: [0, 1, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], minor: [0, 2, 3, 5, 7, 8, 10] };
+const degF = (root, sc, d, oct = 0) => { const n = sc.length, o = Math.floor(d / n), i = ((d % n) + n) % n; return root * Math.pow(2, (sc[i] + 12 * (o + oct)) / 12); };
+const seeded = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+const RHY = [[[0, 3], [3, 1], [4, 2], [6, 2], [8, 6], [14, 2]], [[0, 2], [2, 2], [4, 4], [8, 3], [11, 1], [12, 4]], [[1, 1], [2, 2], [4, 2], [6, 2], [8, 8]], [[0, 6], [6, 2], [8, 2], [10, 2], [12, 4]], [[0, 1], [1, 1], [2, 2], [4, 1], [5, 1], [6, 2], [8, 4], [12, 4]]];
+function motif(R, start) { const r = RHY[Math.floor(R() * RHY.length)]; let d = start; return r.map(([s, l], i) => { if (i) d += [-1, 1, -2, 2, 0, -1, 1, 3][Math.floor(R() * 8)]; d = Math.max(-2, Math.min(9, d)); return { s, l, d }; }); }
+function makeTrack(c) { // one piece: a calm one (plays once) or a battle (loops until the fight ends)
+  const R = seeded(c.seed), A = motif(R, 2), Bm = motif(R, 4), sc = SCALES[c.scale], prog = c.prog, nb = prog.length;
+  const mel = bar => { const sec = Math.floor(bar / 2) % 4, half = bar % 2, m = sec === 2 ? Bm : A, sh = sec === 1 ? prog[(bar - half) % nb] - prog[0] : 0;
+    return m.filter(n => (n.s >= 8) === !!half).map((n, i, arr) => ({ s: n.s - half * 8, l: n.l, d: sec === 3 && half && i === arr.length - 1 ? 0 : n.d + sh })); };
+  return { c, bpm: c.bpm, bars: c.bars || Infinity, bar(i, t, B, O) { const e = B / 2, s16 = B / 4, root = c.root, ch = prog[i % nb], tones = [0, 2, 4, 7].map(k => ch + k * (sc.length === 5 ? 0.67 : 1)).map(Math.round), last = c.bars && i >= c.bars - 2;
+    const P = c.parts(i); // which parts play in this bar
+    if (P.pad) INS.pad(O, t, (c.drone ? [0, 4] : tones.slice(0, 3)).map(d => degF(root, sc, c.drone ? d : d, -1)), B * 4 + 0.5, c.padV || 0.035, c.padCut || 900);
+    if (P.bass) for (const [s, l] of c.bassPat || [[0, 3], [6, 2]]) INS.bass(O, t + s * e, degF(root, sc, ch, -2), l * e, c.bassV || 0.22);
+    if (P.arp && c.arp) c.arp.forEach((k, j) => { if (k == null) return; const step = c.arpStep || e, d = tones[k % 4] + (k >= 4 ? sc.length : 0); INS.pluck(O, t + j * step, degF(root, sc, d, c.arpOct || 0), (c.arpV || 0.22) * (j % 4 ? 0.8 : 1), c.arpBr || 0.5, 0, (j % 2 ? 0.25 : -0.25)); });
+    if (P.lead) { let prev = 0; for (const n of mel(i)) { const f = degF(root, sc, n.d, c.leadOct || 0), at = t + n.s * e, d = n.l * e * 0.95, v = c.leadV || 0.12;
+      if (c.lead === "flute") INS.flute(O, at, f, d, v, 0.1); else if (c.lead === "bow") INS.bow(O, at, f, d, v, n.l <= 2 ? 0 : prev && R() < 0.5 ? prev : 0, 0.1); else if (c.lead === "reed") INS.reed(O, at, f, d, v, 0.1);
+      else INS.pluck(O, at, f, v * 2, c.leadBr || 0.7, c.bend && R() < 0.4 ? c.bend : 0, 0.15); prev = f; } }
+    if (P.choir) INS.choir(O, t, tones.slice(0, 3).map(d => degF(root, sc, d, 0)), c.choirLen ? c.choirLen * B : B * 4, c.choirV || 0.05, c.choirLen ? 0.02 : 0.25);
+    if (P.stabs) for (const s of c.stabs) INS.choir(O, t + s * s16, tones.slice(0, 3).map(d => degF(root, sc, d, 0)), s16 * 1.6, c.stabV || 0.05, 0.01);
+    if (P.brass && i % 2 === 0) for (const [s, l, k] of c.brassPat) INS.brass(O, t + s * e, degF(root, sc, tones[k], -1), l * e, c.brassV || 0.06);
+    if (P.drums) { const pat = c.pat[i % c.pat.length]; for (let j = 0; j < pat.length; j++) { const ch2 = pat[j], k = c.kit[ch2.toLowerCase()]; if (!k) continue; INS.drum(O, t + j * s16, k, (ch2 === ch2.toUpperCase() ? 1 : 0.5) * (c.drumV || 0.35) * (last ? 0.6 : 1), k === "timp" ? degF(root, sc, j % 8 ? 4 : 0, -2) : 0); } }
+    if (P.gong) INS.drum(O, t, "gong", c.gongV || 0.12, degF(root, sc, 0, -2));
+    if (c.bars && i === c.bars - 1) INS.pluck(O, t + B * 2, degF(root, sc, 0, 0), 0.25, 0.6); } };
+}
+const calmParts = (n, intro = 2) => i => ({ pad: true, arp: i >= 1 && i < n - 1, bass: i >= intro && i < n - 2, drums: i >= intro + 2 && i < n - 3, lead: i >= intro + 2 && i < n - 3 && Math.floor((i - intro - 2) / 8) % 2 === 0, gong: i === 0 });
+const battleParts = choir => i => { const k = i % 16; return { drums: true, arp: k >= 2, bass: k >= 4, lead: k >= 8, pad: !choir && k >= 4, choir: choir && k >= 4 && k < 8, stabs: choir && k >= 8, brass: choir && k >= 8, gong: k === 0 }; };
+const DKIT = { k: "kick", r: "rim", s: "shaker", d: "dum", t: "tek", f: "frame", o: "taiko", m: "timp", n: "snare", c: "clap", b: "block", y: "cym" };
+const TRACKS = {
+  calm_sakura: () => makeTrack({ seed: 11, bpm: 84, root: 146.8, scale: "yo", prog: [0, 3, 1, 4], bars: 26, lead: "flute", leadOct: 1, leadV: 0.1, arp: [0, null, 1, 2, null, 1, 3, null], arpBr: 0.45, arpOct: 1, pad: true, padV: 0.03,
+    pat: ["k.....k...r...s.", "k.....k...r..ks."], kit: DKIT, drumV: 0.3, parts: calmParts(26) }), // a chill-out evening under the cherry trees
+  calm_valley: () => makeTrack({ seed: 23, bpm: 66, root: 146.8, scale: "in", prog: [0, 0, 3, 2], bars: 20, lead: "flute", leadOct: 1, leadV: 0.11, arp: [0, null, 2, null, 1, null, 3, null], arpBr: 0.4, arpOct: 1, padV: 0.03,
+    pat: ["k.......r.......", "k.....k.r......."], kit: DKIT, drumV: 0.22, parts: calmParts(20) }), // the temple: shakuhachi, koto and a deep bell
+  calm_egypt: () => makeTrack({ seed: 37, bpm: 88, root: 164.8, scale: "phryg", prog: [0, 0, 1, 0, 6, 1, 0, 0], bars: 24, lead: "flute", leadOct: 1, leadV: 0.1, arp: [0, 2, 4, 2, 0, 2, 1, 2], arpBr: 0.55, arpV: 0.16, drone: true, padV: 0.03, padCut: 600,
+    pat: ["f.....t.f...t...", "f.....t.f..tt.t."], kit: DKIT, drumV: 0.3, parts: calmParts(24) }), // the Nile at sunset: harp, a ney flute and a frame drum
+  calm_babylon: () => makeTrack({ seed: 41, bpm: 76, root: 110, scale: "dorian", prog: [0, 0, 3, 4, 0, 6, 3, 0], bars: 24, lead: "pluck", leadOct: 1, leadBr: 0.8, leadV: 0.12, arp: [0, 4, 1, 4, 2, 4, 1, 4], arpBr: 0.7, arpV: 0.14, drone: true, padV: 0.03, padCut: 700,
+    pat: ["F.......f...f...", "F.......f.f.f..."], kit: DKIT, drumV: 0.32, parts: calmParts(24) }), // the hanging gardens: a lyre and a big frame drum
+  calm_rome: () => makeTrack({ seed: 53, bpm: 96, root: 146.8, scale: "dorian", prog: [0, 3, 4, 0, 5, 3, 4, 0], bars: 24, lead: "reed", leadOct: 1, leadV: 0.05, arp: [0, 2, 1, 2, 0, 2, 3, 2], arpBr: 0.7, arpV: 0.15, padV: 0.025,
+    pat: ["F...t...F.t.t...", "F...t...F.t.ttt."], kit: DKIT, drumV: 0.28, parts: calmParts(24) }), // a Roman street: kithara and aulos
+  calm_samarkand: () => makeTrack({ seed: 67, bpm: 100, root: 146.8, scale: "hijaz", prog: [0, 0, 6, 0, 3, 3, 1, 0], bars: 26, lead: "flute", leadOct: 1, leadV: 0.1, bend: 1, arp: [0, null, 1, 2, 0, null, 2, 1], arpBr: 0.65, arpV: 0.2, drone: true, padV: 0.025, padCut: 700,
+    pat: ["D..t..t.D.t.....", "D..t..t.D.t.t.tt"], kit: DKIT, drumV: 0.3, parts: calmParts(26) }), // the bazaar: oud, ney and darbuka
+  calm_china: () => makeTrack({ seed: 79, bpm: 80, root: 196, scale: "penta", prog: [0, 3, 4, 1, 0, 3, 2, 0], bars: 24, lead: "bow", leadOct: 1, leadV: 0.07, arp: [0, 1, 2, 3, 4, 3, 2, 1], arpStep: 0.75 * 60 / 80 / 2, arpBr: 0.75, arpV: 0.15, padV: 0.025,
+    pat: ["b.......b...b...", "b.......b.b.b..."], kit: DKIT, drumV: 0.3, parts: calmParts(24) }), // the misty mountains: guzheng and erhu
+  battle_egypt: () => makeTrack({ seed: 101, bpm: 138, root: 164.8, scale: "phryg", prog: [0, 0, 1, 0, 0, 0, 6, 1], lead: "flute", leadOct: 1, leadV: 0.11, arp: [0, 0, 2, 0, 1, 0, 2, 4], arpBr: 0.6, arpV: 0.18, padV: 0.03,
+    pat: ["D.tDt.D.D.tDt.tt"], kit: DKIT, drumV: 0.4, bassPat: [[0, 1], [3, 1], [6, 1]], parts: battleParts(false) }),
+  battle_babylon: () => makeTrack({ seed: 113, bpm: 132, root: 110, scale: "hijaz", prog: [0, 0, 1, 0, 5, 5, 1, 0], lead: "reed", leadOct: 2, leadV: 0.045, arp: [0, 0, 1, 0, 2, 0, 1, 0], arpBr: 0.7, arpV: 0.2, choirV: 0.04, stabs: [0, 3, 6, 10], stabV: 0.04, brassPat: [[0, 2, 0], [3, 1, 1], [4, 4, 2]],
+    pat: ["O...f.f.O.f.O.ff", "O...f.f.O.f.OOOO"], kit: DKIT, drumV: 0.42, bassPat: [[0, 2], [3, 1], [6, 2]], parts: battleParts(true) }),
+  battle_rome: () => makeTrack({ seed: 127, bpm: 126, root: 146.8, scale: "minor", prog: [0, 0, 5, 4, 0, 3, 4, 4], lead: "bow", leadOct: 1, leadV: 0.04, arp: [0, 2, 0, 2, 1, 2, 0, 2], arpBr: 0.4, arpV: 0.1,
+    choirV: 0.06, stabs: [0, 2, 6, 8, 12], stabV: 0.06, brassPat: [[0, 3, 0], [3, 1, 1], [4, 2, 2], [6, 2, 1]], brassV: 0.06,
+    pat: ["m.m.m.m.m.mmm.m.", "m.m.m.m.m.m.mmmm"], kit: DKIT, drumV: 0.5, bassPat: [[0, 1], [2, 1], [4, 1], [6, 1]], parts: battleParts(true) }), // the Colosseum: a great choir, trumpets and timpani
+  battle_samarkand: () => makeTrack({ seed: 139, bpm: 140, root: 146.8, scale: "hijaz", prog: [0, 0, 6, 0, 1, 1, 0, 0], lead: "flute", leadOct: 1, leadV: 0.12, bend: 1, arp: [0, 0, 1, 0, 2, 1, 0, 6], arpBr: 0.7, arpV: 0.2, padV: 0.03, choirV: 0.035,
+    pat: ["D.tDt.D.D.t.tttt"], kit: DKIT, drumV: 0.42, bassPat: [[0, 1], [3, 1], [4, 1]], parts: battleParts(false) }),
+  battle_china: () => makeTrack({ seed: 151, bpm: 128, root: 196, scale: "mpenta", prog: [0, 0, 3, 2, 0, 0, 4, 3], lead: "bow", leadOct: 1, leadV: 0.075, arp: [0, 1, 2, 1, 0, 1, 2, 3], arpBr: 0.8, arpV: 0.16, padV: 0.03,
+    pat: ["O..O..O.O.b.Obbb", "O..O..O.O.OOO.O."], kit: DKIT, drumV: 0.45, bassPat: [[0, 2], [3, 1], [6, 2]], parts: battleParts(false) }),
+};
+TRACKS.calm_hawara = TRACKS.calm_egypt; TRACKS.battle_sakura = TRACKS.battle_valley = TRACKS.battle_china;
+function startMusic(name, fadeIn = 1.5) { audio(); if (!ac || !TRACKS[name]) return; const tr = TRACKS[name](), O = ac.createGain(), t = ac.currentTime + 0.1;
+  O.gain.setValueAtTime(0.0001, t); O.gain.exponentialRampToValueAtTime(1, t + fadeIn); O.connect(musBus()); mus = { name, tr, O, bar: 0, tNext: t, B: 60 / tr.bpm, battle: name.startsWith("battle") }; }
+function stopMusic(fade = 2.5) { if (!mus) return; const m = mus, t = ac.currentTime; m.O.gain.cancelScheduledValues(t); m.O.gain.setValueAtTime(Math.max(0.0002, m.O.gain.value), t); m.O.gain.exponentialRampToValueAtTime(0.0001, t + fade);
+  setTimeout(() => m.O.disconnect(), fade * 1000 + 2500); mus = null; }
+function musicFight() { // a great fight going on near you?
+  return zombies.some(z => (z.boss && !z.sleep && !z.isMirage && z.pos.distanceTo(player.pos) < 45) || z.arena || z.pharaoh) || (typeof tombFight !== "undefined" && !!tombFight); }
+function updateMusic(dt) { if (!ac) return; if (!musicOn || muted) { if (mus) stopMusic(0.5); return; } if (!playing && !mus) return;
+  const fight = playing && musicFight(), want = fight ? "battle_" + WORLD : null;
+  if (mus && mus.battle && !fight) { stopMusic(3); musGap = 90; }
+  else if (want && (!mus || mus.name !== want)) { if (mus) stopMusic(1.2); if (TRACKS[want]) startMusic(want, 1); }
+  else if (!mus && playing) { musGap -= dt; if (musGap <= 0) { musGap = 200 + Math.random() * 80; if (TRACKS["calm_" + WORLD]) startMusic("calm_" + WORLD, 3); } }
+  if (mus) { while (mus && mus.tNext < ac.currentTime + 0.35) { if (mus.bar >= mus.tr.bars) { const m = mus; mus = null; setTimeout(() => m.O.disconnect(), 4000); break; }
+      try { mus.tr.bar(mus.bar, mus.tNext, mus.B, mus.O); } catch (e) { console.warn(e); } mus.bar++; mus.tNext += mus.B * 4; } } }
+function toggleMusic() { musicOn = !musicOn; localStorage.setItem("sakuraworld_music", musicOn ? "1" : "0"); if (!musicOn) stopMusic(0.6); else musGap = 2; toast(musicOn ? "🎵 Music on (B turns it off). Each world has its own little songs, and the great fights have battle music." : "🔇 Music off (B turns it back on). The sounds of the world stay on."); }
+// the crowd: a real roar, shouts, whistles and clapping
+function cheerSound(vol = 1, dur = 2.6) { if (!ac || muted) return; const t = ac.currentTime, out = ac.createGain(); out.connect(ac.destination);
+  out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.55 * vol, t + 0.3); out.gain.setValueAtTime(0.55 * vol, t + dur * 0.45); out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  for (const [f, q, g] of [[650, 1.2, 0.5], [1100, 1.8, 0.35], [2500, 2.5, 0.15], [320, 1, 0.3]]) { const s = noiseSrc(), b = filt("bandpass", f, q), gg = ac.createGain(), lf = oscA("sine", 3 + Math.random() * 4), lg = ac.createGain();
+    gg.gain.value = g; lg.gain.value = g * 0.35; lf.connect(lg); lg.connect(gg.gain); s.connect(b); b.connect(gg); gg.connect(out); s.start(t, Math.random()); s.stop(t + dur + 0.1); lf.start(t); lf.stop(t + dur + 0.1); }
+  for (let i = 0; i < 16; i++) { const st = t + Math.random() * dur * 0.55, d = 0.35 + Math.random() * 0.8, p = 170 + Math.random() * 280, o = oscA("sawtooth", p), g = ac.createGain();
+    o.frequency.setValueAtTime(p, st); o.frequency.linearRampToValueAtTime(p * (1.2 + Math.random() * 0.3), st + d * 0.3); o.frequency.linearRampToValueAtTime(p * 0.8, st + d);
+    for (const [ff, q] of [[600 + Math.random() * 300, 7], [1600 + Math.random() * 500, 8]]) { const b = filt("bandpass", ff, q); o.connect(b); b.connect(g); }
+    g.connect(out); envG(g, st, 0.06, 0.12, d - 0.2, 0.15); o.start(st); o.stop(st + d + 0.05); } // people shouting "heeey!"
+  for (let i = 0; i < 3; i++) { const st = t + 0.2 + Math.random() * dur * 0.5, o = oscA("sine", 1800), g = ac.createGain(); o.frequency.setValueAtTime(1700 + Math.random() * 500, st); o.frequency.exponentialRampToValueAtTime(2600 + Math.random() * 600, st + 0.25); o.frequency.exponentialRampToValueAtTime(1900, st + 0.6);
+    o.connect(g); g.connect(out); envG(g, st, 0.03, 0.035, 0.45, 0.1); o.start(st); o.stop(st + 0.7); } // whistles
+  const cl = ac.createGain(); cl.gain.value = 1; cl.connect(out); for (let i = 0; i < 46; i++) { const st = t + Math.random() * dur * 0.9, s = noiseSrc(), b = filt("bandpass", 1200 + Math.random() * 1500, 1.5), g = ac.createGain();
+    s.connect(b); b.connect(g); g.connect(cl); envG(g, st, 0.002, 0.12 + Math.random() * 0.1, 0, 0.035); s.start(st, Math.random()); s.stop(st + 0.06); } } // clapping
+const CROWD_U = { uT: { value: 0 }, uH: { value: 0.1 } }; let crowdHype = 0, crowdMurT = 6;
+function updateCrowd(dt) { if (!crowds.length) return; const fight = zombies.some(z => z.arena) || !!bossFight, base = fight ? 0.3 : 0.08; crowdHype = Math.max(base, crowdHype - dt * 0.3); CROWD_U.uT.value = clock; CROWD_U.uH.value = crowdHype;
+  if (fight && WORLD === "rome") { crowdMurT -= dt; if (crowdMurT <= 0) { crowdMurT = 7 + Math.random() * 7; if (inArena(player.pos)) { cheerSound(0.35, 1.8); crowdHype = Math.max(crowdHype, 0.6); } } } }
 
 // ---------- Particles, messages ----------
 const partGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
@@ -3476,7 +3629,7 @@ function updateShots(dt) {
       if (!safe && b.pin) { player.pinT = 1.5; toast("📌 Pinned by a pilum! You're slowed down…"); bossTip("📌 When he plants his foot and his spear point glints, he's about to throw: dodge (Q / Y) or run sideways!"); } }
     if (near || b.t > 3 || get(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z))) { scene.remove(b.g); bossShots.splice(bossShots.indexOf(b), 1); } } }
 function horn() { tone("sawtooth", 220, 220, 0.9, 0.12); setTimeout(() => tone("sawtooth", 330, 330, 0.8, 0.12), 350); }
-function crowdCheer() { if (WORLD !== "rome") return; noiseBurst(1.4, 0.22, 900); const c = ROME.col;
+function crowdCheer() { if (WORLD !== "rome") return; cheerSound(1); crowdHype = 1; const c = ROME.col;
   for (let k = 0; k < 8; k++) setTimeout(() => { const a = Math.random() * 6.28, r = 0.7 + Math.random() * 0.25; burst(c.cx + Math.cos(a) * c.ao * r, ROME.L + 8 + Math.random() * 4, c.cz + Math.sin(a) * c.bo * r, [0xffd54a, 0xff5aa8, 0x5ad0ff, 0x9aff5a, 0xffffff][k % 5], 20, 4); }, k * 110); }
 function arenaGateCells() { const c = ROME.col, y0 = ROME.L + 1, out = []; for (const sd of [-1, 1]) for (let w = -1; w <= 1; w++) for (let y = y0; y <= y0 + 3; y++) { out.push([c.cx + sd * c.ai, y, c.cz + w]); out.push([c.cx + w, y, c.cz + sd * c.bi]); } return out; }
 function arenaGate(shut) { if (shut) { const y0 = ROME.L + 1; for (let k = 0; k < 4; k++) setTimeout(() => { if (!bossFight) return; const yy = y0 + 3 - k; // the gates crash down from the top, row by row
@@ -3989,8 +4142,13 @@ function rideHorse(dt, wet) { // the horse moves; you sit on it
   const ox = h.pos.x, oz = h.pos.z, sp = Math.hypot(h.vel.x, h.vel.z);
   h.hoofT = (h.hoofT || 0) - dt;
   if (h.onGround && !wet && sp > 1.5 && h.hoofT <= 0) { const gal = sp > 7.5, cam = HORSE_COATS[h.coat].camel; // clip-clop, or the three-beat drum of a gallop
-    const hoof = v => { tone("triangle", cam ? 90 : 130, 55, 0.07, 0.14 * v); noiseBurst(0.03, 0.08 * v, cam ? 300 : 600); };
-    hoof(1); if (gal) { setTimeout(() => hoof(0.75), 70); setTimeout(() => hoof(0.9), 140); h.hoofT = 0.4; } else { setTimeout(() => hoof(0.7), sp > 4 ? 140 : 220); h.hoofT = sp > 4 ? 0.36 : 0.6; } }
+    const hoof = (at, v, p) => { if (!ac || muted) return; const t = ac.currentTime + at, o = oscA("triangle", p), g = ac.createGain(), n = noiseSrc(), bp = filt("bandpass", cam ? 380 : 1000 + Math.random() * 300, 1.3), ng = ac.createGain(); // timed exactly by the sound clock: a steady beat
+      o.frequency.setValueAtTime(p, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.06); o.connect(g); g.connect(ac.destination); envG(g, t, 0.002, (cam ? 0.12 : 0.17) * v, 0, 0.08); o.start(t); o.stop(t + 0.12);
+      n.connect(bp); bp.connect(ng); ng.connect(ac.destination); envG(ng, t, 0.001, (cam ? 0.04 : 0.11) * v, 0, 0.035); n.start(t, Math.random()); n.stop(t + 0.06); };
+    const P = cam ? 95 : 150;
+    if (gal) { const st = Math.max(0.36, 0.5 - (sp - 7.5) * 0.02); [[0, 0.65, P * 1.1], [0.07, 0.8, P], [0.14, 0.75, P * 1.05], [0.2, 1, P * 0.85]].forEach(([a, v, p]) => hoof(a * st / 0.42, v, p)); h.hoofT = st; } // the gallop: ta-ta-ta-DUM… and all four hooves in the air
+    else if (sp > 4) { hoof(0, 0.9, P); hoof(0.25, 0.75, P * 1.12); h.hoofT = 0.5; } // the trot: a steady clip-clop
+    else { [0, 0.22, 0.44, 0.66].forEach((a, i) => hoof(a, i % 2 ? 0.55 : 0.7, P * (i % 2 ? 1.12 : 1))); h.hoofT = 0.88; } } // the walk: four slow, even steps
   moveEntity(h, dt);
   if (h.tame) questEvent("ride", Math.hypot(h.pos.x - ox, h.pos.z - oz));
   if (h.pos.y < -10) { h.pos.y = surfaceY(Math.floor(h.pos.x), Math.floor(h.pos.z)); h.vel.set(0, 0, 0); }
@@ -5770,12 +5928,26 @@ function primary() {
   if (ft && (!zt || ft.t < zt.t) && (!hit || ft.t < hit.t)) { cool = 0.3; swingT = 0.25;
     if (it.tool === "harpoon") { catchFish(ft.f); return; } // only a harpoon is quick enough underwater
     if (sword) slash(); ft.f.vel.multiplyScalar(-3); ft.f.turnT = 1; if (tooHardT <= 0) { tooHardT = 2; toast("🐟 Whoosh, too slippery! Fish are too quick for that. Make a 🎣 fishing rod or a 🔱 harpoon at the forge."); } return; }
-  if (zt && (!hit || zt.t < hit.t)) { cool = sword ? 0.4 : 0.5; swingT = 0.25; if (sword) { slash(); hitStop = 0.06; } const dm = (sword ? (worn(it) ? ITEMS.sword.dmg : it.dmg) : it.tool === "harpoon" ? it.dmg : it.tool === "pick" ? 2 : 1) * (flurryT > 0 ? 2 : 1);
+  if (zt && (!hit || zt.t < hit.t)) { cool = sword ? 0.4 : 0.5; swingT = 0.25; if (sword) { slash(); hitStop = 0.06; weaponSnd(it, true); } const dm = (sword ? (worn(it) ? ITEMS.sword.dmg : it.dmg) : it.tool === "harpoon" ? it.dmg : it.tool === "pick" ? 2 : 1) * (flurryT > 0 ? 2 : 1);
     hurtZombie(zt.zb, dm, d); if (it.cleave) for (const o of frontFoes(reach + 0.4, 0.5)) if (o !== zt.zb) hurtZombie(o, dm, d); if (sword) wearOut(it);
     if (it.key === "sword_sakura") burst(zt.zb.pos.x, zt.zb.pos.y + 1.2, zt.zb.pos.z, 0xffb7d5, 10, 3); return; }
-  if (sword) { cool = 0.3; swingT = 0.25; SFX.swing(); slash(); return; } // katanas fight, they don't dig (use a pickaxe or a block to break things)
+  if (sword) { cool = 0.3; swingT = 0.25; weaponSnd(it, false); slash(); return; } // katanas fight, they don't dig (use a pickaxe or a block to break things)
   if (hit && hit.t < 5.5) startMining(hit);
 }
+// every weapon sounds a little different: the swish of the swing and the ring of the metal when it hits
+function weaponVoice(it) { const k = it.key || "", wood = (it.wood && k !== "kh_copper") || /wood/.test(k);
+  const shape = it.mace || /mace|gurz/.test(k) ? "blunt" : it.spear || /spear|guandao/.test(k) ? "pole" : /khopesh|kh_|sapara|shamshir|dao|^sword/.test(k) ? "curved" : "straight";
+  const ring = wood ? 0 : /crystal/.test(k) ? 3400 : /diamond|dmsk|_imp/.test(k) ? 2900 : /sakura/.test(k) ? 2600 : /gold|horus|guandao|gurz/.test(k) ? 2300 : /lapis|dragon/.test(k) ? 2050 : /copper/.test(k) ? 1350 : /khopesh$/.test(k) ? 2300 : 1800;
+  return { shape, ring, wood }; }
+function weaponSnd(it, hit) { if (!ac || muted) return; const { shape, ring, wood } = weaponVoice(it), t = ac.currentTime;
+  const [f0, f1, dur, vol] = { straight: [2000, 4600, 0.13, 0.28], curved: [1400, 3800, 0.19, 0.3], pole: [600, 1700, 0.24, 0.3], blunt: [260, 750, 0.24, 0.38] }[shape];
+  const s = noiseSrc(), b = filt("bandpass", f0, 1.6), g = ac.createGain(); b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.7); // the swish through the air
+  s.connect(b); b.connect(g); g.connect(ac.destination); envG(g, t, dur * 0.35, vol, 0, dur * 0.65); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  if (!hit) return; const h = t + 0.03;
+  if (shape === "blunt" || wood) { const o = oscA("triangle", wood ? 260 : 140), og = ac.createGain(); o.frequency.setValueAtTime(wood ? 260 : 140, h); o.frequency.exponentialRampToValueAtTime(wood ? 150 : 50, h + 0.12); o.connect(og); og.connect(ac.destination); envG(og, h, 0.003, wood ? 0.22 : 0.35, 0, wood ? 0.09 : 0.2); o.start(h); o.stop(h + 0.3); } // a thud, or a wooden clack
+  if (ring) for (const [r, v, d] of [[1, 0.07, shape === "blunt" ? 0.35 : 0.28], [2.76, 0.035, 0.14], [5.4, 0.015, 0.07]]) { const o = oscA("sine", ring * r), og = ac.createGain(); o.connect(og); og.connect(ac.destination); envG(og, h, 0.002, v * (shape === "blunt" ? 0.7 : 1), 0, d); o.start(h); o.stop(h + d + 0.05); } // the metal rings
+  if (shape === "pole") { const o = oscA("square", 320), og = ac.createGain(); o.frequency.exponentialRampToValueAtTime(160, h + 0.06); o.connect(og); og.connect(ac.destination); envG(og, h, 0.002, 0.06, 0, 0.07); o.start(h); o.stop(h + 0.12); } // the thrust
+  if (/sakura/.test(it.key || "")) [1568, 2093].forEach((f, i) => { const o = oscA("sine", f), og = ac.createGain(); o.connect(og); og.connect(ac.destination); envG(og, h + 0.06 + i * 0.07, 0.005, 0.04, 0, 0.3); o.start(h); o.stop(h + 0.6); }); }
 // ---------- one-button clicks (laptops): the left click does the right thing for what you look at and hold ----------
 const USABLE = new Set([STEAMER, KILN, POTWHEEL, FORGE, STALL, KETTLE, OFFERING, BELL, TORO, TORO_LIT, SCREW, ROSETTA, PAPERVAT, SEXTANT, CAMPFIRE, CHEST, TREASURE, BED]);
 function smartKind() { // "now": use it at once (people, animals), "tap": a quick click uses or places, holding breaks; null: hit / mine / shoot as usual
@@ -6711,6 +6883,7 @@ addEventListener("keydown", e => {
   if (e.code === "Space" && !e.repeat && playing) cloudStep();
   if (e.code === "KeyR" && !e.repeat && playing) mirrorGuard();
   if (e.code === "KeyN") muted = !muted;
+  if (e.code === "KeyB" && !e.repeat) toggleMusic();
   if (e.code === "Space" || e.code.startsWith("Shift") || e.code.startsWith("Arrow")) e.preventDefault(); });
 addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "KeyW") sprinting = false; });
 const releaseKeys = () => { for (const k in keys) keys[k] = false; sprinting = false; lmb = false; mining = null; clearTimeout(tapPending); tapPending = null; }; // the window lost focus: a key let go meanwhile would otherwise keep you walking
@@ -7140,6 +7313,7 @@ function frame(now) {
   dodgeT -= dt; dodgeCool -= dt; if (flurryT > 0) { flurryT -= dt; cool -= dt * 0.7; } $("flurry").style.opacity = flurryT > 0 ? Math.min(1, flurryT * 2) : 0; // in a flurry your sword is as fast as ever
   if (playing) { const n = Math.ceil(sdt / 0.02); for (let i = 0; i < n; i++) night = step(sdt / n); }
   { const quiet = !playing && !menu; if (ac && quiet && ac.state === "running") ac.suspend(); else if (ac && !quiet && ac.state === "suspended") ac.resume(); } // paused: total silence
+  updateMusic(dt); updateCrowd(dt);
   renderFrame(night);
   requestAnimationFrame(frame);
 }
