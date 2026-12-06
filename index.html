@@ -46,6 +46,7 @@
   #toast.big { font-size: 26px; color: #ffe08a; border: 2px solid #ffd54a; }
   #flurry { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(80,160,255,.5)); opacity: 0; }
   #netOv { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s; background: repeating-linear-gradient(45deg, transparent 0 46px, rgba(140,100,55,.8) 46px 50px), repeating-linear-gradient(-45deg, transparent 0 46px, rgba(140,100,55,.8) 46px 50px); }
+  #frost { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(150,210,255,.75)); box-shadow: inset 0 0 60px 20px rgba(230,246,255,.8); opacity: 0; transition: opacity .3s; }
   #hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(200,0,0,.6)); opacity: 0; transition: opacity .15s; }
   #wateroverlay { position: absolute; inset: 0; background: rgba(30,80,170,.35); opacity: 0; }
   #sleep { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1s; }
@@ -103,7 +104,7 @@
   <div id="hotbar"></div>
   <div id="toast"></div>
   <canvas id="mazeMini" class="hidden" width="210" height="210"></canvas><canvas id="cityMini" class="hidden" width="230" height="230"></canvas><canvas id="compassMini" class="hidden" width="150" height="160"></canvas><div id="mapWrap" class="hidden"><canvas id="map" width="480" height="480"></canvas></div>
-  <div id="hurt"></div><div id="netOv"></div>
+  <div id="frost"></div><div id="hurt"></div><div id="netOv"></div>
   <div id="flurry"></div>
   <div id="sleep"></div>
 </div>
@@ -2873,7 +2874,7 @@ function spawnZombie() {
   }
 }
 function removeZombie(zb) { scene.remove(zb.mesh.g); zb.mesh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (zb.terra || zb.boss === "nian") { const shared = new Set(Object.values(vMats)); zb.mesh.g.traverse(o => { if (o.material && !shared.has(o.material)) o.material.dispose(); }); } zombies.splice(zombies.indexOf(zb), 1); }
-function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and thrown things, "marduk" for the Bow of Marduk
+function hurtZombie(zb, dmg, dir, pierce, src) { if (zb.isMirage) { popMirage(zb, src !== "cat"); return; } // src: "proj" for arrows and thrown things, "marduk" for the Bow of Marduk
   if (zb.ghul) { hurtGhul(zb, dmg, dir); return; }
   if (zb.terra || zb.boss === "nian") { dmg = chnHurt(zb, dmg, src); if (dmg <= 0) return; }
   if ((zb.boss === "scorpion" || zb.baby) && lair && !inLair(player.pos)) { tone("sine", 300, 200, 0.15, 0.1); bossTip("🦂 Sand swallows anything from outside his lair. Face the Scorpion King inside!"); return; }
@@ -2882,7 +2883,7 @@ function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and t
   if (zb.boss === "whitediv" && zb.honour) dmg *= 1.5;
   if (zb.boss === "whitediv" && !(zb.lit > 0)) { tone("sine", 300, 200, 0.15, 0.1); burst(zb.pos.x, zb.pos.y + 2.2, zb.pos.z, 0xffffff, 10, 2);
     bossTip(!isNoon() ? `👹 Your weapon passes through white mist! He is at full strength: his mist comes back fast. ☀️ Old Ulad, Rustam's guide, says divs are drowsy around NOON (noon in ${fmt(noonIn())}).` : unlocked.has("starlamp") ? "👹 Your weapon passes through white mist! Hold Ulugh Beg's 🏮 Star Lantern and click: in the light of the stars, the Div can't hide." : "👹 Your weapon passes through white mist! The Div hides in magic fog… Ulugh Beg's astronomers say the light of the stars shows what is hidden. A star night at the observatory (a quest) could help!"); return; }
-  if (zb.boss === "whitediv" && zb.lit > 0) { zb.taken = (zb.taken || 0) + dmg; if (zb.taken >= 30) { zb.lit = 0; zb.taken = 0; burst(zb.pos.x, zb.pos.y + 2.5, zb.pos.z, 0xffffff, 30, 4); bossTip("👹 He pulls the freezing mist back around him! Light the Star Lantern again."); } }
+  if (zb.boss === "whitediv" && zb.lit > 0) { zb.taken = (zb.taken || 0) + dmg; if (zb.taken >= 30) { zb.lit = 0; zb.taken = 0; zb.mirageNext = true; burst(zb.pos.x, zb.pos.y + 2.5, zb.pos.z, 0xffffff, 30, 4); bossTip("👹 He pulls the freezing mist back around him! Light the Star Lantern again."); } }
   if (zb.boss === "dragon" && !onZigTop(player.pos)) { tone("sine", 300, 200, 0.15, 0.1); bossTip("🐉 The dragon's magic turns away anything from below. Face it up on the roof of the ziggurat!"); return; }
   if ((zb.boss === "elephant" || zb.boss === "centurion") && !inArena(player.pos)) { tone("sine", 200, 120, 0.3, 0.12); bossTip("🏛️ Fight in the sand of the arena! The crowd boos… hits from outside don't count."); return; }
   if (zb.boss === "dragon" && src) { const f = new THREE.Vector3(Math.sin(zb.mesh.g.rotation.y), 0, Math.cos(zb.mesh.g.rotation.y)), mouth = zb.open && dir && f.dot(dir) < -0.2;
@@ -2915,8 +2916,8 @@ function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and t
     if (zb.pharaoh && tomb) { tomb.pharaohDown = true; saveDirty = true; celebrate("the Pharaoh"); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xf2c440, 30, 5); toast("👑 The Pharaoh is defeated! Now open his treasure chest.", true); } }
 }
 const waves = [];
-function shockwave(zb) { // a golden ring rolls out along the floor: jump over it!
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+function shockwave(zb, col) { // a golden ring rolls out along the floor: jump over it!
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), new THREE.MeshBasicMaterial({ color: col || 0xffd54a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; m.position.set(zb.pos.x, zb.pos.y + 0.15, zb.pos.z); scene.add(m); waves.push({ m, r: 0.5, hit: false, x: zb.pos.x, y: zb.pos.y, z: zb.pos.z, mult: zb.boss === "nian" && zb.immune > 0 ? 1.5 : 1 });
   noiseBurst(0.4, 0.3, 300); tone("sawtooth", 120, 50, 0.5, 0.2); }
 function updateWaves(dt) {
@@ -3098,23 +3099,31 @@ function updateBoss(zb, dt) {
       if (hard) bossTip(`👹 The White Div is at FULL strength! ☀️ Divs get drowsy around noon: noon in ${fmt(noonIn())} (see the clock).`); }
     const stage = zb.hp / zb.maxHp < 0.3 ? 3 : zb.hp / zb.maxHp < 0.65 ? 2 : 1; zb.stage = zb.stage || 1; zb.smashT = (zb.smashT ?? 2) - dt; zb.iceT = (zb.iceT ?? 3) - dt; zb.breathT = (zb.breathT ?? 6) - dt;
     if (!zb.sleep && stage > zb.stage) { zb.stage = stage; SFX.fanfare(); noiseBurst(1.2, 0.5, 300);
-      toast(stage === 2 ? "👹 <b>The Div roars!</b> The whole cave shakes… icicles crack off the ceiling: watch for the blue circles!" : "👹 <b>Frost fury!</b> His breath freezes the air. Faster, angrier, and he stamps twice!", true); }
+      toast(stage === 2 ? "👹 <b>The Div roars: “DARKNESS!”</b> A blizzard fills the cave… watch for his glowing red eyes! Icicles crack off the ceiling too." : "👹 <b>Frost fury!</b> “DARKNESS!” again… his breath freezes the air, and he stamps twice!", true); divDarkT = 9; zb.blinkT = 1.5; }
+    if (!zb.sleep && zb.mirageNext && zb.state !== "circle" && zb.state !== "stagger") spawnMirages(zb);
+    if (!zb.sleep && stage >= 2 && zb.state === "walk") { zb.mirT = (zb.mirT ?? 14) - dt; if (zb.mirT <= 0) { zb.mirT = stage === 3 ? 14 : 20; spawnMirages(zb); } }
+    if (divDarkT > 0 && !zb.sleep && zb.state === "walk") { zb.blinkT = (zb.blinkT ?? 2) - dt; if (zb.blinkT <= 0) { zb.blinkT = 2.4; divBlink(zb, 3.2); zb.state = "smash"; zb.st = 0.75; tone("sawtooth", 110, 240, 0.6, 0.18); } } // in the blizzard he stalks you and pounces
     if (zb.sleep) {}
+    else if (zb.state === "circle") { want = 0; zb.st2 = (zb.st2 || 0) + dt; const c = samq.div; zb.ang += dt * 0.9; zb.pos.x = c.cx + 0.5 + Math.cos(zb.ang) * 5; zb.pos.z = c.cz + 0.5 + Math.sin(zb.ang) * 5; zb.vel.x = zb.vel.z = 0; zb.phase += dt * 6;
+      if (Math.random() < dt * 14) burst(zb.pos.x + (Math.random() - 0.5), zb.pos.y + 0.1, zb.pos.z + (Math.random() - 0.5), 0xffffff, 2, 1.2); // the real one leaves snow puffs at his feet
+      if (zb.st <= 0) { zb.state = "walk"; for (const f of zombies.filter(f => f.isMirage)) popMirage(f, false); } }
+    else if (zb.state === "stagger") { want = 0; face = m.g.rotation.y; m.g.rotation.x = Math.sin(clock * 20) * 0.05; if (Math.random() < dt * 8) burst(zb.pos.x, zb.pos.y + 4.6, zb.pos.z, 0xffe27a, 1, 1); if (zb.st <= 0) { zb.state = "walk"; m.g.rotation.x = 0; } }
     else if (zb.state === "walk") { want = dist > 2.4 ? (lit ? (hard ? 1.8 : 1.2) : (hard ? 3.0 : 2.3)) * (stage === 3 ? 1.25 : 1) : 0;
+      zb.blinkT = (zb.blinkT ?? 5) - dt; if (!lit && divDarkT <= 0 && dist > 6 && zb.blinkT <= 0) { zb.blinkT = 7 - stage; divBlink(zb, 3.5); zb.smashT = Math.max(zb.smashT, 0.6); } // a swirl of fog… and he's behind you
       if (zb.smashT <= 0 && dist < 3.4) { zb.state = "smash"; zb.st = stage === 3 ? 0.55 : 0.7; tone("sawtooth", 110, 240, 0.6, 0.18); }
       else if (stage >= 2 && zb.iceT <= 0) { zb.iceT = stage === 3 ? 3.5 : 5; divIcicles(stage === 3 ? 6 : 4); }
       else if (stage === 3 && zb.breathT <= 0 && dist < 9) { zb.state = "inhale"; zb.st = 0.6; tone("sine", 200, 600, 0.6, 0.12); }
-      if (zb.stompT <= 0 && dist < 7) { zb.stompT = hard ? 4.5 + Math.random() * 1.5 : 8 + Math.random() * 3; shockwave(zb); noiseBurst(0.5, 0.4, 150); bossTip("👹 The White Div stamps the ground: jump over the ring!"); }
+      if (zb.stompT <= 0 && dist < 7) { zb.stompT = hard ? 4.5 + Math.random() * 1.5 : 8 + Math.random() * 3; frostSlam(zb); noiseBurst(0.5, 0.4, 150); bossTip("👹 The White Div stamps the ground: jump over the frost ring! Ice pillars burst up: hide behind them from his breath."); }
       else if (zb.throwT <= 0 && dist > 4.5 && dist < 18) { zb.state = "lift"; zb.st = hard ? 0.6 : 0.9; tone("sawtooth", 120, 200, 0.6, 0.2); } }
     else if (zb.state === "smash") { want = 0; m.armL.rotation.x = m.armR.rotation.x = -2.9; // both fists high… then SMASH
       if (zb.st <= 0) { zb.state = "walk"; zb.smashT = stage === 3 ? 1.8 : 2.6; noiseBurst(0.3, 0.7, 150); burst(zb.pos.x + Math.sin(m.g.rotation.y) * 2, zb.pos.y + 0.3, zb.pos.z + Math.cos(m.g.rotation.y) * 2, 0xdce6f4, 30, 5);
         if (alive && dist < 3.6 && Math.abs(p.y - zb.pos.y) < 2 && Math.cos(face - m.g.rotation.y) > 0) { hurtPlayer(5, fx * 2.5, fz * 2.5); bossTip("👹 When he lifts BOTH fists, get out of reach: the smash is coming!"); }
-        if (stage === 3 && !zb.twice) { zb.twice = true; shockwave(zb); } else zb.twice = false; } }
+        if (stage === 3 && !zb.twice) { zb.twice = true; shockwave(zb, 0x8ad0ff); } else zb.twice = false; } }
     else if (zb.state === "inhale") { want = 0; if (zb.st <= 0) { zb.state = "breath"; zb.st = 1.6; zb.fdx = fx; zb.fdz = fz; zb.tick = 0; noiseBurst(1.6, 0.25, 2500); } }
     else if (zb.state === "breath") { want = 0; const a = Math.atan2(zb.fdx, zb.fdz); let d = Math.atan2(fx, fz) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); const na = a + Math.max(-dt * 0.8, Math.min(dt * 0.8, d)); zb.fdx = Math.sin(na); zb.fdz = Math.cos(na); face = na;
       for (let k = 0; k < 3; k++) { const t = 1.5 + Math.random() * 7, sd = (Math.random() - 0.5) * t * 0.7; burst(zb.pos.x + zb.fdx * t + zb.fdz * sd, zb.pos.y + 3.6 - t * 0.3, zb.pos.z + zb.fdz * t - zb.fdx * sd, Math.random() < 0.5 ? 0xffffff : 0x9ad8ff, 2, 1); }
       const rx = p.x - zb.pos.x, rz = p.z - zb.pos.z, along = rx * zb.fdx + rz * zb.fdz, side = Math.abs(rx * zb.fdz - rz * zb.fdx); zb.tick -= dt;
-      if (alive && along > 0.5 && along < 9 && side < 0.6 + along * 0.4 && zb.tick <= 0) { zb.tick = 0.5; hurtPlayer(2, zb.fdx, zb.fdz); player.frostT = 1.5; bossTip("❄️ Freezing breath! It slows you down. When he breathes in, run to the side."); }
+      if (alive && along > 0.5 && along < 9 && side < 0.6 + along * 0.4 && zb.tick <= 0 && !iceBetween(zb.pos, p)) { zb.tick = 0.5; hurtPlayer(2, zb.fdx, zb.fdz); player.frostT = 1.5; bossTip("❄️ Freezing breath! It slows you down. When he breathes in, run to the side or hide behind an ice pillar."); }
       if (zb.st <= 0) { zb.state = "walk"; zb.breathT = 6 + Math.random() * 2; } }
     else if (zb.state === "lift" && zb.st <= 0) { zb.state = "walk"; if (zb.stage >= 2) { setTimeout(() => throwRock(zb, -0.35), 150); setTimeout(() => throwRock(zb, 0.35), 300); } zb.throwT = hard ? 1.8 + Math.random() * 1.2 : (lit ? 5 : 3.5) + Math.random() * 2; throwRock(zb); }
     for (const mt of m.mats) mt.opacity = lit ? 1 : (zb.sleep ? 0.7 : 0.5) + Math.sin(clock * 3) * 0.08;
@@ -3194,7 +3203,7 @@ function bossDown(zb) {
     toast(`🦂 The Scorpion King is defeated! +5 💎 +5 🪙<br>${questsDone >= PORTAL_NEED.babylon ? "The portal to Babylon is waking up!" : `The portal to Babylon opens after ${PORTAL_NEED.babylon} quests in Egypt (you have ${questsDone}).`}`, true); }
   if (zb.boss === "dragon") { bosses.dragon = true; mats.diamond += 5; mats.gold += 5; unlock("tablet"); player.hp = maxHp(); saveDirty = true; clearDragonFire(); zigGate(false);
     toast(`🐉 Marduk's dragon is defeated! You win the 📜 Tablet of Destinies (5 extra hearts), +5 💎 +5 🪙<br>${questsDone >= PORTAL_NEED.rome ? "The portal to Ancient Rome is waking up!" : `The portal to Rome opens after ${PORTAL_NEED.rome} quests in Babylon (you have ${questsDone}).`}`, true); }
-  if (zb.boss === "whitediv") { divGate(false); updateIcicles(99); bosses.div = true; mats.diamond += 5; mats.gold += 5; mats.potion_heal += 3; unlock("potion_heal"); unlock("tigercloak"); player.hp = maxHp(); saveDirty = true; for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); }
+  if (zb.boss === "whitediv") { divGate(false); updateIcicles(99); clearDivTricks(); bosses.div = true; mats.diamond += 5; mats.gold += 5; mats.potion_heal += 3; unlock("potion_heal"); unlock("tigercloak"); player.hp = maxHp(); saveDirty = true; for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); }
     toast(`👹 The White Div is defeated! Just like the hero Rustam in the Persian Book of Kings, you win the 🐯 <b>Tiger-skin cloak</b> (5 extra hearts), +5 💎 +5 🪙, and 3 💖 healing potions${zb.honour ? " · 🦁 a hero's victory!" : ""}<br>${WORLDS.china ? (questsDone >= PORTAL_NEED.china ? "The portal to China is waking up!" : `The portal to China opens after ${PORTAL_NEED.china} quests in Samarkand (you have ${questsDone}).`) + "<br>🧊 The ice wall melts: walk back up the tunnel and the old track north to the bazaar. The China portal is the right-hand one of the two portals where you first arrived, west of the caravanserai." : "The way on to China opens soon: the gate-builders are hard at work!"}`, true); }
   if (zb.boss === "nian") nianDown(zb);
   if (zb.boss === "elephant") { toast("🐘 The war elephant is down! But here comes its master… the IRON CENTURION!", true); setTimeout(() => { if (bossFight) { bossFight = "centurion"; spawnBoss("centurion", ROME.col.cx + ROME.col.ai - 3 + 0.5, ROME.L + 1, ROME.col.cz + 0.5); } }, 2500); }
@@ -3365,6 +3374,7 @@ function updateZig(dt) { // Babylon: the golden gate at the top of the ziggurat 
 function updateZombies(dt, night) {
   const p = player.pos;
   for (const zb of [...zombies]) {
+    if (zb.isMirage) { updateMirage(zb, dt); continue; }
     if (zb.ghul) { updateGhul(zb, dt); continue; }
     if (zb.baby) { updateBaby(zb, dt); continue; }
     if (zb.terra) { updateTerra(zb, dt); continue; }
@@ -4696,12 +4706,14 @@ function useStarLamp() { if (lampCool > 0) { toast(`🏮 The Star Lantern is gat
   const p = player.pos; for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, r = Math.random() * 8; burst(p.x + Math.cos(a) * r, p.y + 0.5 + Math.random() * 3, p.z + Math.sin(a) * r, i % 2 ? 0xffffff : 0x9ad8ff, 1, 1.5); }
   let div = false; for (const z of [...zombies]) { const d = Math.hypot(z.pos.x - p.x, z.pos.z - p.z); if (d > 14) continue;
     if (z.ghul) { if (z.state === "lure") { ghulReveal(z, false); div = true; } continue; }
-    if (z.boss === "whitediv") { z.lit = 5; z.taken = 0; if (!z.sleep) z.state = "walk"; div = true; burst(z.pos.x, z.pos.y + 2.5, z.pos.z, 0x9ad8ff, 30, 4); toast("✨ Starlight! The mist melts away: hit the White Div NOW!"); }
-    else if (!z.boss && !z.arena && !z.pharaoh && d < 10) hurtZombie(z, 4, new THREE.Vector3((z.pos.x - p.x) / (d || 1), 0, (z.pos.z - p.z) / (d || 1)), true); }
+    if (z.boss === "whitediv") { z.lit = 5; z.taken = 0; const trick = zombies.some(f => f.isMirage) || divDarkT > 0;
+      for (const f of zombies.filter(f => f.isMirage)) popMirage(f, false); if (divDarkT > 0) { divDarkT = 0; toast("✨ The starlight blasts the blizzard away!"); }
+      if (!z.sleep) { z.state = trick ? "stagger" : "walk"; z.st = 2; } if (trick) setTimeout(() => toast("✨ Starlight shatters his illusions! The real White Div is dazed: hit him NOW!"), 900); div = true; burst(z.pos.x, z.pos.y + 2.5, z.pos.z, 0x9ad8ff, 30, 4); toast("✨ Starlight! The mist melts away: hit the White Div NOW!"); }
+    else if (z.isMirage) continue; else if (!z.boss && !z.arena && !z.pharaoh && d < 10) hurtZombie(z, 4, new THREE.Vector3((z.pos.x - p.x) / (d || 1), 0, (z.pos.z - p.z) / (d || 1)), true); }
   if (!div) toast("🏮 The lantern shines with the light of a thousand stars ✨"); }
 function makeDivMesh() { // a white giant from the old Persian stories: shaggy white fur, horns, red eyes
   const g = new THREE.Group(), M = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || 0, transparent: true, opacity: 0.85 });
-  const fur = M(0xf2f4fa), dark = M(0x9aa4b8), horn = M(0xe8d8b0), mouth = M(0x5a1a2a), eye = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
+  const fur = M(0xf2f4fa), dark = M(0x9aa4b8), horn = M(0xe8d8b0), mouth = M(0x5a1a2a), eye = new THREE.MeshBasicMaterial({ color: 0xff3a2a, fog: false }); // his red eyes glow even through a blizzard
   const box = (w, h, d, m, x, y, z, p = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); p.add(b); return b; };
   box(1.4, 1.5, 0.9, fur, 0, 2.6, 0); box(0.9, 0.7, 0.1, dark, 0, 2.4, 0.46); for (const [x, y] of [[-0.45, 3.0], [0.4, 2.2], [0.5, 3.1]]) box(0.25, 0.2, 0.05, dark, x, y, 0.46);
   box(0.95, 0.9, 0.85, fur, 0, 3.8, 0.05); for (const s of [-1, 1]) { const h = box(0.16, 0.65, 0.16, horn, s * 0.42, 4.45, 0); h.rotation.z = -s * 0.45; const t = box(0.11, 0.35, 0.11, horn, s * 0.6, 4.85, 0); t.rotation.z = -s * 0.9;
@@ -4714,22 +4726,49 @@ function makeDivMesh() { // a white giant from the old Persian stories: shaggy w
 function throwRock(zb, ang = 0) { if (!zombies.includes(zb)) return; const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshLambertMaterial({ color: 0xdce6f4, emissive: 0x203040 }));
   m.position.set(zb.pos.x, zb.pos.y + 4.6, zb.pos.z); scene.add(m); const c = Math.cos(ang), sn = Math.sin(ang), rx = player.pos.x + player.vel.x * 0.6 - zb.pos.x, rz = player.pos.z + player.vel.z * 0.6 - zb.pos.z, tx = zb.pos.x + rx * c - rz * sn, tz = zb.pos.z + rx * sn + rz * c, T = 1.1;
   rocks.push({ m, vx: (tx - zb.pos.x) / T, vz: (tz - zb.pos.z) / T, vy: (player.pos.y - zb.pos.y - 4.6) / T + 8 * T, t: 0 }); noiseBurst(0.2, 0.3, 300); }
+let divDarkT = 0; const pillars = [];
+function divBlink(zb, r) { const c = samq.div, l = lookDir(); l.y = 0; l.normalize(); let x = player.pos.x - l.x * r, z = player.pos.z - l.z * r; // reappears behind you
+  const ex = x - c.cx - 0.5, ez = z - c.cz - 0.5, dd = Math.hypot(ex, ez); if (dd > 7) { x = c.cx + 0.5 + ex / dd * 7; z = c.cz + 0.5 + ez / dd * 7; }
+  burst(zb.pos.x, zb.pos.y + 2, zb.pos.z, 0xffffff, 30, 3); zb.pos.x = x; zb.pos.z = z; zb.vel.set(0, 0, 0); burst(x, zb.pos.y + 2, z, 0xffffff, 30, 3); noiseBurst(0.5, 0.25, 900); tone("sine", 700, 200, 0.4, 0.08); }
+function spawnMirages(zb) { zb.mirageNext = false; const c = samq.div; if (zombies.some(f => f.isMirage)) return; zb.state = "circle"; zb.st = 7; zb.ang = Math.random() * 6.28; noiseBurst(1, 0.3, 700); tone("sine", 400, 900, 0.8, 0.1);
+  burst(zb.pos.x, zb.pos.y + 2, zb.pos.z, 0xffffff, 40, 4); bossTip("👹 He dissolves into fog… and there are THREE of him! Only one is real. Hitting a fake chills you. (The real one leaves snow puffs, and starlight shows the truth!)");
+  for (let k = 1; k <= 2; k++) { const mesh = makeDivMesh(); mesh.eye.color.setHex(0xa02020); for (const mt of mesh.mats) mt.opacity = 0.5;
+    zombies.push({ isMirage: true, host: zb, ang: zb.ang + k * 2.094, pos: zb.pos.clone(), vel: new THREE.Vector3(), hw: 1.0, h: 4.4, hp: 1, maxHp: 1, atkT: 1, phase: 0, hurtT: 0, burn: 0, groanT: 9, mesh, life: 7 }); } }
+function updateMirage(f, dt) { const c = samq.div, m = f.mesh; f.life -= dt; f.ang += dt * 0.9; f.phase += dt * 6; if (f.life <= 0 || !zombies.includes(f.host)) { popMirage(f, false); return; }
+  f.pos.x = c.cx + 0.5 + Math.cos(f.ang) * 5; f.pos.z = c.cz + 0.5 + Math.sin(f.ang) * 5; m.g.position.copy(f.pos); m.g.rotation.y = Math.atan2(player.pos.x - f.pos.x, player.pos.z - f.pos.z);
+  m.legL.rotation.x = Math.sin(f.phase) * 0.5; m.legR.rotation.x = -Math.sin(f.phase) * 0.5; for (const mt of m.mats) mt.opacity = 0.45 + Math.sin(clock * 3 + f.ang) * 0.08; }
+function popMirage(f, chill) { burst(f.pos.x, f.pos.y + 2.2, f.pos.z, 0xe8f6ff, 36, 4); noiseBurst(0.4, 0.3, 2000); removeZombie(f);
+  if (chill && !player.dead) { player.frostT = 2.5; hurtPlayer(1, 0, 0); bossTip("❄️ A mirage! It bursts into freezing mist. The real White Div leaves snow puffs at his feet… or flash the Star Lantern to see the truth."); } }
+function iceBetween(a, p) { const dx = p.x - a.x, dz = p.z - a.z, n = Math.ceil(Math.hypot(dx, dz) / 0.4); for (let i = 1; i < n; i++) { const k = i / n; if (get(Math.floor(a.x + dx * k), Math.floor(SAM.L + 1.5 + (p.y - SAM.L - 1) * k * 0), Math.floor(a.z + dz * k)) === ICE_DOOR) return true; } return false; }
+function frostSlam(zb) { shockwave(zb, 0x8ad0ff); const c = samq.div, L = SAM.L; // the cave floor cracks and three ice pillars burst up
+  for (let k = 0; k < 3; k++) { for (let t = 0; t < 12; t++) { const a = Math.random() * 6.28, r = 2.5 + Math.random() * 4, x = Math.floor(c.cx + 0.5 + Math.cos(a) * r), z = Math.floor(c.cz + 0.5 + Math.sin(a) * r);
+      if (Math.hypot(x + 0.5 - player.pos.x, z + 0.5 - player.pos.z) < 1.6 || Math.hypot(x + 0.5 - zb.pos.x, z + 0.5 - zb.pos.z) < 2 || get(x, L + 1, z)) continue;
+      const cells = []; for (let y = L + 1; y <= L + 3; y++) if (!get(x, y, z)) { setB(x, y, z, ICE_DOOR); cells.push([x, y, z]); } pillars.push({ cells, t: 0 }); burst(x + 0.5, L + 2, z + 0.5, 0xbfe8ff, 16, 3); break; } }
+  tone("square", 300, 900, 0.3, 0.1); }
+function shatterPillar(pl, shards) { for (const c of pl.cells) if (get(...c) === ICE_DOOR) setB(...c, AIR); const [x, , z] = pl.cells[0] || [0, 0, 0]; burst(x + 0.5, SAM.L + 2, z + 0.5, 0xe8f6ff, 30, 5); noiseBurst(0.3, 0.5, 2600);
+  if (shards && !player.dead && Math.hypot(player.pos.x - x - 0.5, player.pos.z - z - 0.5) < 3.5) { hurtPlayer(2, 0, 0); bossTip("🧊 He shatters the ice pillars into flying shards! Don't stay next to them for long in his fury."); }
+  pillars.splice(pillars.indexOf(pl), 1); }
+function clearDivTricks() { for (const pl of [...pillars]) shatterPillar(pl, false); for (const f of zombies.filter(f => f.isMirage)) removeZombie(f); divDarkT = 0; }
 const icicles = [];
 function divIcicles(n) { const dv = samq.div; noiseBurst(0.8, 0.3, 400); // icicles crack off the cave roof: a blue circle shows where each will land
   for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = i ? 1.5 + Math.random() * 3.5 : 0; let x = player.pos.x + Math.cos(a) * r, z = player.pos.z + Math.sin(a) * r;
     const ex = x - dv.cx - 0.5, ez = z - dv.cz - 0.5, dd = Math.hypot(ex / 8.5, ez / 7.5); if (dd > 1) { x = dv.cx + 0.5 + ex / dd; z = dv.cz + 0.5 + ez / dd; }
     const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.2, 24), new THREE.MeshBasicMaterial({ color: 0x5ab0ff, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, SAM.L + 1.06, z); scene.add(m);
-    icicles.push({ m, t: 1.0 + i * 0.12 }); } }
-function updateIcicles(dt) { if (player.frostT > 0) player.frostT -= dt;
-  for (const c of [...icicles]) { c.t -= dt; c.m.material.opacity = 0.4 + 0.4 * Math.abs(Math.sin(clock * 16));
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.5, 6), new THREE.MeshLambertMaterial({ color: 0xcfefff, emissive: 0x30506a })); cone.rotation.x = Math.PI; cone.position.set(x, SAM.L + 9, z); scene.add(cone);
+    icicles.push({ m, cone, t: 1.0 + i * 0.12, T: 1.0 + i * 0.12 }); } }
+function updateIcicles(dt) { if (player.frostT > 0) player.frostT -= dt; if (divDarkT > 0) divDarkT -= dt;
+  { const o = player.frostT > 0 ? 0.85 : 0, fe = $("frost"); if (fe && fe.style.opacity != o) fe.style.opacity = o; }
+  const dv = zombies.find(z => z.boss === "whitediv"); for (const pl of [...pillars]) { pl.t += dt; if (!dv || dt > 50) shatterPillar(pl, false); else if (dv.stage === 3 && pl.t > 6) shatterPillar(pl, true); }
+  for (const c of [...icicles]) { c.t -= dt; c.m.material.opacity = 0.4 + 0.4 * Math.abs(Math.sin(clock * 16)); if (c.cone) c.cone.position.y = SAM.L + 1.75 + (7.25) * Math.max(0, c.t / c.T) ** 2; // the icicle falls from the roof
     if (c.t <= 0) { const q = c.m.position; burst(q.x, q.y + 2.5, q.z, 0xe8f6ff, 14, 3); noiseBurst(0.15, 0.4, 3000);
       if (!player.dead && Math.hypot(player.pos.x - q.x, player.pos.z - q.z) < 1.2 && player.pos.y < q.y + 1.5) { hurtPlayer(3, 0, 0); bossTip("🧊 An icicle! When a blue circle appears under you, step out of it."); }
-      scene.remove(c.m); c.m.geometry.dispose(); c.m.material.dispose(); icicles.splice(icicles.indexOf(c), 1); } } }
+      scene.remove(c.m); c.m.geometry.dispose(); c.m.material.dispose(); if (c.cone) { scene.remove(c.cone); c.cone.geometry.dispose(); c.cone.material.dispose(); } icicles.splice(icicles.indexOf(c), 1); } } }
 const divDoor = () => { const dv = samq.div, out = []; for (let x = dv.cx - 1; x <= dv.cx + 1; x++) for (let y = SAM.L + 1; y <= SAM.L + 4; y++) out.push([x, y, dv.cz - 9]); return out; };
 function divGate(shut) { let ch = false; for (const c of divDoor()) { const b = get(...c); if (shut ? b === AIR : b === GATE_SEAL || b === ICE_DOOR) { setB(...c, shut ? ICE_DOOR : AIR); ch = true; } } if (ch && shut) { noiseBurst(0.6, 0.6, 200); tone("square", 70, 40, 0.5, 0.25); } }
 const inDivCave = p => WORLD === "samarkand" && samq && samq.div && Math.hypot(p.x - samq.div.cx - 0.5, p.z - samq.div.cz - 0.5) < 9.5 && p.z > samq.div.cz - 8 && p.y < SAM.L + 10; // the tunnel does not count
 function updateRocks(dt) { for (const r of [...rocks]) { r.t += dt; r.vy -= 16 * dt; const p = r.m.position; p.x += r.vx * dt; p.y += r.vy * dt; p.z += r.vz * dt; r.m.rotation.x += dt * 4; r.m.rotation.z += dt * 3;
   if (get(Math.floor(p.x), Math.floor(p.y - 0.4), Math.floor(p.z)) || r.t > 3) { burst(p.x, p.y, p.z, 0xdce6f4, 18, 3); noiseBurst(0.25, 0.4, 250);
+    for (const pl of [...pillars]) { const c0 = pl.cells[0]; if (c0 && Math.hypot(c0[0] + 0.5 - p.x, c0[2] + 0.5 - p.z) < 1.8) shatterPillar(pl, false); } // boulders smash the ice pillars
     if (!player.dead && Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 1.8 && Math.abs(player.pos.y - p.y) < 2.2) { if (dodgeT > 0) perfectDodge(); else { hurtPlayer(3, Math.sign(r.vx) * 0.5, Math.sign(r.vz) * 0.5); bossTip("🧊 Ice boulder! When the White Div lifts his arms, run sideways or dash (Q / Y)."); } }
     scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); rocks.splice(rocks.indexOf(r), 1); } } }
 // ---- the bazaar comes alive: merchants call out, shoppers walk up to the stalls and haggle
@@ -5603,7 +5642,7 @@ function updateSamarkand(dt, night) {
   if (dv.sealed && inCave && !player.dead) { if (riding) dismount(); if (sailing) leaveJunk(); const x = dv.cx, z = dv.tz - 4; player.pos.set(x + 0.5, surfaceY(x, z) + 0.01, z + 0.5); player.vel.set(0, 0, 0); player.fallTop = null;
     SFX.hurt(); toast(`👹 A freezing wind blows you out of the cave! The White Div's magic seal breaks after ${DIV_NEED} quests in Samarkand.`, true); }
   const b = zombies.find(z => z.boss === "whitediv");
-  if (b && (player.dead || Math.hypot(p.x - dv.cx, p.z - dv.cz) > 22)) { removeZombie(b); for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); } updateIcicles(99); divGate(false); }
+  if (b && (player.dead || Math.hypot(p.x - dv.cx, p.z - dv.cz) > 22)) { removeZombie(b); for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); } updateIcicles(99); clearDivTricks(); divGate(false); }
   else if (b && !b.sleep && !player.dead && !inDivCave(p)) { if (riding) dismount(); p.set(dv.cx + 0.5, SAM.L + 1.01, dv.cz - 6.5); player.vel.set(0, 0, 0); player.fallTop = null; divGate(true); noiseBurst(0.8, 0.3, 600); toast("🌬️ A freezing wind pulls you back into the cave! No running from the White Div."); } // no fighting him from the tunnel
   else if (!b && !dv.sealed && [GATE_SEAL, ICE_DOOR].includes(get(...divDoor()[0]))) divGate(false); // a door left shut by a reload opens again
   else if (!b && !bosses.div && !dv.sealed && inCave && !player.dead) { const zb = spawnBoss("whitediv", dv.cx + 0.5, SAM.L + 1, dv.cz + 3.5); SFX.fanfare(); if (p.z < dv.cz - 7.5) { p.z = dv.cz - 7.5; player.vel.set(0, 0, 0); } divGate(true); setTimeout(() => toast("🚪 BOOM! Ice seals the cave behind you. No way out until the White Div is beaten!"), 4000);
@@ -7075,6 +7114,7 @@ function renderFrame(night) {
   else if (gloom < 0.9) { const gc = skyCol.clone().multiplyScalar(gloom * 0.4); scene.background = skyCol; scene.fog.color.copy(gc); scene.fog.near = 6; scene.fog.far = 30 + 55 * gloom; }
   else { scene.background = skyCol; scene.fog.color.copy(skyCol); scene.fog.near = 30; scene.fog.far = 85;
     if (WORLD === "china") { scene.fog.color.lerp(HAZE, 0.28 * dayAmt); scene.background = scene.fog.color; scene.fog.near = 28; scene.fog.far = 98; } } // China: misty air
+  if (divDarkT > 0 && WORLD === "samarkand") { scene.fog.color.setHex(0xdce8f2); scene.background = scene.fog.color; scene.fog.near = 0.5; scene.fog.far = 7.5; } // the White Div's blizzard: you can only see his red eyes
   if (inkRing) { inkRing.position.set(camera.position.x, SEA + 24, camera.position.z); inkRing.material.color.setScalar(0.1 + 0.9 * dayAmt); inkRing.visible = !under; }
   $("wateroverlay").style.opacity = under ? 1 : 0;
   sun.intensity = 2.2 * dayAmt * gloom; hemi.intensity = (0.28 + 1.02 * dayAmt) * Math.max(gloom, 0.5 * (1 - dayAmt) + 0.28);
@@ -7177,7 +7217,7 @@ requestAnimationFrame(frame);
 window.__sw = { get dfire() { return [dballs.length, dpatches.length]; }, egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { audioState: () => ac && ac.state, scorched: () => scorched, fireballs: () => fireballs, flameLanes, spitFire, chinaFix1, chinaPart3, TB, tombFight: () => tombFight, spawnTerra, spawnNian, throwCracker, crackerBang, roomCleared, startFight, homecoming, tiles: () => tiles, bosses, maxHp, chq: () => chq, chnQuestSetup, chinaPart2, chinaInit, junk: () => junkObj, sailing: () => sailing, boardJunk, leaveJunk, useSteamer, useWheel, useKiln, chnTalk, toggleKite, kite: () => kiteObj, kiteOn: () => kiteOn, onWall, buildJunk, toHotbar, heading, CUST, junkPick, spawnGhul, placeLamp, rubLamp, djinnAnswer, grantWish, djinnTrick, djinnState: () => djinn && djinn.state, lampPos: () => djinn && djinn.pos, isNoon, noonIn, wakeDiv, spirits: () => ({ hideT, tinyT, petFloatT }), item, stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { frostSlam, pillars, divDark: () => divDarkT, audioState: () => ac && ac.state, scorched: () => scorched, fireballs: () => fireballs, flameLanes, spitFire, chinaFix1, chinaPart3, TB, tombFight: () => tombFight, spawnTerra, spawnNian, throwCracker, crackerBang, roomCleared, startFight, homecoming, tiles: () => tiles, bosses, maxHp, chq: () => chq, chnQuestSetup, chinaPart2, chinaInit, junk: () => junkObj, sailing: () => sailing, boardJunk, leaveJunk, useSteamer, useWheel, useKiln, chnTalk, toggleKite, kite: () => kiteObj, kiteOn: () => kiteOn, onWall, buildJunk, toHotbar, heading, CUST, junkPick, spawnGhul, placeLamp, rubLamp, djinnAnswer, grantWish, djinnTrick, djinnState: () => djinn && djinn.state, lampPos: () => djinn && djinn.pos, isNoon, noonIn, wakeDiv, spirits: () => ({ hideT, tinyT, petFloatT }), item, stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
