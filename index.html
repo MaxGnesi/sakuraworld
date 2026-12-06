@@ -2867,12 +2867,15 @@ function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and t
   if (zb.boss === "scorpion" && zb.open && dir && Math.sin(zb.mesh.g.rotation.y) * dir.x + Math.cos(zb.mesh.g.rotation.y) * dir.z > 0.2) { tone("square", 900, 600, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, 0xfff2a0, 6, 3); bossTip("🦂 Clang! His back is solid bronze. The glowing belly is underneath, at the FRONT: face him!"); return; }
   if (zb.boss === "scorpion" && zb.open) { zb.taken = (zb.taken || 0) + dmg; if (zb.taken >= 28 && zb.state !== "sting") { zb.st = 0; bossTip("🦂 That hurt him! He slams his tail down early: get back!"); } }
   if (zb.boss === "scorpion" && !zb.open) { tone("square", 900, 600, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, 0xfff2a0, 6, 3); bossTip("🦂 Clang! The shell is too hard. Wait until it raises its tail, then hit its glowing belly!"); return; }
+  if (zb.boss === "elephant" && zb.open) { zb.taken = (zb.taken || 0) + dmg; if (zb.taken >= 38 && zb.st > 0.05) { zb.st = 0; bossTip("🐘 That woke it up! It shakes off the daze early: get back before the trunk swings!"); } }
   if (zb.boss === "elephant" && !zb.open) { tone("square", 500, 300, 0.1, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xa0a0a0, 8, 3); bossTip("🐘 Its skin is too thick! Dodge its charge (Q / Y) so it crashes into the wall, then hit it while it's dazed."); return; }
-  if (zb.boss === "centurion") { if (pierce) { zb.shieldDown = 4; noiseBurst(0.2, 0.4, 1500); toast("💥 Shield broken! Hit him now!"); }
-    else if (zb.shieldDown <= 0) { tone("square", 1100, 800, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xfff2a0, 8, 3); bossTip("🛡 His tower shield blocks everything… only a charged slash can break it!"); return; } }
+  if (zb.boss === "centurion") { const back = dir && Math.sin(zb.mesh.g.rotation.y) * dir.x + Math.cos(zb.mesh.g.rotation.y) * dir.z > 0.2; // hit from behind: the shield is in front
+    if (pierce && zb.shieldDown <= 0 && !back) { zb.shieldDown = 2.6; zb.taken = 0; noiseBurst(0.2, 0.4, 1500); crowdCheer(); toast("💥 Shield broken! Hit him now!"); }
+    else if (zb.shieldDown <= 0 && !back && zb.state !== "recover") { tone("square", 1100, 800, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xfff2a0, 8, 3); bossTip("🛡 His tower shield blocks everything… only a charged slash can break it!"); return; } }
   if (zb.arena && !zb.lion && !zb.boss && !zb.netter && !pierce && (zb.blockT || 0) <= 0 && Math.random() < 0.3) { // gladiators sometimes catch a hit on their shield
     zb.blockT = 1.2; tone("square", 1100, 800, 0.08, 0.12); noiseBurst(0.04, 0.2, 2500); burst(zb.pos.x, zb.pos.y + 1.2, zb.pos.z, 0xfff2a0, 8, 3); zb.vel.x += dir.x * 2; zb.vel.z += dir.z * 2;
     if (!shieldTip) { shieldTip = true; toast("🛡 Blocked by the shield! Hold the attack button and let go for a charged slash: it breaks through."); } return; }
+  if (zb.boss === "centurion" && zb.shieldDown > 0) { zb.taken = (zb.taken || 0) + dmg; if (zb.taken >= 45) zb.bash = true; }
   zb.hp -= dmg * (peaceful ? 2 : 1) * ((zb.boss || zb.pharaoh) && unlocked.has("kusanagi") ? 1.5 : 1); zb.hurtT = 0.25; { const kb = zb.terra || zb.boss === "nian" ? 0.12 : 1; zb.vel.x += dir.x * 6 * kb; zb.vel.z += dir.z * 6 * kb; zb.vel.y = 4 * kb; } SFX.hit(); // heavy clay statues hardly budge
   if (zb.hp <= 0) { kills++; burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, zb.lion ? 0xd6a04a : zb.arena ? 0xc8963a : zb.mummy ? 0xd9cfae : 0x5c9a48, 16, 4); SFX.die(); removeZombie(zb); if (!zb.boss) questEvent(zb.arena ? "arena" : "kill");
     if (zb.boss) bossDown(zb);
@@ -2898,7 +2901,7 @@ function textSprite(text, w, col) { const c = document.createElement("canvas"); 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(w, w / 2, 1); return sp; }
 function bossTip(msg) { if (bossTipT <= 0) { bossTipT = 4; toast(msg); } }
 function spawnBoss(kind, x, y, z) {
-  const S = { whitediv: { hp: 60, hw: 1.0, h: 4.4 }, scorpion: { hp: 125, hw: 1.2, h: 2.0 }, elephant: { hp: 40, hw: 1.1, h: 3.3 }, centurion: { hp: 40, hw: 0.45, h: 2.6 }, dragon: { hp: 200, hw: 1.0, h: 3.0 } }[kind];
+  const S = { whitediv: { hp: 60, hw: 1.0, h: 4.4 }, scorpion: { hp: 125, hw: 1.2, h: 2.0 }, elephant: { hp: 115, hw: 1.1, h: 3.3 }, centurion: { hp: 170, hw: 0.45, h: 2.6 }, dragon: { hp: 200, hw: 1.0, h: 3.0 } }[kind];
   const zb = { pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(), hw: S.hw, h: S.h, hp: S.hp, maxHp: S.hp, atkT: 1, phase: 0, hurtT: 0, burn: 0, groanT: 2, boss: kind, arena: kind === "elephant" || kind === "centurion", fireT: 4,
     state: kind === "elephant" ? "aim" : "walk", st: 1.5, spitT: 3, raiseT: 4, summonT: 8, shieldDown: 0, mesh: makeZombieMesh(kind) };
   zombies.push(zb); burst(x, y + 1.5, z, 0xffd54a, 20, 4); return zb;
@@ -2944,6 +2947,7 @@ function updateNets(dt) {
     const sx = p.x - ox, sz = p.z - oz, sl = sx * sx + sz * sz, u = sl ? Math.max(0, Math.min(1, ((player.pos.x - ox) * sx + (player.pos.z - oz) * sz) / sl)) : 1, cy = oy + (p.y - oy) * u; // closest point of this frame's flight
     if (!player.dead && Math.hypot(ox + sx * u - player.pos.x, oz + sz * u - player.pos.z) < 1.0 && cy > player.pos.y - 0.2 && cy < player.pos.y + 2.1) {
       if (dodgeT > 0) { if (!n.dodged) { n.dodged = true; if (flurryT <= 0) perfectDodge(); } continue; } // dashed right through it: slow motion!
+      if (mirrorT > 0) { n.land = 2.5; p.y = Math.floor(player.pos.y) + 0.05; tone("triangle", 1800, 2400, 0.1, 0.08); burst(p.x, player.pos.y + 1.2, p.z, 0xbfe8ff, 10, 2); continue; } // the sacred mirror's guard knocks it down
       n.caught = true; player.netT = 2.6; tone("sawtooth", 220, 140, 0.3, 0.12);
       bossTip("🕸 Caught in the net! Click to slash it and cut yourself free."); continue; }
     if (get(Math.floor(p.x), Math.floor(p.y - 0.1), Math.floor(p.z)) || n.t > 3) { n.land = 2.5; p.y = Math.floor(p.y) + 1.05; } }
@@ -3002,20 +3006,54 @@ function updateBoss(zb, dt) {
     const wide = zb.state === "pinch" ? 0.7 : 0; m.armL.rotation.y += (wide - m.armL.rotation.y) * Math.min(1, dt * 10); m.armR.rotation.y += (-wide - m.armR.rotation.y) * Math.min(1, dt * 10);
     if (stage === 3 && Math.random() < dt * 8) { const v = new THREE.Vector3(); m.segs[4].getWorldPosition(v); burst(v.x, v.y, v.z, 0x8aff5a, 1, 0.8); }
   }
-  if (zb.boss === "elephant") {
-    if (zb.state === "aim") { m.trunk.rotation.x = -0.8 + Math.sin(clock * 10) * 0.3; if (zb.st <= 0) { zb.state = "charge"; zb.st = 2.6; zb.cdx = fx; zb.cdz = fz; zb.hitP = false; tone("sawtooth", 500, 700, 0.5, 0.2); tone("square", 300, 620, 0.5, 0.08); } }
+  if (zb.boss === "elephant") { const hp = zb.hp / zb.maxHp, mad = hp < 0.5; zb.stompT = (zb.stompT ?? 2) - dt;
+    if (mad && !zb.mad) { zb.mad = true; SFX.fanfare(); crowdCheer(); toast("🐘 The elephant trumpets in fury! Now it charges <b>twice</b> as fast to aim again!", true); }
+    if (zb.state === "aim") { m.trunk.rotation.x = -0.8 + Math.sin(clock * 10) * 0.3;
+      if (alive && dist < 3.2 && zb.stompT <= 0) { zb.state = "stomp"; zb.st = 0.55; tone("sawtooth", 160, 90, 0.5, 0.15); }
+      else { if (!zb.thrown && zb.st < 0.9 && dist > 6) { zb.thrown = true; throwPilum(zb.pos.x, zb.pos.y + 3.6, zb.pos.z, 18); } // the rider on its back throws a spear
+        if (zb.st <= 0) { zb.state = "charge"; zb.st = 2.6; zb.cdx = fx; zb.cdz = fz; zb.hitP = false; tone("sawtooth", 500, 700, 0.5, 0.2); tone("square", 300, 620, 0.5, 0.08); } } }
+    else if (zb.state === "stomp") { face = zb.mesh.g.rotation.y; m.trunk.rotation.x = -1.6; m.g.rotation.x = -0.25 * Math.max(0, zb.st) / 0.55;
+      if (zb.st <= 0) { m.g.rotation.x = 0; shockwave(zb); burst(zb.pos.x, zb.pos.y + 0.3, zb.pos.z, 0xe0c890, 30, 5); noiseBurst(0.5, 0.6, 200); zb.stompT = 5; zb.state = "aim"; zb.st = 0.9; zb.thrown = true;
+        if (alive && dist < 3.5 && Math.abs(p.y - zb.pos.y) < 1.2) { hurtPlayer(4, fx * 1.5, fz * 1.5); bossTip("🐘 STOMP! When it rears up close by, jump or dash away: the ground shakes."); } } }
     else if (zb.state === "charge") { face = Math.atan2(zb.cdx, zb.cdz); zb.vel.x = zb.cdx * 11; zb.vel.z = zb.cdz * 11; m.trunk.rotation.x = -1.2;
       if (Math.random() < dt * 20) burst(zb.pos.x, zb.pos.y + 0.2, zb.pos.z, 0xe0c890, 2, 2);
-      if (!zb.hitP && alive && dist < 2 && Math.abs(p.y - zb.pos.y) < 2.5) { zb.hitP = true; hurtPlayer(4, zb.cdx * 1.6, zb.cdz * 1.6); bossTip("🐘 Jump aside when it stamps its feet, so it crashes into the wall!"); }
-      if (zb.hitWall) { zb.state = "stun"; zb.st = 3.5; noiseBurst(0.4, 0.5, 200); tone("sawtooth", 90, 40, 0.5, 0.3); zb.vel.set(0, 0, 0); }
-      else if (zb.st <= 0) { zb.state = "aim"; zb.st = 1.4; } }
+      if (!zb.hitP && alive && dist < 2 && Math.abs(p.y - zb.pos.y) < 2.5) { zb.hitP = true; hurtPlayer(5, zb.cdx * 1.6, zb.cdz * 1.6); bossTip("🐘 Jump aside when it stamps its feet, so it crashes into the wall!"); }
+      if (zb.hitWall) { zb.state = "stun"; zb.st = 2.2; zb.taken = 0; noiseBurst(0.4, 0.5, 200); tone("sawtooth", 90, 40, 0.5, 0.3); zb.vel.set(0, 0, 0); }
+      else if (zb.st <= 0) { zb.state = "aim"; zb.st = mad ? 0.5 : 1.4; zb.thrown = false; } }
     else if (zb.state === "stun") { face = zb.mesh.g.rotation.y; m.trunk.rotation.x = 0.2; if (Math.random() < dt * 8) burst(zb.pos.x + (Math.random() - 0.5), zb.pos.y + 3.6, zb.pos.z + (Math.random() - 0.5), 0xffe27a, 1, 1);
-      if (zb.st <= 0) { zb.state = "aim"; zb.st = 1.4; } }
+      if (zb.st <= 0) { zb.state = "slam"; zb.st = 0.4; tone("sawtooth", 200, 400, 0.4, 0.15); } }
+    else if (zb.state === "slam") { face = zb.mesh.g.rotation.y; m.trunk.rotation.x = -1.8 + (0.4 - Math.max(0, zb.st)) * 6; // it shakes off the daze and swings its trunk
+      if (zb.st <= 0) { noiseBurst(0.2, 0.5, 400); if (alive && dist < 3.6 && Math.abs(p.y - zb.pos.y) < 2) { hurtPlayer(4, fx * 3, fz * 3); bossTip("🐘 Its trunk swings round when it wakes up! Step back before it shakes off the daze."); }
+        zb.state = "aim"; zb.st = mad ? 0.8 : 1.4; zb.thrown = false; } }
     zb.open = zb.state === "stun";
   }
-  if (zb.boss === "centurion") { want = dist > 1.6 ? 2.3 : 0; melee(1.9, 3, 1.2); zb.shieldDown -= dt; zb.summonT -= dt;
+  if (zb.boss === "centurion") { const hp = zb.hp / zb.maxHp, stage = hp < 0.3 ? 3 : hp < 0.65 ? 2 : 1; zb.stage = zb.stage || 1;
+    if (stage > zb.stage) { zb.stage = stage; SFX.fanfare(); horn(); crowdCheer(); const c = ROME.col;
+      if (stage === 2) { spawnArenaFoe("retiarius", c.cx - c.ai + 3.5, c.cz - 3.5); spawnArenaFoe("spearman", c.cx - c.ai + 3.5, c.cz + 4.5); toast("📯 <b>“To the nets!”</b> The Centurion's horn calls a net-fighter and a spearman into the arena!", true); }
+      else { spawnArenaFoe("lion", c.cx + 0.5, c.cz - c.bi + 2.5); toast("👎 <b>The Emperor gives thumbs down!</b> The Centurion glows like hot bronze… and a LION leaps into the ring!", true); } }
+    zb.shieldDown -= dt; zb.pilumT = (zb.pilumT ?? 3) - dt; zb.rushT = (zb.rushT ?? 5) - dt; zb.comboT = (zb.comboT ?? 1.5) - dt;
+    if (zb.bash && zb.shieldDown > 0) zb.shieldDown = 0;
+    if (zb.bash) { zb.bash = false; zb.state = "bash"; zb.st = 0.25; }
+    if (zb.state === "walk") { want = dist > 1.8 ? [0, 2.3, 2.6, 3.0][stage] : 0;
+      if (zb.comboT <= 0 && dist < 2.4) { zb.state = "combo"; zb.st = 0.45; zb.hits = 0; tone("square", 700, 900, 0.1, 0.08); }
+      else if (zb.rushT <= 0 && dist > 4 && dist < 12) { zb.state = "brace"; zb.st = 0.5; tone("sawtooth", 150, 300, 0.5, 0.15); noiseBurst(0.2, 0.3, 600); }
+      else if (zb.pilumT <= 0 && dist > 5 && dist < 22) { zb.state = "plant"; zb.st = 0.65; zb.n = stage === 3 ? 2 : 1; tone("triangle", 1800, 2600, 0.2, 0.08); } }
+    else if (zb.state === "combo") { want = 0.6; // slash, slash, THRUST
+      if (zb.st <= 0) { zb.hits++; const last = zb.hits === 3; noiseBurst(0.08, 0.4, 2600);
+        if (alive && dist < (last ? 2.8 : 2.3) && Math.abs(p.y - zb.pos.y) < 2 && Math.cos(face - m.g.rotation.y) > 0.3) { hurtPlayer(last ? 3 : 2, fx, fz); bossTip("⚔️ Slash, slash, THRUST! His gladius strikes three times: back off, or dodge (Q / Y) through it."); }
+        if (last) { zb.state = "walk"; zb.comboT = stage === 3 ? 1.6 : 2.4; } else { zb.st = last ? 0 : zb.hits === 2 ? 0.45 : 0.32; } } }
+    else if (zb.state === "plant") { want = 0; if (Math.random() < dt * 20) burst(zb.pos.x + Math.sin(face) * 0.5, zb.pos.y + 3.2, zb.pos.z + Math.cos(face) * 0.5, 0xffffff, 1, 0.6); // the iron point glints
+      if (zb.st <= 0) { throwPilum(zb.pos.x, zb.pos.y + 2.6, zb.pos.z, stage === 3 ? 25 : 22, true); zb.n--; if (zb.n > 0) zb.st = 0.3; else { zb.state = "walk"; zb.pilumT = (stage === 3 ? 3 : 4.5) + Math.random() * 2; } } }
+    else if (zb.state === "brace") { want = 0; m.g.rotation.x = 0.25; if (zb.st <= 0) { zb.state = "rush"; zb.st = stage === 3 ? 0.45 : 0.55; zb.cdx = fx; zb.cdz = fz; zb.hitP = false; noiseBurst(0.3, 0.5, 400); } }
+    else if (zb.state === "rush") { const v = stage === 3 ? 14 : 12; face = Math.atan2(zb.cdx, zb.cdz); zb.vel.x = zb.cdx * v; zb.vel.z = zb.cdz * v; m.g.rotation.x = 0.2; if (Math.random() < dt * 20) burst(zb.pos.x, zb.pos.y + 0.2, zb.pos.z, 0xe0c890, 2, 2);
+      if (!zb.hitP && alive && dist < 1.7 && Math.abs(p.y - zb.pos.y) < 2) { zb.hitP = true; hurtPlayer(4, zb.cdx * 2, zb.cdz * 2); bossTip("🛡 Shield charge! When he crouches behind his shield, dash sideways (Q / Y): then his back is open."); }
+      if (zb.st <= 0 || zb.hitWall) { zb.vel.x = zb.vel.z = 0; m.g.rotation.x = 0; zb.state = "recover"; zb.st = stage === 3 ? 0.9 : 1.2; zb.rushT = (stage === 3 ? 4 : 6) + Math.random() * 2; } }
+    else if (zb.state === "recover") { want = 0; face = zb.mesh.g.rotation.y; if (zb.st <= 0) zb.state = "walk"; } // off balance: his back is open
+    else if (zb.state === "bash") { want = 0; if (zb.st <= 0) { noiseBurst(0.15, 0.6, 700); tone("square", 300, 120, 0.2, 0.2);
+      if (alive && dist < 2.8) hurtPlayer(3, fx * 3, fz * 3); bossTip("🛡 He slams his shield back up and bashes you away! Each broken shield gives you only a few hits."); zb.state = "walk"; zb.comboT = Math.max(zb.comboT, 1); } }
+    else zb.state = "walk";
     for (const s of m.g.userData.shield) s.visible = zb.shieldDown <= 0;
-    if (zb.summonT <= 0) { zb.summonT = 12; for (let k = 0; k < 2; k++) { const f = spawnArenaFoeAt("legion", zb.pos.x + (k ? 2 : -2), zb.pos.z); f.hp = f.maxHp = 6; } toast("⚔️ The Iron Centurion calls his legionaries!"); } }
+    if (zb.state !== "brace" && zb.state !== "rush") m.g.rotation.x = 0; }
   if (zb.boss === "whitediv") { const hard = !isNoon(); // around noon a fair fight; any other time he is at full strength
     if (hard && zb.lit > 2.5) zb.lit = 2.5; // his mist comes back fast
     zb.lit = Math.max(0, (zb.lit || 0) - dt); zb.throwT = (zb.throwT ?? 4) - dt; zb.stompT = (zb.stompT ?? 7) - dt; const lit = zb.lit > 0;
@@ -3065,7 +3103,7 @@ function updateBoss(zb, dt) {
     m.neck.rotation.x = zb.state === "rear" ? -0.5 : zb.state === "fire" ? 0.35 : zb.state === "crouch" ? 0.5 : Math.sin(clock * 2) * 0.08;
     m.jaw.rotation.x = zb.open ? 0.7 : zb.atkT > 1.0 ? 0.4 : 0.05; if (zb.state !== "sweep") m.tail.rotation.y = Math.sin(clock * 2.2) * 0.35;
     if (zig) { zb.pos.x = Math.max(zig.cx - 7, Math.min(zig.cx + 3, zb.pos.x)); zb.pos.z = Math.max(zig.cz - 7, Math.min(zig.cz + 8, zb.pos.z)); } } // it stays on top of the ziggurat
-  if (zb.state !== "charge" && zb.state !== "sting" && zb.state !== "leap") { zb.vel.x += (fx * want - zb.vel.x) * Math.min(1, dt * 6); zb.vel.z += (fz * want - zb.vel.z) * Math.min(1, dt * 6); }
+  if (zb.state !== "charge" && zb.state !== "sting" && zb.state !== "leap" && zb.state !== "rush") { zb.vel.x += (fx * want - zb.vel.x) * Math.min(1, dt * 6); zb.vel.z += (fz * want - zb.vel.z) * Math.min(1, dt * 6); }
   zb.vel.y -= 28 * dt; moveEntity(zb, dt);
   if (zb.pos.y < -5) zb.pos.y = surfaceY(Math.floor(zb.pos.x), Math.floor(zb.pos.z));
   const moving = Math.hypot(zb.vel.x, zb.vel.z); zb.phase += dt * moving * (zb.boss === "elephant" ? 1.5 : 3);
@@ -3088,7 +3126,7 @@ function bossDown(zb) {
     toast(`👹 The White Div is defeated! Just like the hero Rustam in the Persian Book of Kings, you win the 🐯 <b>Tiger-skin cloak</b> (5 extra hearts), +5 💎 +5 🪙, and 3 💖 healing potions${zb.honour ? " · 🦁 a hero's victory!" : ""}<br>${WORLDS.china ? (questsDone >= PORTAL_NEED.china ? "The portal to China is waking up!" : `The portal to China opens after ${PORTAL_NEED.china} quests in Samarkand (you have ${questsDone}).`) : "The way on to China opens soon: the gate-builders are hard at work!"}`, true); }
   if (zb.boss === "nian") nianDown(zb);
   if (zb.boss === "elephant") { toast("🐘 The war elephant is down! But here comes its master… the IRON CENTURION!", true); setTimeout(() => { if (bossFight) { bossFight = "centurion"; spawnBoss("centurion", ROME.col.cx + ROME.col.ai - 3 + 0.5, ROME.L + 1, ROME.col.cz + 0.5); } }, 2500); }
-  if (zb.boss === "centurion") { bosses.centurion = true; bossFight = null; mats.diamond += 5; saveDirty = true; for (const f of zombies.filter(z => z.arena && !z.boss)) { f.hp = 0.001; hurtZombie(f, 1, lookDir(), true); }
+  if (zb.boss === "centurion") { bosses.centurion = true; bossFight = null; arenaGate(false); clearShots(); crowdCheer(); mats.diamond += 5; saveDirty = true; for (const f of zombies.filter(z => z.arena && !z.boss)) { f.hp = 0.001; hurtZombie(f, 1, lookDir(), true); }
     if (questsDone >= CHAMPION && !unlocked.has("laurel")) setTimeout(finale, 3000); else toast(`🏛️ The Iron Centurion is beaten! +5 💎<br>Win ${CHAMPION - questsDone} more quests in Rome to become the Champion.`, true); }
 }
 function updateLair(dt) { // Egypt: the door opens after enough quests; inside waits the Scorpion King
@@ -3333,23 +3371,45 @@ function updateCharge(dt) { // hold the attack button with a katana, then let go
   if (heldBlade) heldBlade.emissive.setHex(it.key === "sword_sakura" ? 0x662244 : it.key === "sword_crystal" ? 0x301050 : it.key === "khopesh" ? 0x553a00 : 0);
   chargeT = 0; chargeReady = false; }
 const inArena = p => WORLD === "rome" && Math.hypot((p.x - ROME.col.cx) / (ROME.col.ai + 0.5), (p.z - ROME.col.cz) / (ROME.col.bi + 0.5)) < 1 && p.y < ROME.L + 4;
-function spawnArenaFoeAt(kind, x, z) {
-  const zb = { pos: new THREE.Vector3(x + 0.5, ROME.L + 1, z + 0.5), vel: new THREE.Vector3(), hw: 0.3, h: 1.9, hp: 6, maxHp: 6, spd: 2.4, dmg: 2, atkT: 1, phase: 0, hurtT: 0, burn: 0, groanT: 1, arena: true, mesh: makeZombieMesh(kind) };
-  zombies.push(zb); burst(zb.pos.x, ROME.L + 2, zb.pos.z, 0xffd54a, 10, 3); return zb; }
-function spawnArenaFoe(kind) {
-  const c = ROME.col, side = player.pos.x > c.cx ? -1 : 1, x = c.cx + side * (c.ai - 2) + 0.5, z = c.cz + 0.5, lion = kind === "lion", netter = kind === "retiarius", hp = lion ? 14 : netter ? 8 : 10;
+function spawnArenaFoe(kind, px, pz) {
+  const c = ROME.col, side = player.pos.x > c.cx ? -1 : 1, x = px ?? c.cx + side * (c.ai - 2) + 0.5, z = pz ?? c.cz + 0.5, lion = kind === "lion", netter = kind === "retiarius", hp = lion ? 14 : netter ? 8 : 10;
   zombies.push({ pos: new THREE.Vector3(x, ROME.L + 1, z), vel: new THREE.Vector3(), hw: lion ? 0.45 : 0.3, h: lion ? 1.4 : 1.9, hp, maxHp: hp, spd: lion ? 3.4 : netter ? 3.4 : kind === "spearman" ? 2.9 : 2.6, dmg: lion || kind === "spearman" ? 3 : 2,
     atkT: 1, phase: 0, hurtT: 0, burn: 0, groanT: 1, arena: true, lion, netter, kind, reach: kind === "spearman" ? 2.5 : netter ? 1.9 : 0, netT: netter ? 2.5 : 0, mesh: makeZombieMesh(kind) });
   burst(x, ROME.L + 2, z, 0xffd54a, 12, 3);
 }
+const bossShots = [];
+function throwPilum(x, y, z, speed, iron) { // a Roman pilum: a long wooden shaft with a soft iron point
+  const g = new THREE.Group(); const sh = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1.4), new THREE.MeshLambertMaterial({ color: 0x8a5a2a })); g.add(sh);
+  const tip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.6), new THREE.MeshLambertMaterial({ color: 0xc8ccd4, emissive: 0x222222 })); tip.position.z = 0.95; g.add(tip);
+  const tx = player.pos.x + player.vel.x * 0.25, ty = player.pos.y + 1.1, tz = player.pos.z + player.vel.z * 0.25, d = Math.hypot(tx - x, ty - y, tz - z) || 1, T = d / speed;
+  const v = new THREE.Vector3((tx - x) / T, (ty - y) / T + 4 * T, (tz - z) / T); g.position.set(x, y, z); scene.add(g); bossShots.push({ g, v, t: 0, pin: iron }); noiseBurst(0.12, 0.35, 1200); }
+function clearShots() { for (const b of bossShots) scene.remove(b.g); bossShots.length = 0; player.pinT = 0; }
+function updateShots(dt) {
+  if (player.pinT > 0) player.pinT -= dt;
+  for (const b of [...bossShots]) { b.t += dt; b.v.y -= 8 * dt; b.g.position.addScaledVector(b.v, dt); b.g.lookAt(b.g.position.x + b.v.x, b.g.position.y + b.v.y, b.g.position.z + b.v.z);
+    const q = b.g.position, near = !player.dead && Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 0.7 && q.y > player.pos.y - 0.1 && q.y < player.pos.y + 2;
+    if (near) { const safe = dodgeT > 0 || mirrorT > 0, l = Math.hypot(b.v.x, b.v.z) || 1; hurtPlayer(3, b.v.x / l, b.v.z / l);
+      if (!safe && b.pin) { player.pinT = 1.5; toast("📌 Pinned by a pilum! You're slowed down…"); bossTip("📌 When he plants his foot and his spear point glints, he's about to throw: dodge (Q / Y) or run sideways!"); } }
+    if (near || b.t > 3 || get(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z))) { scene.remove(b.g); bossShots.splice(bossShots.indexOf(b), 1); } } }
+function horn() { tone("sawtooth", 220, 220, 0.9, 0.12); setTimeout(() => tone("sawtooth", 330, 330, 0.8, 0.12), 350); }
+function crowdCheer() { if (WORLD !== "rome") return; noiseBurst(1.4, 0.22, 900); const c = ROME.col;
+  for (let k = 0; k < 8; k++) setTimeout(() => { const a = Math.random() * 6.28, r = 0.7 + Math.random() * 0.25; burst(c.cx + Math.cos(a) * c.ao * r, ROME.L + 8 + Math.random() * 4, c.cz + Math.sin(a) * c.bo * r, [0xffd54a, 0xff5aa8, 0x5ad0ff, 0x9aff5a, 0xffffff][k % 5], 20, 4); }, k * 110); }
+function arenaGateCells() { const c = ROME.col, y0 = ROME.L + 1, out = []; for (const sd of [-1, 1]) for (let w = -1; w <= 1; w++) for (let y = y0; y <= y0 + 3; y++) { out.push([c.cx + sd * c.ai, y, c.cz + w]); out.push([c.cx + w, y, c.cz + sd * c.bi]); } return out; }
+function arenaGate(shut) { let ch = false; for (const [x, y, z] of arenaGateCells()) { const b = get(x, y, z); if (shut ? b === AIR : b === GATE_SEAL) { setB(x, y, z, shut ? GATE_SEAL : AIR); ch = true; if (y === ROME.L + 2) burst(x + 0.5, y, z + 0.5, 0xf2c440, 4, 2); } }
+  if (ch && shut) { noiseBurst(0.6, 0.6, 200); tone("square", 70, 40, 0.5, 0.25); } return ch; }
 function updateArena(dt) {
   if (WORLD !== "rome") return;
   const c = ROME.col, foes = zombies.filter(z => z.arena);
-  if (player.dead || Math.hypot(player.pos.x - c.cx, player.pos.z - c.cz) > 40) { for (const f of foes) removeZombie(f); clearNets(); arenaCheer = false; bossFight = null; return; }
-  if (bossFight) return;
+  updateShots(dt);
+  if (player.dead || Math.hypot(player.pos.x - c.cx, player.pos.z - c.cz) > 40) { if (foes.length || bossFight) { for (const f of foes) removeZombie(f); clearNets(); clearShots(); arenaCheer = false; bossFight = null; } if (get(...arenaGateCells()[0]) === GATE_SEAL) arenaGate(false); return; }
+  if (bossFight) { // a cage match: no climbing out into the seats
+    if (!inArena(player.pos) && Math.hypot((player.pos.x - c.cx) / (c.ao + 1), (player.pos.z - c.cz) / (c.bo + 1)) < 1) { const a = Math.atan2((player.pos.z - c.cz) / c.bi, (player.pos.x - c.cx) / c.ai);
+      player.pos.set(c.cx + Math.cos(a) * c.ai * 0.8 + 0.5, ROME.L + 1.01, c.cz + Math.sin(a) * c.bi * 0.8 + 0.5); player.vel.set(0, 0, 0); noiseBurst(0.8, 0.2, 500); toast("🏛️ The guards throw you back into the sand! The crowd boos… no running away from a duel!"); }
+    return; }
+  if (get(...arenaGateCells()[0]) === GATE_SEAL) arenaGate(false); // gates left shut by a reload open again
   const aq = quest && quest.type === "arena" && !quest.done;
   if (!bosses.centurion && !aq && !foes.length && inArena(player.pos)) {
-    if (questsDone >= CENTURION_NEED) { bossFight = "elephant"; SFX.fanfare(); spawnBoss("elephant", c.cx - c.ai + 3.5, ROME.L + 1, c.cz + 0.5);
+    if (questsDone >= CENTURION_NEED) { bossFight = "elephant"; SFX.fanfare(); spawnBoss("elephant", c.cx - c.ai + 3.5, ROME.L + 1, c.cz + 0.5); arenaGate(true); setTimeout(() => toast("🚪 CLANG! The four gates of the arena slam shut. Nobody leaves until the fight is over!"), 3500);
       toast("🏛️ The crowd goes silent… The Emperor's champion sends in his WAR ELEPHANT!", true); return; }
     else bossTip(`🏛️ The Iron Centurion will fight you here after ${CENTURION_NEED} quests in Rome (you have done ${questsDone}).`); }
   const q = quest; if (!q || q.done || q.type !== "arena" || (!inArena(player.pos) && !foes.length)) return;
@@ -5648,7 +5708,7 @@ function dodge() { // a quick hop sideways or back: nothing can hit you while yo
   noiseBurst(0.15, 0.25, 2200); burst(player.pos.x, player.pos.y + 0.2, player.pos.z, 0xdddddd, 6, 2); }
 function perfectDodge() { // dodged just as something attacked: time slows down and your sword hits twice as hard
   flurryT = 2.2; cool = 0; dodgeCool = 0; tone("sine", 1400, 500, 0.35, 0.2); tone("triangle", 700, 1400, 0.3, 0.12);
-  toast("⚡ PERFECT DODGE! Everything slows down: ATTACK NOW!"); }
+  toast("⚡ PERFECT DODGE! Everything slows down: ATTACK NOW!"); if (bossFight) crowdCheer(); }
 const hardFight = () => !!tombFight || (WORLD === "egypt" && lair && zombies.some(z => z.boss === "scorpion") && inLair(player.pos)) || (WORLD === "babylon" && zig && zombies.some(z => z.boss === "dragon") && onZigTop(player.pos)) || (WORLD === "rome" && !!bossFight && inArena(player.pos)); // the toughest fights: hits grow with your hearts
 const tombFloor = m => hardFight() ? Math.max(m, peaceful ? 0.25 : 0.45) : m; // armour can't make the tomb's guardians harmless
 function hurtPlayer(n, kx, kz, fall) {
@@ -6773,7 +6833,7 @@ function step(dt) {
     if (wantSneak) { player.sneak = true; player.h = 1.5; }
     else if (player.sneak && !boxHits(player.pos.x, player.pos.y, player.pos.z, player.hw, 1.8)) { player.sneak = false; player.h = 1.8; }
     if (player.sneak || f <= 0) sprinting = false;
-    const spd = (player.sneak ? 1.6 : sprinting ? 7 : 4.6) * (wet ? 0.55 : 1) * (unlocked.has("sandals") ? 1.15 : 1) * (swiftT > 0 ? 1.35 : 1) * (tinyT > 0 ? 0.7 : 1) * (player.netT > 0 ? 0.25 : 1);
+    const spd = (player.sneak ? 1.6 : sprinting ? 7 : 4.6) * (wet ? 0.55 : 1) * (unlocked.has("sandals") ? 1.15 : 1) * (swiftT > 0 ? 1.35 : 1) * (tinyT > 0 ? 0.7 : 1) * (player.netT > 0 ? 0.25 : 1) * (player.pinT > 0 ? 0.45 : 1);
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     let mx = fx * f + rx * s, mz = fz * f + rz * s; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; } // a gently tilted stick walks slowly
     const k = Math.min(1, dt * (player.onGround || wet ? 12 : 3));
