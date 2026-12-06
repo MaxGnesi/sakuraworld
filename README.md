@@ -117,7 +117,10 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - The **Great Sphinx**, looking west towards the pyramids. There's a tunnel between its paws… and the secret room hides the golden **Khopesh of Anubis**, a sword that hits every enemy in front of you.
 - **Camels** to tame and ride: they are a little faster than horses.
 - **Mummies** walk at night.
-- **Boss: the Scorpion King.** After 15 quests in Egypt, a sealed door deep under the great pyramid crashes open (steps lead down on its south side). His shell is very hard… watch him closely. He spits poison: the **Sun Shield**, the prize of your first pyramid quest, protects you.
+- **Boss: the Scorpion King.** After 15 quests in Egypt, a sealed door deep under the great pyramid crashes open (steps lead down on its south side). His bronze shell is very hard… watch him closely: his belly is his weak spot, but only from the **front**, and only while his tail is up. Hits grow with your hearts in his lair (armour only softens them so much), and you can't build walls in there while he's awake.
+  - **Phase 1:** he stalks you, opens his claws wide before a pincer snap (dash away), raises his tail (hit the glowing belly!), then slams it down and **lunges forward**: get well back. Hurt him a lot in one go and he slams the tail down early. He spits poison: the **Sun Shield**, the prize of your first pyramid quest, keeps the green puddles off you.
+  - **Phase 2, the Sands of Serqet (under 70%):** baby scorpions skitter out of the sand, he spits fans of three poison globs (a direct hit stings even with the Sun Shield), and he **burrows**: a trail of sand chases you, a red ring appears at your feet, and he erupts with a shockwave. Dodge or jump out of the ring, and he's left reared up with his belly open. A fire arrow or the Staff of Ra's sun at the sand trail drives him out early, dazed.
+  - **Phase 3, Bronze Fury (under 35%):** more babies, venom dripping from his stinger, faster claw-into-tail combos, and he burrows twice in a row.
 - New quests such as "Pyramid treasure", and the top of the great pyramid is the summit to climb.
 
 The portal home is next to where you arrive. The other portal opens after **25 quests in Egypt** and beating the Scorpion King, and leads to:
