@@ -5375,6 +5375,26 @@ function junkArrive(v) { const q = quest; if (!q || q.done || q.type !== "junk" 
   if (!junkObj || Math.hypot(junkObj.x - chq.pier[0], junkObj.z - chq.pier[1]) > 12) { if (v) sayV(v, "Where's the cargo? Bring it here on your junk!"); return; }
   const h = villagers.find(o => o.chn === "harbour"); if (h) sayV(h, "The porcelain has arrived safely! Thank you, captain! 🚢");
   q.stage = 7; junkLook(); mats.silk += 2; completeQuest(); setTimeout(() => toast("🧵 The harbour master gives you 2 bolts of silk too!"), 9500); }
+let chnSigns = false, inResto = false;
+function makeChnSigns() { chnSigns = true; const L = CHN.L; // a carved shop plaque over the door, like the old shops of Beijing and Suzhou: dark red lacquer, a gold frame, gold characters
+  const c = document.createElement("canvas"); c.width = 640; c.height = 220; const g = c.getContext("2d");
+  const bg = g.createLinearGradient(0, 0, 0, 220); bg.addColorStop(0, "#5a1410"); bg.addColorStop(0.5, "#3c0b08"); bg.addColorStop(1, "#260605"); g.fillStyle = bg; g.fillRect(0, 0, 640, 220);
+  g.strokeStyle = "#d8a63a"; g.lineWidth = 10; g.strokeRect(9, 9, 622, 202); g.lineWidth = 3; g.strokeStyle = "#f2d070"; g.strokeRect(24, 24, 592, 172);
+  for (const [x, y] of [[24, 24], [616, 24], [24, 196], [616, 196]]) { g.fillStyle = "#f2d070"; g.beginPath(); g.arc(x, y, 7, 0, 6.3); g.fill(); }
+  g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 6; g.shadowOffsetY = 3;
+  const gold = g.createLinearGradient(0, 40, 0, 150); gold.addColorStop(0, "#fff0a8"); gold.addColorStop(0.5, "#f0c040"); gold.addColorStop(1, "#b07818"); g.fillStyle = gold;
+  g.font = "bold 104px 'Noto Serif CJK SC','Songti SC','STSong','SimSun','Noto Sans CJK SC','Microsoft YaHei',serif"; g.fillText("饺 子 馆", 320, 98);
+  g.shadowBlur = 3; g.fillStyle = "#f6e2b0"; g.font = "600 30px Georgia, 'Times New Roman', serif"; g.fillText("Grandma Wang's Dumplings", 320, 172);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.03), new THREE.MeshLambertMaterial({ map: t, emissive: 0x2a1a08, emissiveMap: t }));
+  m.position.set(61.5, L + 4.45, CHN.resto[1] - 0.04); m.rotation.y = Math.PI; scene.add(m); } // it faces the street (north)
+function restoCheck() { const [x0, z0, x1, z1] = CHN.resto, p = player.pos, inside = p.x > x0 && p.x < x1 + 1 && p.z > z0 && p.z < z1 + 1 && p.y < CHN.L + 5;
+  if (inside && !inResto && !(quest && !quest.done && quest.type === "dumplings")) toast("🥟 Welcome to Grandma Wang's dumpling house! Click a <b>bamboo steamer</b> on the counter: 2 dumplings for 1 🪙. Then sit at a <b>red table</b> and eat them here (or take them with you: F eats one)."); inResto = inside; }
+const isRestoTable = (x, y, z) => WORLD === "china" && y === CHN.L + 1 && z === CUST_Z && CUST.some(c => c.x === x);
+function eatAtTable() { if (quest && !quest.done && quest.type === "dumplings") { toast("🥟 The tables are busy: the customers are waiting for their orders!"); return; }
+  if (!mats.dumpling) { toast(mats.gold ? "🥟 Your plate is empty! Click a bamboo steamer on the counter: 2 dumplings for 1 🪙." : "🥟 Your plate is empty… Grandma Wang sells 2 dumplings for 1 🪙 gold."); return; }
+  mats.dumpling--; player.hp = Math.min(maxHp(), player.hp + 20); saveDirty = true; tone("sine", 450, 800, 0.2, 0.2); burst(player.pos.x, player.pos.y + 1.2, player.pos.z, 0xffffff, 6, 0.6);
+  const d = DISHES[Math.floor(Math.random() * DISHES.length)]; toast(`😋 You sit at the red table and eat ${d.long}, hot from the steamer: +10 ♥<br><i>${d.fact}</i>`); }
 function useSteamer() { const q = quest;
   if (q && !q.done && q.type === "dumplings") {
     if (q.cookT > 0) { toast(`♨️ Steaming… just ${Math.ceil(q.cookT)} more seconds. Don't lift the lid!`); return; }
@@ -5786,7 +5806,7 @@ function chinaFix1() { // the gate you can walk through, stairs up the Great Wal
       for (let y = 1; y < deck; y++) { const b = g(x, y, z); if (Math.abs(x - rx) <= 1) w(x, y, z, y <= lv ? (y < lv - 2 ? STONE : WATER) : AIR); else if (b === WATER && y > lv) w(x, y, z, STONE); } } }
   chq.fix1 = 1; MONUMENTS = null;
 }
-function updateChina(dt) { if (WORLD !== "china") return; const q = quest, act = q && !q.done, L = CHN.L;
+function updateChina(dt) { if (WORLD !== "china") return; const q = quest, act = q && !q.done, L = CHN.L; if (!chnSigns && CHN.resto) makeChnSigns(); if (CHN.resto) restoCheck();
   drawCompass(dt); updateKite(dt);
   if (act && q.type === "dumplings" && q.cookT > 0) { q.cookT -= dt; if (Math.random() < dt * 8) { const [sx, sz] = STEAMERS[q.cookI % 2]; burst(sx + 0.5, L + 3, sz + 0.5, 0xffffff, 2, 0.8); }
     if (q.cookT <= 0) { q.cookT = 0; q.carry = q.cookI; SFX.ding(); const d = DISHES[q.orders[q.carry]]; toast(`${d.icon} Ding! The ${d.name} are ready. Bring them to <b>${CUST[q.carry].name}</b>!`); hudCache = ""; saveDirty = true; } }
@@ -6013,7 +6033,7 @@ function smartKind() { // "now": use it at once (people, animals), "tap": a quic
   if (ht === 99) return null; const hb = world[I(hit.x, hit.y, hit.z)];
   if (ht <= 5.5 && stallMerchant(hit.x, hit.y, hit.z)) return "now";
   if (shop && Math.abs(hit.x - shop.x) <= 2 && hit.z - shop.z >= -2 && hit.z - shop.z <= 1 && hit.y >= shop.y && hit.y <= shop.y + 3) return "tap";
-  if (isDoor(hb) || isGate(hb) || FRUIT[hb] || USABLE.has(hb) || (babq && WORLD === "babylon" && shadufAt(hit.x, hit.y, hit.z) >= 0)) return "tap";
+  if (isDoor(hb) || isGate(hb) || FRUIT[hb] || USABLE.has(hb) || (hb === LACQUER && isRestoTable(hit.x, hit.y, hit.z)) || (babq && WORLD === "babylon" && shadufAt(hit.x, hit.y, hit.z) >= 0)) return "tap";
   if (["bow", "shuriken", "starlamp", "potion", "map", "rod", "cat", "pet", "kite", "compass"].includes(it.tool)) return null; // shooting, the Star Lantern and the like always just work
   { const mo = ht <= 5.5 && monumentInfo(hit.x, hit.y, hit.z); if (mo) return { mon: mo }; } // a monument: tell what it is
   return it.tool ? null : "tap"; } // a block in your hand: a quick click places it, holding breaks
@@ -6067,6 +6087,7 @@ function secondary() {
     if (hb === FORGE) { openMenu("forge"); return; }
     if (hb === STALL) { openShop(false); return; }
     if (FRUIT[hb]) { harvestFruit(hit.x, hit.y, hit.z, hb); cool = 0.2; return; }
+    if (hb === LACQUER && isRestoTable(hit.x, hit.y, hit.z)) { eatAtTable(); cool = 0.5; return; }
     if (hb === KETTLE) { openShop(true); return; }
     if (hb === OFFERING && temple) { useOffering(); cool = 0.5; return; }
     if (hb === BELL && temple) { ringBell(); cool = 0.5; return; }
