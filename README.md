@@ -37,6 +37,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - Click a **villager, merchant, horse or pet** to talk, trade, ride or pat it.
 - With a **block in your hand**, a quick click **places** it. **Hold** the click a moment to **break** a block instead.
 - A quick click on a **door, chest, bed, forge, fruit, kettle or paper vat** uses it. Hold to break it.
+- Click a **monument** (a pyramid, a temple, a blue dome…) to learn what it is. Click again for the next fact: many monuments have several.
 - With a **sword, bow or pickaxe**, the click hits, shoots or mines as usual. An enemy in front of you always gets hit first.
 - **On a horse** it all works too: trade, talk, open doors and pick fruit from the saddle. Enemies are always hit first, and `Shift` gets you off as before.
 - **`Shift` + left click** always does what the right click does.

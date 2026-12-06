@@ -4393,14 +4393,24 @@ function smartKind() { // "now": use it at once (people, animals), "tap": a quic
   if (ht <= 5.5 && stallMerchant(hit.x, hit.y, hit.z)) return "now";
   if (shop && Math.abs(hit.x - shop.x) <= 2 && hit.z - shop.z >= -2 && hit.z - shop.z <= 1 && hit.y >= shop.y && hit.y <= shop.y + 3) return "tap";
   if (isDoor(hb) || isGate(hb) || FRUIT[hb] || USABLE.has(hb) || (babq && WORLD === "babylon" && shadufAt(hit.x, hit.y, hit.z) >= 0)) return "tap";
+  { const mo = ht <= 5.5 && monumentInfo(hit.x, hit.y, hit.z); if (mo) return { mon: mo }; } // a monument: tell what it is
   return it.tool ? null : "tap"; } // a block in your hand: a quick click places it, holding breaks
 function stallMerchant(x, y, z) { // the whole stall counts: counter, goods, sacks, posts and awning, not just the merchant
   if (WORLD !== "samarkand" || y < SAM.L + 1 || y > SAM.L + 4) return null;
   for (const v of villagers) if (v.merch != null) { const [sx, sz] = SAM.stalls[MERCH[v.merch].stall]; if (Math.abs(x - sx) <= 2 && z - sz >= -2 && z - sz <= 1) return v; }
   return null; }
+// click a monument to learn about it: its own fact first, then every villager fact that mentions it (click again for the next one)
+const monIdx = {};
+function monumentInfo(x, y, z) { const b = get(x, y, z); if (!b || NATURAL.has(b) || placedSet.has(I(x, y, z))) return null; return monumentAt(x, y, z); }
+function showMonument(mo) { if (tooHardT > 0) return; tooHardT = 0.6;
+  const kws = mo.name.toLowerCase().replace(/'s\b/g, "").split(/[^a-zà-ž-]+/).filter(w => w.length >= 5 && !["great", "temple", "tomb", "house"].includes(w));
+  const extra = (WORLD_FACTS[WORLD] || []).filter(f => kws.some(k => f.toLowerCase().includes(k)));
+  const facts = [...new Set([mo.fact, ...extra].filter(Boolean))]; if (!facts.length) return;
+  const i = monIdx[mo.name] = ((monIdx[mo.name] ?? -1) + 1) % facts.length, nm = mo.name.replace(/^the /, "The ");
+  tone("sine", 900, 1300, 0.12, 0.08); toast(`🏛️ <b>${nm}</b>${facts.length > 1 ? ` <small>(${i + 1} / ${facts.length})</small>` : ""}<br><i>${facts[i]}</i><br><small>✨ Magic protects it: it can't be broken.${facts.length > 1 ? " Click again to learn more." : ""}</small>`, true); }
 let tapPending = null;
 function leftDown(shift) { if (shift) { secondary(); return; } // Shift + click: the same as a right click
-  const k = smartKind(); if (k === "now") { secondary(); return; }
+  const k = smartKind(); if (k === "now") { secondary(); return; } if (k && k.mon) { showMonument(k.mon); return; }
   if (k === "tap") { clearTimeout(tapPending); tapPending = setTimeout(() => { tapPending = null; lmb = true; primary(); }, 230); return; } // still holding: break / mine
   lmb = true; primary(); }
 function leftUp() { if (tapPending) { clearTimeout(tapPending); tapPending = null; secondary(); } lmb = false; mining = null; }
