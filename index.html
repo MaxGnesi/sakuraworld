@@ -5194,9 +5194,12 @@ function flameLanes(zb) { // it slams the floor: a row (and in the last phase, a
   setTimeout(() => { if (zombies.includes(zb)) strikeTiles(zb, t, 4 * fury(zb), "🔥 Flame lanes! When a row of tiles glows, get off that row: step forwards or back."); }, 1000); }
 function nianDown(zb) { bosses.nian = true; mats.diamond += 5; mats.gold += 5; unlock("nianrobe"); player.hp = maxHp(); saveDirty = true;
   for (const z of zombies.filter(z => z.terra)) { burst(z.pos.x, z.pos.y + 1, z.pos.z, 0xc8946a, 16, 3); removeZombie(z); } for (const t of [...tiles]) dropTile(t); healRedTiles(); tombFight = null;
-  openDoor(3); for (let i = 0; i < 8; i++) setTimeout(() => burst(85.5 + (Math.random() - 0.5) * 8, TB.FY + 3 + Math.random() * 3, 126 + (Math.random() - 0.5) * 8, [0xff2a1a, 0xffd040, 0xff8a20][i % 3], 20, 5), i * 220);
+  openDoor(3); openDoor(2); for (let i = 0; i < 8; i++) setTimeout(() => burst(85.5 + (Math.random() - 0.5) * 8, TB.FY + 3 + Math.random() * 3, 126 + (Math.random() - 0.5) * 8, [0xff2a1a, 0xffd040, 0xff8a20][i % 3], 20, 5), i * 220);
   toast(`🐲 The Nian is defeated! It runs off into the mountains and will never trouble the people again. You win the 🧧 <b>Red New Year robe</b> (5 extra hearts), +5 💎 +5 🪙<br>${questsDone >= HOME_NEED ? "Look! The old time gate in this hall is waking up… the way HOME to Japan!" : `The old time gate in this hall leads home to Japan. It wakes after ${HOME_NEED} quests in China (you have ${questsDone}).`}`, true);
   setTimeout(() => toast("🧨 That's why Chinese families light firecrackers and hang red lanterns at New Year: to keep the Nian away! A secret door has opened in the north wall: the quick way out."), 11000); }
+function doorShut(i) { const [a, c, b, d] = TB.doors[i]; return get(a, TB.FY + 2, b) === GATE_SEAL; }
+function closeDoor(i) { const [a, c, b, d] = TB.doors[i]; for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) { if (get(x, y, z) !== GATE_SEAL) setB(x, y, z, GATE_SEAL); if (y === TB.FY + 2) burst(x + 0.5, y, z + 0.5, 0xf2c440, 6, 3); }
+  noiseBurst(0.6, 0.6, 200); tone("square", 70, 40, 0.5, 0.25); }
 function openDoor(i) { const [a, c, b, d] = TB.doors[i]; for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) if (get(x, y, z) === GATE_SEAL) { setB(x, y, z, AIR); if (y === TB.FY + 2) burst(x + 0.5, y, z + 0.5, 0xf2c440, 6, 3); }
   noiseBurst(0.5, 0.4, 350); }
 function roomAt(x, y, z) { if (WORLD !== "china" || !chq || !chq.tomb || y < TB.FY + 0.5 || y > TB.FY + 8) return -1;
@@ -5207,7 +5210,7 @@ function startFight(i) { const [a, b, c, d] = TB.rooms[i]; tombFight = { room: i
   if (i === 1) { for (const z of [b + 1.5, b + 4.5, b + 7.5, b + 10.5, d - 0.5]) spawnTerra("archer", c - 0.5, z, 1); spawnTerra("spear", c - 3.5, b + 3.5, 1); spawnTerra("spear", c - 3.5, d - 3.5, 1);
     toast("🏹 Kneeling terracotta <b>archers</b> with crossbows! The First Emperor's army had thousands of them.", true); }
   if (i === 2) { spawnTerra("chariot", a + 7, d - 3, 2); toast("🐎 A terracotta <b>war chariot</b>, pulled by four clay horses! Here it comes…", true); }
-  if (i === 3) { spawnNian(); tombFight = { room: 3 }; healRedTiles();
+  if (i === 3) { spawnNian(); tombFight = { room: 3 }; healRedTiles(); if (player.pos.x > 92.2) player.pos.x = 92.2; closeDoor(2); setTimeout(() => toast("🚪 BOOM! The golden door slams shut behind you. No way out now: it's you or the Nian!"), 2500);
     if (mats.firecracker < 8 || mats.rocket < 16) { mats.firecracker = Math.max(mats.firecracker, 8); mats.rocket = Math.max(mats.rocket, 16); buildHotbar(); setTimeout(() => toast("🧧 In a bronze chest by the door, someone left supplies for brave travellers: you now have at least 8 🧨 and 16 🚀."), 5000); } if (!nianIntro) { nianIntro = true; SFX.fanfare(); toast("🐲 <b>THE NIAN!</b> The beast from the old New Year stories has made its lair by the old time gate. Every New Year it came down from the mountains… and the villagers found a way to chase it off. Can you?", true); } } }
 const ROOM_PRIZE = [[2, 4], [2, 4], [3, 6]];
 function roomCleared(i) { const T = chq.tomb; T.cleared[i] = 1; tombFight = null; saveDirty = true; openDoor(i); SFX.fanfare();
@@ -5218,11 +5221,12 @@ function updateChinaTomb(dt) { if (WORLD !== "china" || !chq || !chq.tomb) retur
   updateTiles(dt); updateBolts(dt); updateCrackers(dt); updateFire(dt);
   if (T.sealed && questsDone >= TOMB_NEED) { T.sealed = false; saveDirty = true; for (let x = 84; x <= 86; x++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) setB(x, y, TB.seal, AIR); SFX.fanfare();
     toast("🗿 South of the town, the gate of the great burial mound has opened! Inside sleeps the First Emperor's army of clay soldiers… and something else. Walk south from the town square.", true); }
+  if (!tombFight) for (let i = 0; i < 3; i++) if (T.cleared[i] && doorShut(i)) openDoor(i); // a door shut in a fight that was never finished opens again
   if (!tombFight) healRedTiles(); // tiles scorched in a fight that was never finished turn red again
   const ri = roomAt(p.x, p.y, p.z);
   if (!tombFight && ri >= 0 && !player.dead) { if (ri < 3 && !T.cleared[ri]) startFight(ri); else if (ri === 3 && !bosses.nian) startFight(3); }
   if (tombFight) { const [a, b, c, d] = TB.rooms[tombFight.room], cx = (a + c + 1) / 2, cz = (b + d + 1) / 2;
-    if (player.dead || Math.hypot(p.x - cx, p.z - cz) > 26 || p.y > TB.FY + 9) { for (const z of zombies.filter(z => z.terra || z.boss === "nian")) removeZombie(z); for (const t of [...tiles]) dropTile(t); for (const a of [...tarrows]) { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); } tarrows = []; healRedTiles(); tombFight = null; }
+    if (player.dead || Math.hypot(p.x - cx, p.z - cz) > 26 || p.y > TB.FY + 9) { for (const z of zombies.filter(z => z.terra || z.boss === "nian")) removeZombie(z); for (const t of [...tiles]) dropTile(t); for (const a of [...tarrows]) { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); } tarrows = []; healRedTiles(); tombFight = null; if (T.cleared[2] && doorShut(2)) openDoor(2); }
     else if (tombFight.room < 3 && !zombies.some(z => z.terra && z.room === tombFight.room)) roomCleared(tombFight.room); } }
 // ---- home at last: the grand finale in the sakura world
 function homecoming() { if (!playing || menu) { setTimeout(homecoming, 700); return; }
