@@ -2851,6 +2851,11 @@ function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and t
   if (zb.boss === "whitediv" && zb.honour) dmg *= 1.5;
   if (zb.boss === "whitediv" && !(zb.lit > 0)) { tone("sine", 300, 200, 0.15, 0.1); burst(zb.pos.x, zb.pos.y + 2.2, zb.pos.z, 0xffffff, 10, 2);
     bossTip(!isNoon() ? `👹 Your weapon passes through white mist! He is at full strength: his mist comes back fast. ☀️ Old Ulad, Rustam's guide, says divs are drowsy around NOON (noon in ${fmt(noonIn())}).` : unlocked.has("starlamp") ? "👹 Your weapon passes through white mist! Hold Ulugh Beg's 🏮 Star Lantern and click: in the light of the stars, the Div can't hide." : "👹 Your weapon passes through white mist! The Div hides in magic fog… Ulugh Beg's astronomers say the light of the stars shows what is hidden. A star night at the observatory (a quest) could help!"); return; }
+  if (zb.boss === "dragon" && !onZigTop(player.pos)) { tone("sine", 300, 200, 0.15, 0.1); bossTip("🐉 The dragon's magic turns away anything from below. Face it up on the roof of the ziggurat!"); return; }
+  if ((zb.boss === "elephant" || zb.boss === "centurion") && !inArena(player.pos)) { tone("sine", 200, 120, 0.3, 0.12); bossTip("🏛️ Fight in the sand of the arena! The crowd boos… hits from outside don't count."); return; }
+  if (zb.boss === "dragon" && src) { const f = new THREE.Vector3(Math.sin(zb.mesh.g.rotation.y), 0, Math.cos(zb.mesh.g.rotation.y)), mouth = zb.open && dir && f.dot(dir) < -0.2;
+    if (!mouth) { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xfff2a0, 5, 2); dmg *= 0.3; bossTip("🐉 Its golden scales turn most arrows aside… In the old story, Marduk shot his arrow into the monster's open mouth. Wait until it rears up to roar: its throat glows gold!"); }
+    else { dmg *= src === "marduk" ? 1.25 : 1.2; burst(zb.pos.x, zb.pos.y + 3, zb.pos.z, 0xffe060, 14, 4); if (src === "marduk" && zb.state !== "stagger") { zb.state = "stagger"; zb.st = 1.2; tone("square", 300, 120, 0.4, 0.2); toast("🎯 Right in the mouth! The dragon chokes on its own fire!"); } } }
   if (zb.boss === "dragon") { if (!src) { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xfff2a0, 8, 3); bossTip("🐉 Clang! Blades bounce off its golden scales… In the old story, Marduk beat a dragon with his bow."); return; }
     if (src === "marduk") dmg *= 2; }
   if (zb.pharaoh && jarsLeft()) { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xf2c440, 10, 3);
@@ -2893,7 +2898,7 @@ function textSprite(text, w, col) { const c = document.createElement("canvas"); 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(w, w / 2, 1); return sp; }
 function bossTip(msg) { if (bossTipT <= 0) { bossTipT = 4; toast(msg); } }
 function spawnBoss(kind, x, y, z) {
-  const S = { whitediv: { hp: 60, hw: 1.0, h: 4.4 }, scorpion: { hp: 125, hw: 1.2, h: 2.0 }, elephant: { hp: 40, hw: 1.1, h: 3.3 }, centurion: { hp: 40, hw: 0.45, h: 2.6 }, dragon: { hp: 60, hw: 1.0, h: 3.0 } }[kind];
+  const S = { whitediv: { hp: 60, hw: 1.0, h: 4.4 }, scorpion: { hp: 125, hw: 1.2, h: 2.0 }, elephant: { hp: 40, hw: 1.1, h: 3.3 }, centurion: { hp: 40, hw: 0.45, h: 2.6 }, dragon: { hp: 200, hw: 1.0, h: 3.0 } }[kind];
   const zb = { pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(), hw: S.hw, h: S.h, hp: S.hp, maxHp: S.hp, atkT: 1, phase: 0, hurtT: 0, burn: 0, groanT: 2, boss: kind, arena: kind === "elephant" || kind === "centurion", fireT: 4,
     state: kind === "elephant" ? "aim" : "walk", st: 1.5, spitT: 3, raiseT: 4, summonT: 8, shieldDown: 0, mesh: makeZombieMesh(kind) };
   zombies.push(zb); burst(x, y + 1.5, z, 0xffd54a, 20, 4); return zb;
@@ -3028,21 +3033,39 @@ function updateBoss(zb, dt) {
     for (const mt of m.mats) mt.opacity = lit ? 1 : (zb.sleep ? 0.7 : 0.5) + Math.sin(clock * 3) * 0.08;
     if (Math.random() < dt * (zb.sleep ? 4 : 10)) burst(zb.pos.x + (Math.random() - 0.5) * 2.2, zb.pos.y + Math.random() * 4, zb.pos.z + (Math.random() - 0.5) * 2.2, lit ? 0x9ad8ff : 0xffffff, 1, 0.8);
     if (samq && samq.div) { const c = samq.div, ex = zb.pos.x - c.cx - 0.5, ez = zb.pos.z - c.cz - 0.5, dd = Math.hypot(ex, ez); if (dd > 7) { zb.pos.x = c.cx + 0.5 + ex / dd * 7; zb.pos.z = c.cz + 0.5 + ez / dd * 7; } } }
-  if (zb.boss === "dragon") { zb.fireT -= dt; const fast = zb.hp < zb.maxHp / 2;
-    if (zb.state === "walk") { want = dist > 2.6 ? (fast ? 2.8 : 2.2) : 0; melee(3.0, 3, 1.3);
-      if (zb.fireT <= 0 && dist < 11) { zb.state = "rear"; zb.st = 1.1; tone("sawtooth", 90, 220, 0.8, 0.25); noiseBurst(0.6, 0.35, 400); } }
-    else if (zb.state === "rear") { if (zb.st <= 0) { zb.state = "fire"; zb.st = 1.8; zb.fdx = fx; zb.fdz = fz; zb.tick = 0; noiseBurst(1.6, 0.25, 1200); } }
-    else if (zb.state === "fire") { const a = Math.atan2(zb.fdx, zb.fdz); let d = Math.atan2(fx, fz) - a; d = Math.atan2(Math.sin(d), Math.cos(d));
-      const na = a + Math.max(-dt * 0.7, Math.min(dt * 0.7, d)); zb.fdx = Math.sin(na); zb.fdz = Math.cos(na); face = na;
-      for (let k = 0; k < 3; k++) { const t = 1.5 + Math.random() * 6, sd = (Math.random() - 0.5) * t * 0.8;
+  if (zb.boss === "dragon") { const hp = zb.hp / zb.maxHp, stage = hp < 0.3 ? 3 : hp < 0.65 ? 2 : 1; zb.stage = zb.stage || 1;
+    if (stage > zb.stage) { zb.stage = stage; SFX.fanfare(); toast(stage === 2 ? "🐉 The dragon spreads its eagle wings… <b>fireballs</b> rain on the roof, and it leaps from side to side!" : "🐉 <b>The dragon's fury!</b> Its fire reaches further and sweeps faster: keep moving!", true); }
+    zb.fireT -= dt; zb.ballT = (zb.ballT ?? 4) - dt; zb.leapT = (zb.leapT ?? 7) - dt; zb.stagT = Math.max(0, (zb.stagT || 0) - dt);
+    const behind = Math.cos(face - m.g.rotation.y) < -0.3, reach = stage === 3 ? 13 : 8;
+    if (zb.state === "walk") { want = dist > 2.6 ? [0, 2.2, 2.6, 3.0][stage] : 0; melee(3.0, 3, 1.3);
+      if (behind && dist < 3.5) { zb.state = "sweep"; zb.st = 0.5; tone("sawtooth", 220, 120, 0.4, 0.15); }
+      else if (stage >= 2 && zb.leapT <= 0) { zb.state = "crouch"; zb.st = 0.6; noiseBurst(0.3, 0.3, 500); }
+      else if (stage >= 2 && zb.ballT <= 0 && dist > 4) { zb.ballT = stage === 3 ? 5 : 6.5; for (let k = 0; k < 3; k++) dragonBall(zb, k); }
+      else if (zb.fireT <= 0 && dist < reach + 1) { zb.state = "rear"; zb.st = 1.1; tone("sawtooth", 90, 220, 0.8, 0.25); noiseBurst(0.6, 0.35, 400); } }
+    else if (zb.state === "sweep") { want = 0; m.tail.rotation.y = Math.sin(clock * 30) * 1.2; // its scorpion tail whips round
+      if (zb.st <= 0) { if (alive && dist < 3.6 && Math.abs(p.y - zb.pos.y) < 2) { hurtPlayer(4, fx * 2.5, fz * 2.5); bossTip("🐉 Its scorpion tail whips round! Sneaking behind it isn't safe: keep in front, at a distance."); } zb.state = "walk"; zb.atkT = 1; } }
+    else if (zb.state === "crouch") { want = 0; if (zb.st <= 0) { // the eagle legs: a great leap to the other side of the roof
+      const tx = Math.max(zig.cx - 7, Math.min(zig.cx + 3, 2 * (zig.cx + 0.5) - p.x)), tz = Math.max(zig.cz - 7, Math.min(zig.cz + 8, 2 * (zig.cz + 0.5) - p.z));
+      zb.vel.set((tx - zb.pos.x) / 0.9, 12.6, (tz - zb.pos.z) / 0.9); zb.state = "leap"; zb.st = 1.4; noiseBurst(0.4, 0.4, 700); } }
+    else if (zb.state === "leap") { face = Math.atan2(fx, fz); if ((zb.onGround && zb.st < 1.2) || zb.st <= 0) { zb.vel.set(0, 0, 0); shockwave(zb); burst(zb.pos.x, zb.pos.y + 0.3, zb.pos.z, 0xffd54a, 30, 5); noiseBurst(0.5, 0.6, 250);
+      zb.state = "walk"; zb.leapT = (stage === 3 ? 6 : 8) + Math.random() * 3; zb.fireT = Math.min(zb.fireT, 1.2); } }
+    else if (zb.state === "rear") { if (zb.st <= 0) { zb.state = "fire"; zb.st = stage === 3 ? 2.4 : 1.8; zb.fdx = fx; zb.fdz = fz; zb.tick = 0; noiseBurst(1.6, 0.25, 1200); } }
+    else if (zb.state === "fire") { const a = Math.atan2(zb.fdx, zb.fdz); let d = Math.atan2(fx, fz) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); const turn = stage === 3 ? 1.3 : 0.7;
+      const na = a + Math.max(-dt * turn, Math.min(dt * turn, d)); zb.fdx = Math.sin(na); zb.fdz = Math.cos(na); face = na;
+      for (let k = 0; k < 3; k++) { const t = 1.5 + Math.random() * (reach - 2), sd = (Math.random() - 0.5) * t * 0.8;
         burst(zb.pos.x + zb.fdx * t + zb.fdz * sd, zb.pos.y + 2.6 - t * 0.22, zb.pos.z + zb.fdz * t - zb.fdx * sd, Math.random() < 0.5 ? 0xff7a1a : 0xffd54a, 2, 1.2); }
       const rx = p.x - zb.pos.x, rz = p.z - zb.pos.z, along = rx * zb.fdx + rz * zb.fdz, side = Math.abs(rx * zb.fdz - rz * zb.fdx); zb.tick -= dt;
-      if (alive && along > 0.5 && along < 8 && side < 0.6 + along * 0.45 && Math.abs(p.y - zb.pos.y) < 2.5 && zb.tick <= 0) { zb.tick = 0.45; hurtPlayer(2, zb.fdx, zb.fdz); bossTip("🔥 Dragon fire! When it rears up and roars, run to the side."); }
-      if (zb.st <= 0) { zb.state = "walk"; zb.fireT = (fast ? 3.5 : 5.5) + Math.random() * 2; } }
-    m.neck.rotation.x = zb.state === "rear" ? -0.5 : zb.state === "fire" ? 0.35 : Math.sin(clock * 2) * 0.08;
-    m.jaw.rotation.x = zb.state === "fire" ? 0.6 : zb.state === "rear" ? 0.35 : zb.atkT > 1.0 ? 0.4 : 0.05; m.tail.rotation.y = Math.sin(clock * 2.2) * 0.35;
+      if (alive && along > 0.5 && along < reach && side < 0.6 + along * 0.45 && Math.abs(p.y - zb.pos.y) < 2.5 && zb.tick <= 0) { zb.tick = 0.45; hurtPlayer(2, zb.fdx, zb.fdz); bossTip("🔥 Dragon fire! When it rears up and roars, run to the side."); }
+      if (zb.st <= 0) { zb.state = "walk"; zb.fireT = (stage === 3 ? 3.2 : stage === 2 ? 4 : 5.5) + Math.random() * 2; } }
+    else if (zb.state === "stagger") { want = 0; face = m.g.rotation.y + Math.sin(clock * 25) * 0.06; if (Math.random() < dt * 6) burst(zb.pos.x, zb.pos.y + 3.4, zb.pos.z, 0xffe27a, 1, 1);
+      if (zb.st <= 0) { zb.state = "walk"; zb.fireT = 2.5; } }
+    zb.open = zb.state === "rear" || zb.state === "fire" || zb.state === "stagger"; // jaws wide open, the throat glowing gold
+    if (!m.throat) { m.throat = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.5), new THREE.MeshBasicMaterial({ color: 0xffe060 })); m.throat.position.set(0, -0.1, 0.35); m.head.add(m.throat); }
+    m.throat.visible = zb.open; if (zb.open) m.throat.material.color.setHex(Math.sin(clock * 18) > 0 ? 0xffe060 : 0xff9a20);
+    m.neck.rotation.x = zb.state === "rear" ? -0.5 : zb.state === "fire" ? 0.35 : zb.state === "crouch" ? 0.5 : Math.sin(clock * 2) * 0.08;
+    m.jaw.rotation.x = zb.open ? 0.7 : zb.atkT > 1.0 ? 0.4 : 0.05; if (zb.state !== "sweep") m.tail.rotation.y = Math.sin(clock * 2.2) * 0.35;
     if (zig) { zb.pos.x = Math.max(zig.cx - 7, Math.min(zig.cx + 3, zb.pos.x)); zb.pos.z = Math.max(zig.cz - 7, Math.min(zig.cz + 8, zb.pos.z)); } } // it stays on top of the ziggurat
-  if (zb.state !== "charge" && zb.state !== "sting") { zb.vel.x += (fx * want - zb.vel.x) * Math.min(1, dt * 6); zb.vel.z += (fz * want - zb.vel.z) * Math.min(1, dt * 6); }
+  if (zb.state !== "charge" && zb.state !== "sting" && zb.state !== "leap") { zb.vel.x += (fx * want - zb.vel.x) * Math.min(1, dt * 6); zb.vel.z += (fz * want - zb.vel.z) * Math.min(1, dt * 6); }
   zb.vel.y -= 28 * dt; moveEntity(zb, dt);
   if (zb.pos.y < -5) zb.pos.y = surfaceY(Math.floor(zb.pos.x), Math.floor(zb.pos.z));
   const moving = Math.hypot(zb.vel.x, zb.vel.z); zb.phase += dt * moving * (zb.boss === "elephant" ? 1.5 : 3);
@@ -3059,7 +3082,7 @@ function bossDown(zb) {
   SFX.fanfare(); for (let i = 0; i < 5; i++) setTimeout(() => burst(zb.pos.x, zb.pos.y + 2, zb.pos.z, [0xffd54a, 0xff5aa8, 0x5ad0ff][i % 3], 24, 5), i * 200);
   if (zb.boss === "scorpion") { bosses.scorpion = true; mats.diamond += 5; mats.gold += 5; saveDirty = true; clearHazards(); dropRing(zb); for (const b of zombies.filter(z => z.baby)) { burst(b.pos.x, b.pos.y, b.pos.z, 0xe0c890, 8, 2); removeZombie(b); }
     toast(`🦂 The Scorpion King is defeated! +5 💎 +5 🪙<br>${questsDone >= PORTAL_NEED.babylon ? "The portal to Babylon is waking up!" : `The portal to Babylon opens after ${PORTAL_NEED.babylon} quests in Egypt (you have ${questsDone}).`}`, true); }
-  if (zb.boss === "dragon") { bosses.dragon = true; mats.diamond += 5; mats.gold += 5; unlock("tablet"); player.hp = maxHp(); saveDirty = true;
+  if (zb.boss === "dragon") { bosses.dragon = true; mats.diamond += 5; mats.gold += 5; unlock("tablet"); player.hp = maxHp(); saveDirty = true; clearDragonFire(); zigGate(false);
     toast(`🐉 Marduk's dragon is defeated! You win the 📜 Tablet of Destinies (5 extra hearts), +5 💎 +5 🪙<br>${questsDone >= PORTAL_NEED.rome ? "The portal to Ancient Rome is waking up!" : `The portal to Rome opens after ${PORTAL_NEED.rome} quests in Babylon (you have ${questsDone}).`}`, true); }
   if (zb.boss === "whitediv") { bosses.div = true; mats.diamond += 5; mats.gold += 5; mats.potion_heal += 3; unlock("potion_heal"); unlock("tigercloak"); player.hp = maxHp(); saveDirty = true; for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); }
     toast(`👹 The White Div is defeated! Just like the hero Rustam in the Persian Book of Kings, you win the 🐯 <b>Tiger-skin cloak</b> (5 extra hearts), +5 💎 +5 🪙, and 3 💖 healing potions${zb.honour ? " · 🦁 a hero's victory!" : ""}<br>${WORLDS.china ? (questsDone >= PORTAL_NEED.china ? "The portal to China is waking up!" : `The portal to China opens after ${PORTAL_NEED.china} quests in Samarkand (you have ${questsDone}).`) : "The way on to China opens soon: the gate-builders are hard at work!"}`, true); }
@@ -3198,6 +3221,21 @@ function learnTex(n) { // a numbered scroll, clay tablet or coin
   return learnTexCache[n] = new THREE.CanvasTexture(c);
 }
 const onZigTop = p => zig && Math.abs(p.x - (zig.cx + 0.5)) < 9.5 && Math.abs(p.z - (zig.cz + 0.5)) < 9.5 && p.y >= zig.top - 0.5;
+let dballs = [], dpatches = [];
+function dragonBall(zb, k) { // an arcing fireball that leaves a burning patch on the roof
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff7a20 })); m.position.set(zb.pos.x, zb.pos.y + 3, zb.pos.z); scene.add(m);
+  const a = (k - 1) * 0.5 + (Math.random() - 0.5) * 0.3, rx = player.pos.x - zb.pos.x, rz = player.pos.z - zb.pos.z, c = Math.cos(a), sn = Math.sin(a), d = k === 1 ? 1 : 0.8 + Math.random() * 0.4;
+  const to = new THREE.Vector3(zb.pos.x + (rx * c - rz * sn) * d, zig.top, zb.pos.z + (rx * sn + rz * c) * d); to.x = Math.max(zig.cx - 8, Math.min(zig.cx + 5, to.x)); to.z = Math.max(zig.cz - 8, Math.min(zig.cz + 9, to.z));
+  dballs.push({ m, from: m.position.clone(), to, t: -k * 0.15 }); tone("sawtooth", 200, 500, 0.3, 0.1); }
+function updateDragonFire(dt) {
+  for (const f of [...dballs]) { f.t += dt / 1.0; if (f.t < 0) continue; const k = Math.min(1, f.t); f.m.position.lerpVectors(f.from, f.to, k); f.m.position.y += Math.sin(k * Math.PI) * 4; if (Math.random() < dt * 40) flame(f.m.position.x, f.m.position.y, f.m.position.z, 0xff5a10);
+    if (k >= 1) { scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); dballs.splice(dballs.indexOf(f), 1); noiseBurst(0.3, 0.4, 500); burst(f.to.x, f.to.y + 0.3, f.to.z, 0xff5a10, 16, 3);
+      const pm = new THREE.Mesh(new THREE.CircleGeometry(1.3, 16), new THREE.MeshBasicMaterial({ color: 0xff6a10, transparent: true, opacity: 0.7, depthWrite: false })); pm.rotation.x = -Math.PI / 2; pm.position.set(f.to.x, f.to.y + 0.04, f.to.z); scene.add(pm); dpatches.push({ m: pm, t: 6, tick: 0 }); } }
+  for (const d of [...dpatches]) { d.t -= dt; d.tick -= dt; d.m.material.opacity = Math.min(0.7, d.t / 1.5) * (0.75 + Math.sin(clock * 12) * 0.25); if (Math.random() < dt * 8) flame(d.m.position.x + (Math.random() - 0.5) * 2, d.m.position.y + 0.1, d.m.position.z + (Math.random() - 0.5) * 2, Math.random() < 0.5 ? 0xff7a10 : 0xffd040);
+    if (!player.dead && d.tick <= 0 && Math.hypot(player.pos.x - d.m.position.x, player.pos.z - d.m.position.z) < 1.3 && Math.abs(player.pos.y - d.m.position.y) < 1) { d.tick = 0.6; hurtPlayer(2, 0, 0); bossTip("🔥 The roof is burning! Keep off the fire patches."); }
+    if (d.t <= 0) { scene.remove(d.m); d.m.geometry.dispose(); d.m.material.dispose(); dpatches.splice(dpatches.indexOf(d), 1); } } }
+function clearDragonFire() { for (const f of [...dballs, ...dpatches]) { scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); } dballs = []; dpatches = []; }
+function zigGate(shut) { for (const [x, y, z] of zig.seal) if ((get(x, y, z) === GATE_SEAL) !== shut) setB(x, y, z, shut ? GATE_SEAL : AIR); if (shut) { noiseBurst(0.6, 0.6, 200); tone("square", 70, 40, 0.5, 0.25); } }
 function updateZig(dt) { // Babylon: the golden gate at the top of the ziggurat opens after enough quests; Marduk's dragon waits up there
   if (WORLD !== "babylon" || !zig) return;
   if (zig.sealed && questsDone >= ZIG_NEED) { zig.sealed = false; saveDirty = true; for (const [x, y, z] of zig.seal) setB(x, y, z, AIR); SFX.fanfare();
@@ -3205,9 +3243,11 @@ function updateZig(dt) { // Babylon: the golden gate at the top of the ziggurat 
   if (zig.sealed && onZigTop(player.pos) && !player.dead) { // no sneaking round the golden gate with a tower of blocks
     if (riding) dismount(); if (sailing) leaveJunk(); const x = zig.cx - 25, z = BAB.road; player.pos.set(x + 0.5, surfaceY(x, z) + 0.01, z + 0.5); player.vel.set(0, 0, 0); player.fallTop = null;
     SFX.hurt(); toast(`🐉 Marduk's magic throws you back down! The top of the ziggurat can only be reached through its golden gate, which opens after ${ZIG_NEED} quests in Babylon.`, true); }
+  updateDragonFire(dt);
   const dr = zombies.find(z => z.boss === "dragon");
-  if (dr && (player.dead || Math.hypot(player.pos.x - zig.cx, player.pos.z - zig.cz) > 30)) { removeZombie(dr); return; }
-  if (!dr && !bosses.dragon && !zig.sealed && onZigTop(player.pos) && !player.dead) { spawnBoss("dragon", zig.cx + 0.5, zig.top, zig.cz + 0.5); SFX.fanfare();
+  if (dr && (player.dead || Math.hypot(player.pos.x - zig.cx, player.pos.z - zig.cz) > 30)) { removeZombie(dr); clearDragonFire(); zigGate(false); return; }
+  if (!dr && !zig.sealed && get(...zig.seal[0]) === GATE_SEAL) zigGate(false); // a gate left shut by a reload opens again
+  if (!dr && !bosses.dragon && !zig.sealed && onZigTop(player.pos) && !player.dead) { spawnBoss("dragon", zig.cx + 0.5, zig.top, zig.cz + 0.5); SFX.fanfare(); zigGate(true); setTimeout(() => toast("🚪 BOOM! The golden gate slams shut behind you. Only one way out now: beat the dragon!"), 3000);
     toast("🐉 THE MUŠḪUŠŠU, Marduk's dragon! Part snake, part lion, part eagle… and its golden scales look very hard.", true); }
 }
 function updateZombies(dt, night) {
@@ -5577,7 +5617,9 @@ function secondary() {
   if (!free(x, y, z)) return;
   // lakes stay lakes: you can build bridges and docks on the surface, but not fill the water below it
   const deepWater = (x, y, z) => get(x, y, z) === WATER && y < SEA;
-  if ((tombFight && roomAt(x + 0.5, y + 0.5, z + 0.5) >= 0) || (WORLD === "egypt" && lair && inLair({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }) && zombies.some(zb => zb.boss === "scorpion"))) { toast("✨ A guardian's magic: no building in here while the fight is on!"); return; }
+  const bc = { x: x + 0.5, y: y + 0.5, z: z + 0.5 }, rc = ROME && ROME.col;
+  if ((tombFight && roomAt(bc.x, bc.y, bc.z) >= 0) || (WORLD === "egypt" && lair && inLair(bc) && zombies.some(zb => zb.boss === "scorpion")) || (WORLD === "babylon" && zig && zombies.some(zb => zb.boss === "dragon") && Math.abs(bc.x - zig.cx - 0.5) < 10 && Math.abs(bc.z - zig.cz - 0.5) < 10 && bc.y >= zig.top - 1)
+    || (WORLD === "rome" && bossFight && Math.hypot((bc.x - rc.cx) / (rc.ao + 1), (bc.z - rc.cz) / (rc.bo + 1)) < 1)) { toast("✨ A guardian's magic: no building in here while the fight is on!"); return; }
   if (deepWater(x, y, z) || (it.door && deepWater(x, y + 1, z))) { toast("🌊 You can't fill in the lake, but you can build bridges and docks on top of the water."); return; }
   const alongZ = Math.abs(d.z) >= Math.abs(d.x);
   if (it.door) { // two blocks tall, facing the player
@@ -5607,7 +5649,7 @@ function dodge() { // a quick hop sideways or back: nothing can hit you while yo
 function perfectDodge() { // dodged just as something attacked: time slows down and your sword hits twice as hard
   flurryT = 2.2; cool = 0; dodgeCool = 0; tone("sine", 1400, 500, 0.35, 0.2); tone("triangle", 700, 1400, 0.3, 0.12);
   toast("⚡ PERFECT DODGE! Everything slows down: ATTACK NOW!"); }
-const hardFight = () => !!tombFight || (WORLD === "egypt" && lair && zombies.some(z => z.boss === "scorpion") && inLair(player.pos)); // the toughest fights: hits grow with your hearts
+const hardFight = () => !!tombFight || (WORLD === "egypt" && lair && zombies.some(z => z.boss === "scorpion") && inLair(player.pos)) || (WORLD === "babylon" && zig && zombies.some(z => z.boss === "dragon") && onZigTop(player.pos)) || (WORLD === "rome" && !!bossFight && inArena(player.pos)); // the toughest fights: hits grow with your hearts
 const tombFloor = m => hardFight() ? Math.max(m, peaceful ? 0.25 : 0.45) : m; // armour can't make the tomb's guardians harmless
 function hurtPlayer(n, kx, kz, fall) {
   if (player.dead) return;
@@ -6293,7 +6335,7 @@ function updateHud(night) {
   $("clock").textContent = (night ? `🌙 Night ${dayNum} · sunrise in ${fmt((tod < NIGHT_END ? NIGHT_END - tod : 1 - tod + NIGHT_END) * DAY_LEN)}` : `☀️ Day ${dayNum} · ${WORLD === "samarkand" && !bosses.div && questsDone >= DIV_NEED ? (isNoon() ? `🌞 NOON: divs are drowsy (${fmt(noonLeft())})` : `noon in ${fmt(noonIn())} · ` ) : ""}${WORLD === "samarkand" && !bosses.div && questsDone >= DIV_NEED && isNoon() ? "" : `night in ${fmt(toNight)}`}`) + (night && unlocked.has("astrolabe") ? astroHint() : "");
   { const q = quest, bz = zombies.find(z => (z.pharaoh || z.boss || z.terra === "chariot") && z.pos.distanceTo(player.pos) < 30) || zombies.filter(z => z.arena).sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos))[0];
     $("boss").classList.toggle("hidden", !bz);
-    if (bz) { const name = bz.boss === "nian" ? `🐲 The Nian${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.scared > 0 ? " · 😱 TERRIFIED!" : bz.immune > 0 ? " · 😡 FURIOUS" : bz.fright ? ` · fright ${"●".repeat(bz.fright)}${"○".repeat(3 - bz.fright)}` : ""}` : bz.terra === "chariot" ? `🐎 Terracotta war chariot${bz.state === "stun" ? " · 💫 stuck!" : ""}` : bz.boss === "dragon" ? "🐉 Mušḫuššu, Marduk's dragon" : bz.boss === "scorpion" ? `🦂 The Scorpion King${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.under ? " · 🏜️ under the sand!" : bz.open ? " · belly open!" : ""}` : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.boss === "whitediv" ? `👹 The White Div${bz.sleep ? " · 💤 asleep" : bz.honour ? " · 🦁 hero's honour" : ""}${isNoon() ? "" : " · 😡 FULL strength"}` : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : bz.kind === "retiarius" ? "🔱 Retiarius (net-fighter)" : bz.kind === "spearman" ? "🗡 Spear fighter" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
+    if (bz) { const name = bz.boss === "nian" ? `🐲 The Nian${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.scared > 0 ? " · 😱 TERRIFIED!" : bz.immune > 0 ? " · 😡 FURIOUS" : bz.fright ? ` · fright ${"●".repeat(bz.fright)}${"○".repeat(3 - bz.fright)}` : ""}` : bz.terra === "chariot" ? `🐎 Terracotta war chariot${bz.state === "stun" ? " · 💫 stuck!" : ""}` : bz.boss === "dragon" ? `🐉 Mušḫuššu, Marduk's dragon${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.state === "stagger" ? " · 🎯 choking!" : bz.open ? " · mouth open!" : ""}` : bz.boss === "scorpion" ? `🦂 The Scorpion King${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.under ? " · 🏜️ under the sand!" : bz.open ? " · belly open!" : ""}` : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.boss === "whitediv" ? `👹 The White Div${bz.sleep ? " · 💤 asleep" : bz.honour ? " · 🦁 hero's honour" : ""}${isNoon() ? "" : " · 😡 FULL strength"}` : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : bz.kind === "retiarius" ? "🔱 Retiarius (net-fighter)" : bz.kind === "spearman" ? "🗡 Spear fighter" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
       if ($("boss").firstChild.textContent !== name) $("boss").firstChild.textContent = name; $("boss").lastChild.firstChild.style.width = Math.max(0, bz.hp / (bz.maxHp || 10) * 100) + "%"; } }
   $("kills").textContent = `${FOE.icon} ${kills}   ·   ${FOE.many} near: ${zombies.filter(z => !z.terra && z.boss !== "nian").length}`;
   const mh = matsHTML(); if ($("mats").innerHTML !== mh) $("mats").innerHTML = mh;
@@ -6907,7 +6949,7 @@ if (!horses.length) { spawnHerd(); if (KIT === "sakura") setTimeout(() => toast(
 if (!quest || quest.day < dayNum) newQuest(); else spawnQuestObjs();
 if (grown) setTimeout(() => toast("🏔️ Your world grew! Look east: a big mountain with caves to explore.", true), 800);
 requestAnimationFrame(frame);
-window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
+window.__sw = { get dfire() { return [dballs.length, dpatches.length]; }, egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
 Object.assign(window.__sw, { audioState: () => ac && ac.state, scorched: () => scorched, fireballs: () => fireballs, flameLanes, spitFire, chinaFix1, chinaPart3, TB, tombFight: () => tombFight, spawnTerra, spawnNian, throwCracker, crackerBang, roomCleared, startFight, homecoming, tiles: () => tiles, bosses, maxHp, chq: () => chq, chnQuestSetup, chinaPart2, chinaInit, junk: () => junkObj, sailing: () => sailing, boardJunk, leaveJunk, useSteamer, useWheel, useKiln, chnTalk, toggleKite, kite: () => kiteObj, kiteOn: () => kiteOn, onWall, buildJunk, toHotbar, heading, CUST, junkPick, spawnGhul, placeLamp, rubLamp, djinnAnswer, grantWish, djinnTrick, djinnState: () => djinn && djinn.state, lampPos: () => djinn && djinn.pos, isNoon, noonIn, wakeDiv, spirits: () => ({ hideT, tinyT, petFloatT }), item, stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
