@@ -26,6 +26,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 | Climb on a horse / get off | Click it / `Shift` | ZL / B |
 | Zoom in / out a little | `+` / `-`, or pinch on a laptop touchpad | |
 | Choose an item | `1`–`9` or the mouse wheel | L / R |
+| Empty hand (put away what you hold, so a click can't place a block) | `G`, or press the same number again | |
 | Inventory | `E` | X |
 | Dodge (just as a boss attacks: ⚡ slow motion!) | `Q` | Y |
 | Map (portals, your bed, treasure circle) | `M` | D-pad up |
@@ -40,7 +41,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - **On a horse** it all works too: trade, talk, open doors and pick fruit from the saddle. Enemies are always hit first, and `Shift` gets you off as before.
 - **`Shift` + left click** always does what the right click does.
 
-**Jump on the wrong controller button?** Some controllers number their buttons differently. Pause the game, choose **🎮 Choose jump button** and press the button you want: it swaps places with A, the normal jump button.
+**Jump on the wrong controller button?** Some controllers number their buttons differently. With the controller plugged in, pause the game, choose **🎮 Choose jump button** (it only shows when a controller is connected) and press the button you want: it swaps places with A, the normal jump button.
 
 ## What to do
 

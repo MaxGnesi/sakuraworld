@@ -3649,7 +3649,8 @@ const HOTBAR = [...(STARTER[WORLD] || STARTER.sakura)];
 function fixHotbar() { // weapons from another world don't work here: swap them for this world's own
   const st = STARTER[WORLD] || STARTER.sakura;
   HOTBAR.forEach((k, i) => { const it = ITEMS[k]; if (it.world && it.world !== KIT) HOTBAR[i] = st.find(s => ITEMS[s].tool && ITEMS[s].tool === it.tool && !HOTBAR.includes(s)) || st.find(s => !HOTBAR.includes(s)) || st[i]; }); }
-const item = () => ITEMS[HOTBAR[sel]];
+let handEmpty = false; const HAND = { key: "hand", tool: "hand", name: "Empty hand", icon: "✋" }; // G (or the same number again): put away what you hold
+const item = () => handEmpty ? HAND : ITEMS[HOTBAR[sel]];
 let sel = 0, cool = 0, swingT = 0;
 function unlock(k) {
   if (unlocked.has(k)) return; unlocked.add(k); saveDirty = true;
@@ -4993,6 +4994,7 @@ function buildHeld() {
     g.rotation.set(-0.3, 0.55, -0.35); held.add(g); // turned so the sharp edge leads the swing (a slash cuts with the edge, not the flat)
   } else if (it.tool === "shuriken") {
     const m = shurikenMesh(0.17); m.rotation.set(-0.35, 0.45, 0.3); m.position.set(-0.05, 0.05, 0); held.add(m);
+  } else if (it.tool === "hand") { // nothing in your hand
   } else { // a yumi: a tall Japanese bow, held below the middle
     const wood = new THREE.MeshLambertMaterial({ color: it.color, emissive: it.glow ? 0x332200 : 0 }), g = new THREE.Group();
     for (let i = -6; i <= 8; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.075, 0.035), wood); s.position.set(-Math.cos(i / 8 * 1.2) * 0.12, i * 0.068, 0); s.rotation.z = i * 0.09; g.add(s); }
@@ -5085,9 +5087,10 @@ const esc = s => String(s).replace(/"/g, "&quot;");
 const ammoHTML = key => { const it = ITEMS[key]; if (it.ammo) return `<i class="cnt">${mats[it.ammo]}</i>`; if (it.tool === "bow" && it.proj !== "stone" && it.proj !== "sun" && mats.firearrow) return `<i class="cnt">🔥${mats.firearrow}</i>`;
   if (!it.dur || !used[key]) return ""; if (worn(it)) return `<i class="blunt">💥</i>`;
   const f = 1 - used[key] / it.dur; return `<b class="wear"><b style="width:${Math.round(f * 100)}%;background:${f > 0.5 ? "#5d5" : f > 0.2 ? "#ec3" : "#e44"}"></b></b>`; };
-const slotHTML = (key, i, extra) => `<div class="slot${i === sel ? " sel" : ""}${extra || ""}" data-i="${i}" data-name="${esc(ITEMS[key].name)}"><span>${i + 1}</span>${iconHTML(key)}${ammoHTML(key)}</div>`;
+const slotHTML = (key, i, extra) => `<div class="slot${i === sel && !handEmpty ? " sel" : ""}${extra || ""}" data-i="${i}" data-name="${esc(ITEMS[key].name)}"><span>${i + 1}</span>${iconHTML(key)}${ammoHTML(key)}</div>`;
 function buildHotbar() { $("hotbar").innerHTML = HOTBAR.map((k, i) => slotHTML(k, i)).join(""); }
-function selectSlot(i) { sel = (i + HOTBAR.length) % HOTBAR.length; buildHotbar(); buildHeld(); if (menu === "inv") renderInv(); }
+function selectSlot(i, again) { const j = (i + HOTBAR.length) % HOTBAR.length; handEmpty = again && j === sel && !handEmpty; sel = j; buildHotbar(); buildHeld(); if (menu === "inv") renderInv(); }
+function toggleHand() { handEmpty = !handEmpty; buildHotbar(); buildHeld(); if (handEmpty) toast("✋ Empty hand: clicks only talk, open, pick fruit or punch. Press G or a number to take something out again."); }
 const matsHTML = () => Object.keys(MAT).filter(m => (!MAT[m].food && !MAT[m].desc) || mats[m] || (WORLD === "samarkand" && MAT[m].desc)).map(m => `<span title="${MAT[m].name}">${MAT[m].icon} ${mats[m]}</span>`).join("");
 function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 let hudCache = "";
@@ -5207,7 +5210,8 @@ addEventListener("keydown", e => {
   keys[e.code] = true;
   if (e.code.startsWith("Shift") && !e.repeat && riding) dismount();
   if (e.code === "KeyW" && !e.repeat) { const now = performance.now(); if (now - lastW < 300) sprinting = true; lastW = now; } // double-tap W to run
-  if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code[5] - 1);
+  if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code[5] - 1, !e.repeat);
+  if (e.code === "KeyG" && !e.repeat && playing) toggleHand();
   if (e.code === "KeyM" && !e.repeat && playing) toggleMap();
   if (playing && (e.code === "Minus" || e.code === "NumpadSubtract")) zoomBy(4);
   if (playing && (e.code === "Equal" || e.code === "NumpadAdd")) zoomBy(-4);
@@ -5314,7 +5318,10 @@ peaceLabel();
 const PAD_NAMES = ["B", "A", "Y", "X", "L", "R", "ZL", "ZR", "−", "+", "left stick", "right stick", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Home"]; // by position, Switch labels
 function jumpLabel() { for (const b of document.querySelectorAll(".jumpName")) b.textContent = PAD_NAMES[jumpBtn] || `button ${jumpBtn}`;
   for (const b of document.querySelectorAll(".jumpPick")) b.textContent = pickJump ? "🎮 Now press the button you want for jumping…" : `🎮 Jump button: ${PAD_NAMES[jumpBtn] || "button " + jumpBtn} (change)`; }
-for (const b of document.querySelectorAll(".jumpPick")) b.onclick = () => { pickJump = true; padRawPrev = null; jumpLabel(); };
+for (const b of document.querySelectorAll(".jumpPick")) b.onclick = () => { pickJump = !pickJump; padRawPrev = null; jumpLabel(); }; // a second click cancels
+function jumpPickShow() { const gp = navigator.getGamepads ? [...navigator.getGamepads()].some(g => g && g.connected) : false; if (!gp && pickJump) { pickJump = false; jumpLabel(); }
+  for (const b of document.querySelectorAll(".jumpPick")) b.style.display = gp ? "" : "none"; } // only with a controller plugged in: no extra buttons on a laptop
+setTimeout(jumpPickShow, 0); addEventListener("gamepadconnected", jumpPickShow); addEventListener("gamepaddisconnected", jumpPickShow); setInterval(jumpPickShow, 2000);
 $("play").onclick = resume; $("resume").onclick = resume;
 $("swapQ").onclick = () => { if (!quest || quest.done || swapDay === dayNum || quest.key) return; const b = quest.bonus; newQuest(); quest.bonus = b; swapDay = dayNum; hudCache = ""; saveDirty = true; resume();
   setTimeout(() => toast(`🎲 New quest: ${questText(quest).title}. (One swap a day.)`, true), 400); };
@@ -5656,7 +5663,7 @@ requestAnimationFrame(frame);
 window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { item, stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
