@@ -135,7 +135,7 @@
   <h2 id="pauseInfo"></h2>
   <canvas id="journey" width="560" height="230" style="max-width:100%;margin-bottom:8px"></canvas>
   <button class="btn" id="resume">Resume</button>
-  <div class="row"><button class="btn hidden" id="bonusQ">🎯 One more quest today</button> <button class="btn hidden" id="swapQ">🎲 Swap today's quest</button></div>
+  <div class="row"><button class="btn hidden" id="bonusQ">🎯 Next quest now</button> <button class="btn hidden" id="swapQ">🎲 Swap today's quest</button></div>
   <div class="row"><button class="btn peaceBtn"></button> <button class="btn jumpPick">🎮 Choose jump button</button></div>
   <div class="row"><button class="btn alt" id="exportWorld">💾 Save world to a file</button> <button class="btn alt" id="importWorld">📂 Load world from a file</button>
     <button class="btn alt" id="showHelp">Controls (H)</button> <button class="btn alt" id="newworld">Reset this world</button></div>
@@ -148,7 +148,7 @@
     <b>Tip</b><span>In Egypt, 25 quests and beating the Scorpion King (under the great pyramid, his door opens at 15 quests) open the portal to Babylon. In Babylon, 25 quests and Marduk's dragon (on top of the ziggurat, its gate opens at 15 quests) open the portal to Rome. In Rome, beat the Iron Centurion in the Colosseum (from 20 quests) and win 25 quests to become the Champion!</span>
     <b>Tip</b><span>Build a paddock for your horses: fences are too tall to jump over. Use a fence gate to get in and out.</span>
     <b>Tip</b><span>Katanas and pickaxes wear out and go blunt. Repair them at the forge with 1 of their metal and 1 coal.</span>
-    <b>Tip</b><span>Sleep in a bed to skip the night (not with enemies close by). Quest done quickly? Take a bonus quest from this menu.</span>
+    <b>Tip</b><span>Sleep in a bed to skip the night (not with enemies close by). Quest done? The next one starts by itself after a minute, or take it right away from this menu.</span>
     <b>Tip</b><span>The cherry-blossom portal near the start leads to Sakura Valley: a calm world with no enemies, a farmhouse and a paddock for three horses. It's open from day one.</span>
     <b>Tip</b><span>Every world has a market stall with a trader: right-click the counter to swap fish, feathers and metal for special gear (a samurai shield, papyrus sandals, a lapis amulet, a Roman helmet) and tasty food.</span>
     <b>Tip</b><span>Build a campfire: cook fish on it (heals twice as much), rest by it to heal, and hold a bow and right-click it to light 🔥 fire arrows (1 coal = 8).</span>
@@ -4670,7 +4670,7 @@ function questText(q) {
 }
 function completeQuest() {
   const q = quest; if (!q || q.done) return;
-  q.done = true; clearQuest(); questsDone++; doneTypes.add(q.type); // counted for the future portal to the next world
+  q.done = true; nextQT = NEXT_Q; clearQuest(); questsDone++; doneTypes.add(q.type); // counted for the future portal to the next world
   const p = q.prize;
   if (p.item) { unlock(p.item); if (ITEMS[p.item].ammo) mats[ITEMS[p.item].ammo] += 16; } else mats[p.mat] += p.n;
   SFX.fanfare(); burst(player.pos.x, player.pos.y + 2, player.pos.z, 0xffd54a, 30, 5);
@@ -4786,7 +4786,12 @@ function spawnQuestObjs() {
     questObjs.push({ spr, beam, i, base: p[1] }); });
 }
 let wrongStarT = 0;
+let nextQT = 60; const NEXT_Q = 60; // quests flow: 60 seconds after one is done, the next one starts by itself (the morning quest still comes at sunrise)
+function updateQuestFlow(dt) { if (!quest || !quest.done || player.dead) return; const before = Math.ceil(nextQT); nextQT -= dt; if (Math.ceil(nextQT) !== before) hudCache = "";
+  if (nextQT > 0) return; newQuest(); nextQT = NEXT_Q; hudCache = ""; saveDirty = true; SFX.fanfare(); burst(player.pos.x, player.pos.y + 2, player.pos.z, 0x9ad8ff, 20, 4);
+  setTimeout(() => toast(`🎯 A new quest: <b>${questText(quest).title}</b>! (Rather build? Just ignore it.)`, true), 300); }
 function updateQuestObjs(dt, t) {
+  updateQuestFlow(dt);
   if (!quest || quest.done) return;
   if (quest.type === "summit") { const o = questObjs[0]; if (!o) return; o.cloth.rotation.y = Math.sin(t * 3) * 0.3;
     if (Math.hypot(o.spr.position.x - player.pos.x, o.spr.position.z - player.pos.z) < 1.8 && Math.abs(o.spr.position.y - player.pos.y) < 2.5) completeQuest(); return; }
@@ -5145,7 +5150,7 @@ function updateHud(night) {
   const mh = matsHTML(); if ($("mats").innerHTML !== mh) $("mats").innerHTML = mh;
   if (quest) {
     const qt = questText(quest);
-    const html = quest.done ? `<b>✅ Quest done!</b><div>You won ${prizeText(quest.prize)}. A new quest comes at sunrise${quest.bonus ? "" : ", or pause the game for a bonus quest"}.</div>`
+    const html = quest.done ? `<b>✅ Quest done!</b><div>You won ${prizeText(quest.prize)}. 🎯 Next quest in ${Math.max(1, Math.ceil(nextQT))} s (or pause for it now).</div>`
       : `<b>${quest.key ? "🔑 " : ""}${qt.title}</b>${quest.key ? `<div class="prog">A key quest: its prize helps you beat ${{ egypt: "the Scorpion King", babylon: "Marduk's dragon", rome: "the Iron Centurion", samarkand: "the White Div" }[WORLD]}!</div>` : ""}<div>${qt.desc}</div>${qt.prog ? `<div class="prog">${qt.prog}</div>` : ""}<div class="prize">🎁 Prize: ${prizeText(quest.prize)}</div>`;
     if (html !== hudCache) { $("quest").innerHTML = html; hudCache = html; }
   }
@@ -5319,7 +5324,7 @@ function drawTimeline(x, w, h) { // the same journey in time order: back from sa
   x.font = "bold 11px Georgia, serif"; x.fillStyle = "#6a4420"; x.textAlign = "left"; x.fillText("Your journey in time: 1 → 2 → 3 → 4 → 5", 14, h - 3); x.textAlign = "center"; }
 function showStory() { const st = STORY[WORLD]; if (!st) return false; const k = "sakuraworld_story_" + WORLD; if (localStorage.getItem(k)) return false; localStorage.setItem(k, "1");
   $("storyTitle").textContent = st[0]; $("storyText").innerHTML = st[1]; drawJourney($("storyMap")); menu = "story"; show("story"); return true; }
-function showPause() { drawJourney($("journey")); jewelRow(); $("bonusQ").classList.toggle("hidden", !(quest && quest.done && !quest.bonus)); $("swapQ").classList.toggle("hidden", !(quest && !quest.done && swapDay !== dayNum && !quest.key)); const gate = portals.find(p => p.need > 0 && WORLDS[p.to]);
+function showPause() { drawJourney($("journey")); jewelRow(); $("bonusQ").classList.toggle("hidden", !(quest && quest.done)); $("swapQ").classList.toggle("hidden", !(quest && !quest.done && swapDay !== dayNum && !quest.key)); const gate = portals.find(p => p.need > 0 && WORLDS[p.to]);
   const bossInfo = WORLD === "valley" ? " · 🌸 a calm valley: no enemies here" : WORLD === "sakura" ? (unlocked.has("crown") ? " · 👑 Pharaoh beaten" : " · 👑 Pharaoh: not beaten yet") : WORLD === "egypt" ? (bosses.scorpion ? " · 🦂 Scorpion King beaten" : ` · 🦂 Scorpion King: ${questsDone >= LAIR_NEED ? "his door is open!" : `door opens at ${LAIR_NEED} quests`}`)
     : WORLD === "babylon" ? (bosses.dragon ? " · 🐉 Marduk's dragon beaten" : ` · 🐉 Marduk's dragon: ${questsDone >= ZIG_NEED ? "the ziggurat gate is open!" : `the ziggurat gate opens at ${ZIG_NEED} quests`}`)
     : WORLD === "samarkand" ? (bosses.div ? " · 👹 White Div beaten" : ` · 👹 White Div: ${questsDone >= DIV_NEED ? "his cave is open!" : `his cave opens at ${DIV_NEED} quests`}`)
@@ -5365,7 +5370,7 @@ setTimeout(jumpPickShow, 0); addEventListener("gamepadconnected", jumpPickShow);
 $("play").onclick = resume; $("resume").onclick = resume;
 $("swapQ").onclick = () => { if (!quest || quest.done || swapDay === dayNum || quest.key) return; const b = quest.bonus; newQuest(); quest.bonus = b; swapDay = dayNum; hudCache = ""; saveDirty = true; resume();
   setTimeout(() => toast(`🎲 New quest: ${questText(quest).title}. (One swap a day.)`, true), 400); };
-$("bonusQ").onclick = () => { if (!quest || !quest.done || quest.bonus) return; newQuest(); quest.bonus = true; hudCache = ""; saveDirty = true; resume(); setTimeout(() => toast("🎯 A bonus quest! It's the last one today: after this, sleep or wait for sunrise.", true), 400); }; // quick players can do two quests a day
+$("bonusQ").onclick = () => { if (!quest || !quest.done) return; newQuest(); nextQT = NEXT_Q; hudCache = ""; saveDirty = true; resume(); setTimeout(() => toast(`🎯 A new quest: <b>${questText(quest).title}</b>!`, true), 400); }; // quick players can do two quests a day
 $("storyGo").onclick = () => { menu = null; show("title"); }; $("finaleOk").onclick = closeMenu; $("backGo").onclick = closeMenu;
 $("backReset").onclick = () => { questsDone = 0; newQuest(); saveDirty = true; save(); closeMenu(); };
 $("respawn").onclick = () => { respawn(); resume(); };
