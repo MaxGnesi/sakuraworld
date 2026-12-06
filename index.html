@@ -20,7 +20,7 @@
   body.touchOn #hotbar { bottom: calc(14px + env(safe-area-inset-bottom)); }
   @media (max-width: 1100px) { body.touchOn #tUse { bottom: 84px !important; } body.touchOn #tMirror { bottom: 160px !important; } }
   @media (max-width: 900px) { body.touchOn .slot { width: 34px; height: 34px; font-size: 20px; } }
-  @media (max-width: 720px) { #shopList, #forgeList { grid-template-columns: 40px 1fr 1fr 84px; font-size: 14px; } } .tt { width: 50px; height: 50px; border-radius: 12px; background: rgba(0,0,0,.4); border: 2px solid rgba(255,255,255,.45); font-size: 26px; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  @media (max-width: 720px) { #invGrid { grid-template-columns: repeat(auto-fill, 44px) !important; max-width: 94vw; justify-content: center; } #shopList, #forgeList { grid-template-columns: 40px 1fr 1fr 84px; font-size: 14px; } } .tt { width: 50px; height: 50px; border-radius: 12px; background: rgba(0,0,0,.4); border: 2px solid rgba(255,255,255,.45); font-size: 26px; display: flex; align-items: center; justify-content: center; touch-action: none; }
   #cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); }
   #cross::before, #cross::after { content: ""; position: absolute; background: rgba(255,255,255,.85); mix-blend-mode: difference; }
   #cross::before { left: 10px; top: 0; width: 2px; height: 22px; }
@@ -2030,7 +2030,7 @@ function updateSphinx(dt) { if (WORLD !== "egypt") return; const G = spxGeo(); i
   if (spxMum) { const far = Math.hypot(p.x - sx - 23, p.z - zc) > 40 || player.dead;
     if (!spxMum.called && spxMum.hp < spxMum.maxHp / 2 && spxMum.hp > 0) { spxMum.called = true; spawnSpxMum(G, false, 19.5); spawnSpxMum(G, false, 27.5); SFX.groan(); toast("👑 The Lost Pharaoh calls his guards!"); }
     if (!zombies.includes(spxMum)) { const won = spxMum.hp <= 0; spxMum = null; if (won && !st.won) { st.won = true; saveDirty = true; st.chest = [sx + 28, y0 - 6, zc]; setB(...st.chest, TREASURE);
-      for (const z of [...zombies]) if (z.sphx) removeZombie(z); celebrate("the Lost Pharaoh", "The Lost Pharaoh is beaten! His treasure chest has appeared at the end of the tomb.");
+      for (const z of [...zombies]) if (z.sphx) removeZombie(z); celebrate("the Lost Pharaoh", `The Lost Pharaoh is beaten! His treasure chest has appeared at the end of the tomb. Mummy trials of Egypt: ${egyTrials().filter(t => t[1]).length} of 3.`);
       setTimeout(() => toast("<i>For hundreds of years people told stories of secret rooms under the Sphinx. Explorers really found a few small tunnels in it: one behind its head and one near its tail!</i>", true), 5500); } }
     else if (far) { for (const z of [...zombies]) if (z.sphx) removeZombie(z); spxMum = null; } } }
 function readRosetta() {
@@ -2167,7 +2167,7 @@ function travel(to) {
   localStorage.setItem("sakuraworld_current", to); localStorage.setItem("sakuraworld_arrived", "1"); noSave = true; setTimeout(() => location.reload(), 1100);
 }
 let portalT = 0, portalsSeen = false, valleyTip = false, portalCool = 5; // portalCool: after you arrive, portals ignore you for 5 s so you can walk away from the pad
-const PORTAL_NEED = { egypt: 20, babylon: 25, rome: 25, samarkand: 25, china: 25 }; // quests needed to open the portal to each world
+const PORTAL_NEED = { egypt: 20, babylon: 20, rome: 20, samarkand: 20, china: 20 }; // quests needed to open the portal to each world
 const PORTAL_BOSS = { egypt: ["the Pharaoh", () => unlocked.has("crown"), "in the mummy's tomb inside the mountain"], babylon: ["the Scorpion King", () => bosses.scorpion, "under the great pyramid"], rome: ["Marduk's dragon", () => bosses.dragon, "on top of the great ziggurat"], samarkand: ["the Iron Centurion", () => bosses.centurion, "in the Colosseum"], china: ["the White Div", () => bosses.div, "in his cave in the snowy mountains"], sakura: ["the Nian beast", () => bosses.nian, "in the First Emperor's tomb"] }; // ...and the boss to beat first
 // forward or back? Portals onward to a new world shine with a tall golden beam and a gold sign; portals back are calm and blue
 const portalDeco = new WeakMap();
@@ -2181,11 +2181,16 @@ function decoratePortal(p) { const W2 = WORLDS[p.to], fwd = portalForward(p), op
   const sign = signSprite(label, fwd ? 1.0 : 0.7, fwd ? "#3a2400" : "#ffffff", calm ? "rgba(214,96,150,.85)" : fwd ? "rgba(255,210,74,.95)" : "rgba(60,80,120,.8)"); sign.position.set(p.x + 0.5, p.y + (fwd ? 8.2 : 7.6), p.z + 0.5); scene.add(sign);
   let beam = null; if (fwd && open) { beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 18, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })); beam.position.set(p.x + 0.5, p.y + 9, p.z + 0.5); scene.add(beam); }
   d = { label, sign, beam, fwd }; portalDeco.set(p, d); return d; }
+function egyTrials() { // the three mummy fights of Egypt: needed (with the Scorpion King) before the portal to Babylon opens
+  const py = st => pyramids.find(p => p.style === st), sp = sphinxSite();
+  return [["🌑 the mummies in the flooded hall under Khafre's pyramid", !!(py("khafre") && py("khafre").cleared)], ["🔺 the guardians in the Red Pyramid", !!(py("red") && py("red").cleared)],
+    ["⚰️ the Lost Pharaoh in the secret tomb under the Sphinx", !!(sp && sp.won)]]; }
+const trialsOk = to => to !== "babylon" || WORLD !== "egypt" || egyTrials().every(t => t[1]);
 function updatePortals(dt) {
   portalT -= dt;
   const ORDER = ["sakura", "egypt", "babylon", "rome", "samarkand", "china"]; // portals onward need quests (and a boss); portals back are always open
   for (const p of portals) p.need = p.home ? HOME_NEED : ORDER.indexOf(p.to) > ORDER.indexOf(WORLD) ? PORTAL_NEED[p.to] || 0 : 0;
-  for (const p of portals) { const open = !!WORLDS[p.to] && (p.opened || (questsDone >= p.need && (!p.need || !PORTAL_BOSS[p.to] || PORTAL_BOSS[p.to][1]()))), want = open ? PORTAL : PORTAL_OFF, b = get(p.x, p.y, p.z);
+  for (const p of portals) { const open = !!WORLDS[p.to] && (p.opened || (questsDone >= p.need && (!p.need || !PORTAL_BOSS[p.to] || PORTAL_BOSS[p.to][1]()) && (!p.need || (trialsOk(p.to) && !missingSpecial().length)))), want = open ? PORTAL : PORTAL_OFF, b = get(p.x, p.y, p.z);
     if (open && !p.opened) { p.opened = true; saveDirty = true; } // once a portal has opened it stays open, even if the quests start again
     if ((b === PORTAL || b === PORTAL_OFF) && b !== want) { setB(p.x, p.y, p.z, want); // locked portals sleep (grey, no sparkles) and wake up once enough quests are done
       if (open && portalsSeen) { SFX.fanfare(); toast(`🌀 The magic portal has woken up! Step on its glowing pad to travel to ${WORLDS[p.to].icon} ${WORLDS[p.to].name}.`, true); } } }
@@ -2204,7 +2209,7 @@ function updatePortals(dt) {
   const dest = WORLDS[on.to];
   if (!dest) { toast(on.to === "china" ? "🐉 This portal leads east along the Silk Road to Ming China… the gate-builders are still at work. Coming soon!" : "🌀 This portal leads somewhere new… it's still being built. Coming soon!", true); return; }
   if (!on.opened) { const B = PORTAL_BOSS[on.to], bossOk = !B || B[1]();
-    toast(`🔒 The portal to ${dest.icon} ${dest.name} opens after ${on.need} quests in this world (you have done ${questsDone})${B ? ` and once you've defeated ${B[0]} ${B[2]}${bossOk ? " ✅" : ""}` : ""}. Keep going!`, true); return; }
+    toast(`🔒 The portal to ${dest.icon} ${dest.name} opens after ${on.need} quests in this world (you have done ${questsDone})${B ? ` and once you've defeated ${B[0]} ${B[2]}${bossOk ? " ✅" : ""}` : ""}${missingSpecial().length ? `, and done this world's special quests (still to do: ${missingSpecial().map(qTitle).join(", ")})` : ""}${on.to === "babylon" && WORLD === "egypt" ? `, and beaten the mummies of Egypt: ${egyTrials().map(t => `${t[0]} ${t[1] ? "✅" : "❌"}`).join(", ")}` : ""}. Keep going!`, true); return; }
   if (TRY) { toast("🧪 Practice mode: the time gate is awake! In the real game it takes you home to Japan.", true); return; }
   if (on.home) localStorage.setItem("sakuraworld_homecoming", "1"); toast(on.home ? "🌸 Through the old time gate… HOME to Japan!" : `🌀 Off to ${dest.icon} ${dest.name}!`, true); travel(on.home ? "valley" : on.to);
 }
@@ -3977,7 +3982,7 @@ function spawnGuard() { const h = hawara;
     const zb = { pos: new THREE.Vector3(x, h.y + 1, z), vel: new THREE.Vector3(), hw: 0.3, h: 1.9, hp: 8, maxHp: 8, atkT: 0, phase: Math.random() * 6, hurtT: 0, burn: 0, groanT: 2 + Math.random() * 4, mummy: true, hawara: true, mesh: makeZombieMesh("mummy") };
     zombies.push(zb); return; } }
 // ---------- Egypt: each pyramid's own inside (Khafre's dark flooded hall, the Red Pyramid's corbelled rooms, Djoser's blue gallery, the Bent Pyramid's two levels) ----------
-const pyrSeen = {}, pyrWoke = {}; let bentBeam = null;
+const pyrSeen = {}, pyrWoke = {}, pyrMums = {}; let bentBeam = null;
 const PYR_FACTS = { khafre: "🌑 A dark hall full of pillars, half flooded by water seeping in from the Nile. You can hardly see… and something is moving in the shadows!",
   red: "🔺 Look up! Each row of stones sticks out a little further than the one below, like an upside-down staircase. That's a <b>corbelled ceiling</b>: the real Red Pyramid has three rooms like this, one after another.",
   step: "💙 The blue gallery! Under the real Step Pyramid, the architect Imhotep covered the walls with thousands of shiny blue-green tiles, made to look like woven reed mats.",
@@ -3988,20 +3993,24 @@ function pyrZone(py) { const p = player.pos, { cx, cz, y0 } = py, L = y0 - 1, in
   if (py.style === "step") return inB2(cx - 8, cx - 3, cz - 3, cz + 1, y0 - 8, y0 - 3) ? "in" : null;
   if (py.style === "bent") return inB2(cx - 3, cx + 3, cz + 2, cz + 4, y0 + 4, y0 + 7) ? "in" : null;
   return null; }
-function pyrMummy(x, y, z, tag) { const zb = { pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(), hw: 0.3, h: 1.9, hp: 8, maxHp: 8, atkT: 0.8, phase: Math.random() * 6, hurtT: 0, burn: 0,
-    groanT: 1 + Math.random() * 3, mummy: true, pyrM: tag, mesh: makeZombieMesh("mummy") }; zombies.push(zb); burst(x, y + 1, z, 0xd9cfae, 16, 2.5); }
+function pyrMummy(x, y, z, tag) { (pyrMums[tag] = pyrMums[tag] || []); const zb = { pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(), hw: 0.3, h: 1.9, hp: 8, maxHp: 8, atkT: 0.8, phase: Math.random() * 6, hurtT: 0, burn: 0,
+    groanT: 1 + Math.random() * 3, mummy: true, pyrM: tag, mesh: makeZombieMesh("mummy") }; zombies.push(zb); pyrMums[tag].push(zb); burst(x, y + 1, z, 0xd9cfae, 16, 2.5); }
 function updatePyrRooms(dt) { if (WORLD !== "egypt") return; const p = player.pos;
   for (const py of pyramids) { if (!PYR_FACTS[py.style]) continue; const zone = pyrZone(py), { cx, cz, y0 } = py;
     if (zone && !pyrSeen[py.style]) { pyrSeen[py.style] = true; toast(PYR_FACTS[py.style], true); }
-    if (!py.looted && !pyrWoke[py.style] && ((py.style === "khafre" && zone === "hall") || (py.style === "red" && zone === "guards"))) { pyrWoke[py.style] = true; SFX.groan();
+    if (!py.cleared && !pyrWoke[py.style] && ((py.style === "khafre" && zone === "hall") || (py.style === "red" && zone === "guards"))) { pyrWoke[py.style] = true; SFX.groan();
       if (py.style === "red") { for (const [a, b] of [[-1, 0], [1, 0], [0, 0.6]]) pyrMummy(cx + 0.5 + a, y0 + 1, cz - 1.5 + b, "red"); toast("🧟 The guardians of the hall wake up!"); }
       else { const spots = []; for (const i of [-6, -3, 3, 6]) for (const j of [-6, 3, 6]) spots.push([cx + i + 1.5, cz + j + 0.5]);
         spots.sort((a, b) => Math.hypot(b[0] - p.x, b[1] - p.z) - Math.hypot(a[0] - p.x, a[1] - p.z)); for (const [x, z] of spots.slice(0, 3)) pyrMummy(x, y0 - 6, z, "khafre"); } }
-    if (pyrWoke[py.style] && Math.hypot(p.x - cx, p.z - cz) > 40) { pyrWoke[py.style] = false; for (const z of [...zombies]) if (z.pyrM === py.style) removeZombie(z); }
+    const mm = pyrMums[py.style]; if (pyrWoke[py.style] && mm && mm.length && mm.every(z => !zombies.includes(z))) { const won = mm.every(z => z.hp <= 0); pyrMums[py.style] = [];
+      if (won && !py.cleared) { py.cleared = true; saveDirty = true; SFX.fanfare(); const n = egyTrials().filter(t => t[1]).length;
+        toast(`🏆 ${py.style === "red" ? "The Red Pyramid's guardians" : "The mummies of Khafre's flooded hall"} are beaten! Mummy trials of Egypt: <b>${n} of 3</b>${n < 3 ? "." : ". All done! 🎉"}`, true); }
+      else if (!won) pyrWoke[py.style] = false; }
+    if (pyrWoke[py.style] && Math.hypot(p.x - cx, p.z - cz) > 40) { pyrWoke[py.style] = false; pyrMums[py.style] = []; for (const z of [...zombies]) if (z.pyrM === py.style) removeZombie(z); }
     if (py.style === "bent") { // a shaft of sunlight falls through the skylight onto the treasure
       if (!bentBeam) { bentBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 3.2, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
         bentBeam.position.set(cx + 0.5, y0 + 6.4, cz + 3.5); scene.add(bentBeam); }
-      bentBeam.visible = sun.intensity > 0.9; if (bentBeam.visible) bentBeam.material.opacity = 0.22 + Math.sin(clock * 1.5) * 0.06; } } }
+      bentBeam.visible = tod > 0.03 && tod < NIGHT_START - 0.05; /* by the clock: under a roof the sun's light is dimmed, but the beam should still shine */ if (bentBeam.visible) bentBeam.material.opacity = 0.22 + Math.sin(clock * 1.5) * 0.06; } } }
 function pyrInteriorsV4() { // an Egypt from before: give Khafre, the Red, the Step and the Bent Pyramid their new insides (the Great Pyramid and the Sphinx stay as they are)
   const L = SEA + 4, OLD = new Set([TOMB_BRICK, TOMB_GLYPH, LAMP, AIR, BASALT, TREASURE, GOLD_BLOCK, SANDSTONE, STAIR_C + 3, 102, 103, 104, 105, 106, 107]);
   const fill = (x, y, z, b) => { if (inB(x, y, z) && OLD.has(world[I(x, y, z)])) world[I(x, y, z)] = b; };
@@ -5632,7 +5641,7 @@ function chnSpawn() { chnClear(); const q = quest; if (WORLD !== "china" || !q |
     g.add(bas); for (let k = 0; k < 4; k++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshLambertMaterial({ color: 0xf4eedc })); d.position.set(Math.cos(k * 1.57) * 0.12, 0.1, Math.sin(k * 1.57) * 0.12); g.add(d); }
     g.position.set(CUST[i].x + 0.5, CHN.L + 2.08, CUST_Z + 0.5); scene.add(g); chnObjs.push({ g }); }); }
 // ---------- Ming China, part 3: the First Emperor's tomb, its terracotta army, the Nian beast, and the time gate home ----------
-const TOMB_NEED = 12, HOME_NEED = 25; // quests in China before the tomb's gate opens, and before the time gate home wakes
+const TOMB_NEED = 12, HOME_NEED = 20; // quests in China before the tomb's gate opens, and before the time gate home wakes
 const TB = { FY: CHN.L, rooms: [[79, 104, 92, 117], [95, 104, 108, 117], [95, 120, 108, 133], [79, 120, 92, 133]], walls: [78, 103, 109, 134], mound: [68, 95, 119, 143],
   gateZ: 95, seal: 97, doors: [[93, 94, 110, 111], [101, 102, 118, 119], [93, 94, 126, 127], [85, 86, 118, 119]], portal: [85, 129],
   safe: [[79, 120], [91, 120], [79, 132], [91, 132]], pillars: [[98, 106], [98, 114], [104, 110]] };
@@ -6048,7 +6057,7 @@ function updateSamarkand(dt, night) {
 }
 function monuments() {
   const L = SEA + 4, m = [];
-  if (WORLD === "egypt") { for (const p of pyramids) { if (p.sphinx) { const sx = p.cx - 11, sz = p.cz; m.push(["the Great Sphinx", sx - 1, sz - 3, sx + 23, sz + 3, null, "It has a lion's body and a pharaoh's face, and it's about 4,500 years old!"]); }
+  if (WORLD === "egypt") { for (const p of pyramids) { if (p.sphinx) { const sx = p.cx - 11, sz = p.cz; m.push(["the Great Sphinx", sx - 1, sz - 4, sx + 30, sz + 7, null, "It has a lion's body and a pharaoh's face, and it's about 4,500 years old!"]); }
       else m.push([p.name || "the pyramid", p.cx - p.half - 1, p.cz - p.half - 1, p.cx + p.half + 1, p.cz + p.half + 1, null, p.fact]); }
     for (const [ox, oz] of EGY_OBELISKS) m.push(["the obelisk", ox - 1, oz - 1, ox + 7, oz + 1, null, "Obelisks were carved from ONE single piece of stone. Their golden tips caught the first rays of the sun."]);
     m.push(["the old temple", 38, 64, 50, 75]);
@@ -6079,7 +6088,7 @@ function monuments() {
     ["the White Div's cave", 116, 106, 144, 144, null, "In the old Persian stories, the White Div lived in a cave in the mountains, until the hero Rustam came."]);
   if (WORLD === "valley" && temple) m.push(["the torii path", 128, temple.zc - 3, temple.x0 - 1, temple.zc + 3, null, "At Fushimi Inari in Kyoto, about 10,000 red torii gates make tunnels up the mountain. Each one was given by a person or a company!"],
     ["the Temple of the Valley", temple.x0 - 3, temple.z0 - 3, temple.x1 + 3, temple.z1 + 3, null, "Japanese temples are built of wood without nails, the beams locked together like a puzzle. Hōryū-ji in Nara is over 1,300 years old!"]);
-  return m.map(([name, x0, z0, x1, z1, hole, fact]) => ({ name, x0, z0, x1, z1, hole, fact, y0: name === "the Labyrinth of Hawara" || WORLD === "samarkand" || WORLD === "china" ? 0 : name === "the great canal" ? SEA - 1 : temple && name !== "the Hanging Gardens" && GROUND_MAGIC.has(name) ? Math.max(1, temple.y - 4) : L - 1, ground: GROUND_MAGIC.has(name) || WORLD === "samarkand" }));
+  return m.map(([name, x0, z0, x1, z1, hole, fact]) => ({ name, x0, z0, x1, z1, hole, fact, y0: name === "the Labyrinth of Hawara" || (WORLD === "egypt" && (/pyramid|Pyramid|Sphinx/.test(name))) || WORLD === "samarkand" || WORLD === "china" ? 0 : name === "the great canal" ? SEA - 1 : temple && name !== "the Hanging Gardens" && GROUND_MAGIC.has(name) ? Math.max(1, temple.y - 4) : L - 1, ground: GROUND_MAGIC.has(name) || WORLD === "samarkand" }));
 }
 let MONUMENTS = null;
 const GROUND_MAGIC = new Set(["the Temple of the Valley", "the torii path", "the Hanging Gardens"]); // here even the grass and earth are magic
@@ -6432,9 +6441,16 @@ function keyQuest() { // a quest whose prize you need to beat this world's boss
   if (WORLD === "rome" && !unlocked.has("scutum") && !bosses.centurion) return "arena";
   if (WORLD === "samarkand" && !unlocked.has("starlamp") && !bosses.div) return "observatory";
   return null; }
+function questTypes() { // every kind of quest that can come up in this world right now
+  return ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful || WORLD === "valley" ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful || WORLD === "valley" ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "samarkand" ? ["caravan", "caravan", "caravan", "paper", "paper", "barter", "barter", "barter", "observatory"] : []).concat(WORLD === "china" && chq && chq.p2 ? ["dumplings", "dumplings", "porcelain", "porcelain", "kite", "kite", "compass", "compass", "junk", "junk"] : []).concat(WORLD === "babylon" ? ["gardens", "gardens", ...(babq && babq.canal && !babq.canal.done ? ["canal", "canal"] : []), ...(babq && babq.wet < 4 ? ["water", "water"] : []), ...(babq && babq.zod.length < 3 ? ["zodiac", "zodiac"] : [])] : []).concat(WORLD === "valley" && temple ? ["offering", "offering", "brew", "brew", "bell", "lanterns", "meditate", "harvest", "harvest"] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => WORLD !== "valley" || !temple || !["tower", "floor", "mine", "birds"].includes(t)); }
+const missingSpecial = () => { const ty = questTypes(); return (SPECIAL_Q[WORLD] || []).filter(t => !doneTypes.has(t) && ty.includes(t)); }; // this world's own quests you still have to do before the portal onward
+const Q_NAMES = { cave: "🕳️ the cave", tomb: "👑 the mummy's tomb", pyramid: "🔺 a pyramid treasure", water: "💧 watering the Hanging Gardens", zodiac: "✨ the star pictures", gardens: "🌺 the Hanging Gardens", canal: "🏗️ the great canal",
+  arena: "⚔️ an arena fight", race: "🏇 the chariot race", caravan: "🐪 a caravan", paper: "📜 paper making", barter: "🤝 bartering at the bazaar", observatory: "🔭 the observatory",
+  dumplings: "🥟 Grandma Wang's dumplings", porcelain: "🏺 blue-and-white porcelain", kite: "🪁 kites on the Great Wall", compass: "🧭 the south-pointing compass", junk: "🚢 the junk" };
+const qTitle = t => Q_NAMES[t] || t;
 function newQuest() {
   clearQuest();
-  const types = ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful || WORLD === "valley" ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful || WORLD === "valley" ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "samarkand" ? ["caravan", "caravan", "caravan", "paper", "paper", "barter", "barter", "barter", "observatory"] : []).concat(WORLD === "china" && chq && chq.p2 ? ["dumplings", "dumplings", "porcelain", "porcelain", "kite", "kite", "compass", "compass", "junk", "junk"] : []).concat(WORLD === "babylon" ? ["gardens", "gardens", ...(babq && babq.canal && !babq.canal.done ? ["canal", "canal"] : []), ...(babq && babq.wet < 4 ? ["water", "water"] : []), ...(babq && babq.zod.length < 3 ? ["zodiac", "zodiac"] : [])] : []).concat(WORLD === "valley" && temple ? ["offering", "offering", "brew", "brew", "bell", "lanterns", "meditate", "harvest", "harvest"] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => WORLD !== "valley" || !temple || !["tower", "floor", "mine", "birds"].includes(t)).filter(t => !quest || t !== quest.type);
+  const types = questTypes().filter(t => !quest || t !== quest.type);
   const fossilDay = (!quest || quest.type !== "fossil") && Math.random() < 0.1; // about 1 quest in 10 is a fossil hunt
   const q = { type: fossilDay ? "fossil" : pick(types), day: dayNum, done: false, n: 0, prize: pickPrize() };
   const kq = keyQuest(); if (kq && !fossilDay && q.type !== kq && questsDone >= (kq === "pyramid" ? 6 : 3) && Math.random() < 0.5) q.type = kq; // gear you need for a boss keeps coming up
@@ -6556,9 +6572,9 @@ function completeQuest() {
   const qf = questFact(q); if (qf) setTimeout(() => toast(`🎓 Did you know? ${qf}`, true), q.type === "arena" && !unlocked.has("scutum") ? 9500 : 5200); // a fun fact about what you just did
   if (q.type === "arena" && !unlocked.has("scutum")) { unlock("scutum"); setTimeout(() => { SFX.fanfare(); toast("🛡 The crowd gives you a <b>Scutum</b>, a Roman shield! Everything hurts you less now.", true); }, 4700); }
   grantTreasures(q.type === "arena" ? 14000 : 10500);
-  if (WORLD === "rome" && questsDone >= CHAMPION && !unlocked.has("laurel")) { if (bosses.centurion) setTimeout(finale, 4500); else if (questsDone === CHAMPION) setTimeout(() => toast("🏛️ 25 quests! Now beat the Iron Centurion in the Colosseum to become the Champion of Rome!", true), 4800); }
+  if (WORLD === "rome" && questsDone >= CHAMPION && !unlocked.has("laurel")) { if (bosses.centurion) setTimeout(finale, 4500); else if (questsDone === CHAMPION) setTimeout(() => toast(`🏛️ ${CHAMPION} quests! Now beat the Iron Centurion in the Colosseum to become the Champion of Rome!`, true), 4800); }
 }
-const CHAMPION = 25; // quests in Rome to become the champion and finish the game
+const CHAMPION = 20; // quests in Rome to become the champion and finish the game
 function finale() {
   unlock("laurel"); player.hp = maxHp(); saveDirty = true; SFX.fanfare();
   let n = 0; const fw = setInterval(() => { const a = Math.random() * 6.28, r = 4 + Math.random() * 6;
@@ -7224,7 +7240,7 @@ function drawTimeline(x, w, h) { // the same journey in time order: back from sa
 function showStory() { const st = STORY[WORLD]; if (!st) return false; const k = "sakuraworld_story_" + WORLD; if (localStorage.getItem(k)) return false; localStorage.setItem(k, "1");
   $("storyTitle").textContent = st[0]; $("storyText").innerHTML = st[1]; drawJourney($("storyMap")); menu = "story"; show("story"); return true; }
 function showPause() { drawJourney($("journey")); jewelRow(); $("bonusQ").classList.toggle("hidden", !(quest && quest.done)); $("swapQ").classList.toggle("hidden", !(quest && !quest.done && swapDay !== dayNum && !quest.key)); const gate = portals.find(p => p.need > 0 && WORLDS[p.to]);
-  const bossInfo = WORLD === "valley" ? " · 🌸 a calm valley: no enemies here" : WORLD === "sakura" ? (unlocked.has("crown") ? " · 👑 Pharaoh beaten" : " · 👑 Pharaoh: not beaten yet") : WORLD === "egypt" ? (bosses.scorpion ? " · 🦂 Scorpion King beaten" : ` · 🦂 Scorpion King: ${questsDone >= LAIR_NEED ? "his door is open!" : `door opens at ${LAIR_NEED} quests`}`)
+  const bossInfo = WORLD === "valley" ? " · 🌸 a calm valley: no enemies here" : WORLD === "sakura" ? (unlocked.has("crown") ? " · 👑 Pharaoh beaten" : " · 👑 Pharaoh: not beaten yet") : WORLD === "egypt" ? (bosses.scorpion ? " · 🦂 Scorpion King beaten" : ` · 🦂 Scorpion King: ${questsDone >= LAIR_NEED ? "his door is open!" : `door opens at ${LAIR_NEED} quests`}`) + ` · 🧟 mummy trials: ${egyTrials().filter(t => t[1]).length}/3`
     : WORLD === "babylon" ? (bosses.dragon ? " · 🐉 Marduk's dragon beaten" : ` · 🐉 Marduk's dragon: ${questsDone >= ZIG_NEED ? "the ziggurat gate is open!" : `the ziggurat gate opens at ${ZIG_NEED} quests`}`)
     : WORLD === "samarkand" ? (bosses.div ? " · 👹 White Div beaten" : ` · 👹 White Div: ${questsDone >= DIV_NEED ? "his cave is open!" : `his cave opens at ${DIV_NEED} quests`}`)
     : WORLD === "china" ? (bosses.nian ? " · 🐲 Nian beaten" : ` · 🐲 The Nian: ${questsDone >= TOMB_NEED ? "the tomb is open!" : `the tomb opens at ${TOMB_NEED} quests`}`)
