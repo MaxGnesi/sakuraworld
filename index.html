@@ -3706,7 +3706,7 @@ function neigh() { tone("sawtooth", 900, 520, 0.22, 0.07); setTimeout(() => tone
 function mountHorse(h) {
   if (riding || sailing || player.dead) return;
   riding = h; player.fallTop = null; h.vel.set(0, 0, 0); h.walk = 0; sprinting = false; neigh();
-  if (h.tied) { h.tied = null; saveDirty = true; tone("triangle", 500, 350, 0.1, 0.1); }
+  if (h.tied) { h.tied = null; saveDirty = true; tone("triangle", 500, 350, 0.1, 0.1); } if (h.rope) h.rope.visible = false; // untie: the rope goes too
   const [E, N] = rideWord(h);
   if (h.tame) toast(`${E} Riding ${h.name}! Double-tap W (or press the left stick) to gallop · Space jumps · Shift gets off.`);
   else { h.buckT = 1.2 + Math.random() * 1.8; toast(h.trust ? `${E} Hold on! It's starting to trust you…` : `${E} A wild ${N}! Hold on: it may throw you off. Keep trying to tame it!`); }
