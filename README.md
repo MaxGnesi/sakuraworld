@@ -34,6 +34,14 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 | Pause and controls | `H` or `Esc` | + (controls: −) |
 | Music on / off (sound effects stay on); `N` turns all sound off | `B` | |
 
+**Playing on a tablet (iPad, Android)?** Tap ▶ Tap to play. Then:
+- **Walk:** put your left thumb down anywhere in the lower left and slide. Slide past the ring to run (or gallop on a horse).
+- **Look:** drag anywhere on the right side.
+- **Use things:** tap them on the screen: villagers, horses, doors, chests, fruit, blocks to place.
+- **Buttons on the right:** ⚔️ hit, shoot or use (hold it to break blocks or charge the katana), ⬆️ jump (hold to swim up or glide; tap in mid-air for Cloud Step), ⚡ dodge, ✋ place / use, ⬇️ crouch on/off (🐎 gets off the horse, ⚓ gets off the boat), 🪞 Mirror Guard once you have the sacred mirror.
+- **Top right:** 🗺️ map, 🐟 eat a fish, 🎒 inventory, ⏸ pause. Tap a hotbar slot to pick it (tap it again for an empty hand).
+- A controller paired to the tablet works too: the touch buttons hide while it's connected.
+
 **Playing on a laptop?** You don't need the right click. The left click does the right thing for what you look at and hold:
 - Click a **villager, merchant, horse or pet** to talk, trade, ride or pat it.
 - With a **block in your hand**, a quick click **places** it. **Hold** the click a moment to **break** a block instead.

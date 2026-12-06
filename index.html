@@ -2,12 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Sakura Ancient World</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, sans-serif; color: #fff; user-select: none; }
   canvas { display: block; }
   #hud { position: fixed; inset: 0; pointer-events: none; }
+  #touch { position: fixed; inset: 0; display: none; touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  body.touchOn, body.touchOn canvas { touch-action: none; -webkit-user-select: none; } body.touchOn #hotbar { pointer-events: auto; } body.touchOn #cross { display: block; }
+  #tStick { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; border: 3px solid rgba(255,255,255,.4); background: rgba(0,0,0,.2); display: none; pointer-events: none; }
+  #tKnob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgba(255,255,255,.5); }
+  #tHint { position: absolute; left: 7%; bottom: 22%; color: rgba(255,255,255,.55); font: 600 15px system-ui; pointer-events: none; text-align: center; }
+  .tb { position: absolute; width: 64px; height: 64px; border-radius: 50%; background: rgba(0,0,0,.38); border: 2px solid rgba(255,255,255,.5); font-size: 28px; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  .tb.big { width: 86px; height: 86px; font-size: 38px; } .tb.on, .tt.on { background: rgba(255,205,90,.55); } .tb.lock { border-color: #ffd54a; background: rgba(255,205,90,.35); }
+  #tTop { position: absolute; top: 46px; right: 8px; display: flex; gap: 8px; } .tt { width: 50px; height: 50px; border-radius: 12px; background: rgba(0,0,0,.4); border: 2px solid rgba(255,255,255,.45); font-size: 26px; display: flex; align-items: center; justify-content: center; touch-action: none; }
   #cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); }
   #cross::before, #cross::after { content: ""; position: absolute; background: rgba(255,255,255,.85); mix-blend-mode: difference; }
   #cross::before { left: 10px; top: 0; width: 2px; height: 22px; }
@@ -91,6 +99,11 @@
 </style>
 </head>
 <body>
+<div id="touch"><div id="tStick"><div id="tKnob"></div></div><div id="tHint">👍 put your thumb here<br>and slide to walk</div>
+  <div class="tb big" id="tAct" style="right:118px;bottom:96px">⚔️</div><div class="tb big" id="tJump" style="right:18px;bottom:44px">⬆️</div>
+  <div class="tb" id="tDodge" style="right:28px;bottom:150px">⚡</div><div class="tb" id="tUse" style="right:212px;bottom:28px">✋</div>
+  <div class="tb" id="tSneak" style="right:128px;bottom:14px">⬇️</div><div class="tb" id="tMirror" style="right:212px;bottom:118px">🪞</div>
+  <div id="tTop"><div class="tt" id="tMap">🗺️</div><div class="tt" id="tEat">🐟</div><div class="tt" id="tInv">🎒</div><div class="tt" id="tPause">⏸</div></div></div>
 <div id="hud" class="hidden">
   <div id="wateroverlay"></div>
   <div id="cross"></div>
@@ -5951,6 +5964,37 @@ function weaponSnd(it, hit) { if (!ac || muted) return; const { shape, ring, woo
   if (ring) for (const [r, v, d] of [[1, 0.07, shape === "blunt" ? 0.35 : 0.28], [2.76, 0.035, 0.14], [5.4, 0.015, 0.07]]) { const o = oscA("sine", ring * r), og = ac.createGain(); o.connect(og); og.connect(ac.destination); envG(og, h, 0.002, v * (shape === "blunt" ? 0.7 : 1), 0, d); o.start(h); o.stop(h + d + 0.05); } // the metal rings
   if (shape === "pole") { const o = oscA("square", 320), og = ac.createGain(); o.frequency.exponentialRampToValueAtTime(160, h + 0.06); o.connect(og); og.connect(ac.destination); envG(og, h, 0.002, 0.06, 0, 0.07); o.start(h); o.stop(h + 0.12); } // the thrust
   if (/sakura/.test(it.key || "")) [1568, 2093].forEach((f, i) => { const o = oscA("sine", f), og = ac.createGain(); o.connect(og); og.connect(ac.destination); envG(og, h + 0.06 + i * 0.07, 0.005, 0.04, 0, 0.3); o.start(h); o.stop(h + 0.6); }); }
+// ---------- Tablets and phones: a thumbstick where your left thumb lands, drag to look, tap things to use them, big buttons on the right ----------
+let touchOn = false, padNow = false, tShown = null; const tState = { stick: null, look: null, sneak: false };
+function touchMode(on) { if (touchOn === on) return; touchOn = on; document.body.classList.toggle("touchOn", on); if (on) { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight); $("play").textContent = "▶ Tap to play"; } }
+if (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches) touchMode(true);
+addEventListener("touchstart", () => touchMode(true), { passive: true, capture: true });
+function tapAt(x, y) { if (!playing || player.dead) return; // tap something on the screen: aim there for a moment, and click it
+  const v = new THREE.Vector3((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize(), y0 = yaw, p0 = pitch;
+  yaw = Math.atan2(-v.x, -v.z); pitch = Math.asin(Math.max(-1, Math.min(1, v.y))); try { leftDown(false); leftUp(); } finally { yaw = y0; pitch = p0; } }
+{ const TL = $("touch"), R0 = 60;
+  TL.addEventListener("pointerdown", e => { if (e.target !== TL) return; e.preventDefault();
+    if (e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.3 && !tState.stick) { tState.stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; const st = $("tStick"); st.style.display = "block"; st.style.left = e.clientX + "px"; st.style.top = e.clientY + "px"; $("tKnob").style.transform = ""; $("tHint").style.display = "none"; }
+    else if (!tState.look) tState.look = { id: e.pointerId, x: e.clientX, y: e.clientY, t0: performance.now(), moved: 0 }; });
+  TL.addEventListener("pointermove", e => { const st = tState.stick, l = tState.look;
+    if (st && e.pointerId === st.id) { let dx = e.clientX - st.x, dy = e.clientY - st.y; const d = Math.hypot(dx, dy); if (d > R0) { dx *= R0 / d; dy *= R0 / d; }
+      pad.mx = dx / R0; pad.mz = -dy / R0; sprinting = d > R0 * 1.2; $("tKnob").style.transform = `translate(${dx}px,${dy}px)`; } // slide past the ring: run (or gallop)
+    if (l && e.pointerId === l.id) { const dx = e.clientX - l.x, dy = e.clientY - l.y; l.x = e.clientX; l.y = e.clientY; l.moved += Math.abs(dx) + Math.abs(dy); yaw -= dx * 0.0065; pitch = Math.max(-1.55, Math.min(1.55, pitch - dy * 0.0065)); } });
+  const end = e => { const st = tState.stick, l = tState.look;
+    if (st && e.pointerId === st.id) { tState.stick = null; pad.mx = pad.mz = 0; sprinting = false; $("tStick").style.display = "none"; }
+    if (l && e.pointerId === l.id) { tState.look = null; if (e.type === "pointerup" && l.moved < 14 && performance.now() - l.t0 < 350) tapAt(e.clientX, e.clientY); } };
+  TL.addEventListener("pointerup", end); TL.addEventListener("pointercancel", end);
+  const btn = (id, down, up) => { const b = $(id); b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); b.classList.add("on"); if (playing) down(); });
+    const u = () => { if (!b.classList.contains("on")) return; b.classList.remove("on"); if (up) up(); }; b.addEventListener("pointerup", u); b.addEventListener("pointercancel", u); b.addEventListener("pointerleave", u); };
+  btn("tAct", () => leftDown(false), () => leftUp());                      // hit, shoot, use… hold it to break blocks or charge the katana
+  btn("tJump", () => { pad.jump = true; cloudStep(); }, () => { pad.jump = false; }); // hold to swim up or glide
+  btn("tDodge", () => dodge()); btn("tUse", () => secondary()); btn("tMirror", () => mirrorGuard());
+  btn("tSneak", () => { if (riding) dismount(); else if (sailing) leaveJunk(); else { tState.sneak = !tState.sneak; pad.sneak = tState.sneak; $("tSneak").classList.toggle("lock", tState.sneak); } });
+  btn("tMap", () => toggleMap()); btn("tEat", () => eatFish()); btn("tInv", () => openMenu("inv")); btn("tPause", () => pauseGame());
+  $("hotbar").addEventListener("pointerdown", e => { if (!touchOn || !playing) return; const sl = e.target.closest(".slot"); if (!sl) return; e.preventDefault(); const i = [...$("hotbar").children].indexOf(sl); if (i >= 0) selectSlot(i, true); }); }
+function touchFrame() { if (!touchOn) return; const show = playing && !padNow;
+  if (show !== tShown) { tShown = show; $("touch").style.display = show ? "block" : "none"; if (!show) { tState.stick = tState.look = null; pad.mx = pad.mz = 0; pad.jump = false; $("tStick").style.display = "none"; } }
+  if (show) { const m = unlocked.has("yata") ? "flex" : "none"; if ($("tMirror").style.display !== m) $("tMirror").style.display = m; const sk = riding ? "🐎" : sailing ? "⚓" : "⬇️"; if ($("tSneak").textContent !== sk) $("tSneak").textContent = sk; } }
 // ---------- one-button clicks (laptops): the left click does the right thing for what you look at and hold ----------
 const USABLE = new Set([STEAMER, KILN, POTWHEEL, FORGE, STALL, KETTLE, OFFERING, BELL, TORO, TORO_LIT, SCREW, ROSETTA, PAPERVAT, SEXTANT, CAMPFIRE, CHEST, TREASURE, BED]);
 function smartKind() { // "now": use it at once (people, animals), "tap": a quick click uses or places, holding breaks; null: hit / mine / shoot as usual
@@ -6904,7 +6948,7 @@ renderer.domElement.addEventListener("mousedown", e => { if (document.pointerLoc
 addEventListener("mouseup", e => { if (e.button === 0) leftUp(); });
 addEventListener("contextmenu", e => e.preventDefault());
 function show(id) { for (const s of ["title", "pause", "dead", "inv", "forge", "shop", "help", "finale", "back", "story", "djinn"]) $(s).classList.toggle("hidden", s !== id); $("hud").classList.toggle("hidden", id === "title"); }
-function lock() { audio(); renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock(); }
+function lock() { audio(); if (touchOn) { padStart(); try { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {}); } catch (_) {} return; } renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock(); }
 const STORY = {
   sakura: ["📜 The Time Gate", "Long ago, high in the mountains of old Japan, a strange gate opened <b>in time</b>. Through it fell a whole tomb from faraway Egypt, with a <b>Pharaoh mummy</b> inside, and it sank deep into the mountain. Since then the gate near the start has been asleep.<br><br>Defeat the Pharaoh, win his crown and do 20 quests: the gate will wake and carry you along the <b>Silk Road through time</b>, to the pyramids of Egypt, to Babylon and to Rome!<br><br>The monks of <b>Sakura Valley</b> (through the cherry-blossom portal) have kept the secret of the gate for a thousand years. Visit their temple: they prepare brave travellers for the journey.<br><br><small>Japan really was the far end of the Silk Road: in Nara, a treasure house 1,250 years old still keeps glass from Persia.</small>"],
   valley: ["🌸 Sakura Valley", "A gentle valley in old Japan, where no enemy ever comes. For a thousand years the monks of its temple have kept the <b>secret of the time gate</b>. They can't open it themselves: only beating the Pharaoh wakes it. But they know the journey through time is dangerous.<br><br>So they guard Japan's <b>Three Sacred Treasures</b> for brave travellers. Do the Valley's quests, and the monks will share the treasures with you and teach you their <b>special moves</b>, to protect you in every world and against every boss."],
@@ -7006,7 +7050,7 @@ $("newworld").onclick = () => { const nm = WORLDS[WORLD].name; // start this wor
   noSave = true; localStorage.removeItem(SAVE_KEY);
   try { const bk = { egypt: "scorpion", babylon: "dragon", rome: "centurion", samarkand: "div" }[WORLD], pr = JSON.parse(localStorage.getItem(PROFILE_KEY)); if (bk && pr && pr.bosses) { delete pr.bosses[bk]; localStorage.setItem(PROFILE_KEY, JSON.stringify(pr)); } } catch (_) {} // its boss comes back too
   location.reload(); };
-if (matchMedia("(pointer: coarse)").matches) $("note").textContent = "SakuraWorld needs a keyboard and mouse: play it on a laptop or computer.";
+if (matchMedia("(pointer: coarse)").matches) $("note").textContent = "📱 On a tablet: put your left thumb down and slide to walk (slide far to run), drag with the right to look, tap things to use them. Buttons: ⚔️ hit (hold to break), ⬆️ jump, ⚡ dodge, ✋ place, ⬇️ crouch.";
 
 // ---------- Save / load (in this browser) ----------
 let noSave = !!TRY; // set while a loaded file takes over, so the old world isn't saved on top of it
@@ -7142,7 +7186,7 @@ jumpLabel();
 function pollPad(dt) {
   const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
   padHint(!!gp);
-  if (!gp) { pad.jump = false; pad.mx = pad.mz = 0; $("padCursor").style.display = "none"; return; }
+  padNow = !!gp; if (!gp) { if (!touchOn) { pad.jump = false; pad.mx = pad.mz = 0; } $("padCursor").style.display = "none"; return; }
   const raw = gp.buttons.map(b => !!(b && b.pressed)), now = raw.slice(); if (jumpBtn !== 1) { now[1] = raw[jumpBtn]; now[jumpBtn] = raw[1]; } // the chosen jump button swaps places with A
   const wasPrev = padPrev, down = i => now[i] && !wasPrev[i], up = i => !now[i] && wasPrev[i];
   const ax = [0, 1, 2, 3].map(i => deadZone(gp.axes[i] || 0));
@@ -7316,7 +7360,7 @@ function frame(now) {
   dodgeT -= dt; dodgeCool -= dt; if (flurryT > 0) { flurryT -= dt; cool -= dt * 0.7; } $("flurry").style.opacity = flurryT > 0 ? Math.min(1, flurryT * 2) : 0; // in a flurry your sword is as fast as ever
   if (playing) { const n = Math.ceil(sdt / 0.02); for (let i = 0; i < n; i++) night = step(sdt / n); }
   { const quiet = !playing && !menu; if (ac && quiet && ac.state === "running") ac.suspend(); else if (ac && !quiet && ac.state === "suspended") ac.resume(); } // paused: total silence
-  updateMusic(dt); updateCrowd(dt);
+  updateMusic(dt); updateCrowd(dt); touchFrame();
   renderFrame(night);
   requestAnimationFrame(frame);
 }
