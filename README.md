@@ -24,7 +24,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 | Charged slash (katana): hold, then let go | Hold left click | Hold ZR |
 | Place a block, use doors, chests, bed, forge, campfire | Right click, **or just left click** (see below), or `Shift` + left click | ZL |
 | Climb on a horse / get off | Click it / `Shift` | ZL / B |
-| Zoom in / out a little | `+` / `-`, or pinch on a laptop touchpad | |
+| Zoom in / out a little (gentle: a touch closer, or a bit wider to see more) | `+` / `-`, or pinch on a laptop touchpad | |
 | Choose an item | `1`–`9` or the mouse wheel | L / R |
 | Empty hand (put away what you hold, so a click can't place a block) | `G`, or press the same number again | |
 | Inventory | `E` | X |
@@ -169,7 +169,7 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
 | 🏜️ Egypt | Copper khopesh, sling | Iron, gold and lapis khopesh, Spear of Horus (long reach), Golden Bow of Ra, Staff of Ra (from Khafre's maze) |
 | 🦁 Babylon | Wooden mace, Babylonian bow | Iron sickle-sword (sapara), golden mace, lapis sickle-sword, composite bow |
 | 🏛️ Rome | Rudis (wooden gladius), Roman bow | Iron gladius, gold spatha (long reach), imperial gladius, crossbow, pilum javelins (1 iron = 4, pick them up again) |
-| 🕌 Samarkand | Wooden sabre (a curved shamshir), horse archer's bow | Iron shamshir (deeply curved Persian sabre with a gold cross-guard), golden ox-head mace (gurz), Damascus sabre, Timurid recurve bow |
+| 🕌 Samarkand | Wooden sabre (a curved shamshir), horse archer's bow | Iron shamshir (deeply curved Persian sabre with a gold cross-guard), golden ox-head mace (gurz, an ox head with horns), Damascus sabre, Timurid recurve bow (all Samarkand bows are short Turkic recurve bows) |
 
 Each world also keeps its own buildings, animals and quest count. The pause screen shows how close you are to the next portal.
 

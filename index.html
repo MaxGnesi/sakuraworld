@@ -4922,11 +4922,20 @@ function buildHeld() {
   } else if (it.tool === "pick") {
     const g = new THREE.Group(), handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.05), new THREE.MeshLambertMaterial({ color: 0x7a5530 }));
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.07), new THREE.MeshLambertMaterial({ color: it.color })); head.position.y = 0.24;
-    g.add(handle, head); g.rotation.set(-0.3, 0, -0.35); held.add(g);
+    g.add(handle, head);
+    g.rotation.set(-0.3, 0, -0.35); held.add(g);
   } else if (it.mace) { // a mace: a wooden handle with a heavy round head
     const g = new THREE.Group(), handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.55, 0.05), new THREE.MeshLambertMaterial({ color: 0x7a5530 }));
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshLambertMaterial({ color: it.color, emissive: it.wood ? 0 : 0x221800 })); head.position.y = 0.3;
-    g.add(handle, head); g.rotation.set(-0.3, 0, -0.35); held.add(g);
+    g.add(handle, head);
+    if (it.key === "gurz") { // the gurz: Rustam's mace, its head an ox with horns
+      const gold = head.material, ivory = new THREE.MeshLambertMaterial({ color: 0xf0e6cc }), dark = new THREE.MeshBasicMaterial({ color: 0x2a1a08 });
+      head.scale.set(0.85, 0.95, 1.1); const snout = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.07), gold); snout.position.set(0, 0.26, 0.1); g.add(snout);
+      for (const sx of [-1, 1]) { const horn = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.12, 0.028), ivory); horn.position.set(sx * 0.1, 0.4, 0); horn.rotation.z = -sx * 0.7; g.add(horn);
+        const tip = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.06, 0.022), ivory); tip.position.set(sx * 0.15, 0.46, 0); tip.rotation.z = sx * 0.3; g.add(tip);
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, 0.01), dark); eye.position.set(sx * 0.04, 0.33, 0.09); g.add(eye); }
+      const ring = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.07), gold); ring.position.y = 0.2; g.add(ring); g.scale.setScalar(0.8); g.position.set(-0.03, -0.14, 0); }
+    g.rotation.set(-0.3, 0, -0.35); held.add(g);
   } else if (it.spear || it.javelin) { // a long spear or a pilum
     const g = new THREE.Group(), shaft = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.95, 0.035), new THREE.MeshLambertMaterial({ color: 0x8a6a3a }));
     const tip = new THREE.Mesh(new THREE.BoxGeometry(0.06, it.javelin ? 0.22 : 0.16, 0.03), new THREE.MeshLambertMaterial({ color: it.javelin ? 0xc8d0da : it.color, emissive: it.spear ? 0x332200 : 0 })); tip.position.y = 0.55;
@@ -5001,6 +5010,14 @@ function buildHeld() {
     g.rotation.set(-0.3, 0.55, -0.35); held.add(g); // turned so the sharp edge leads the swing (a slash cuts with the edge, not the flat)
   } else if (it.tool === "shuriken") {
     const m = shurikenMesh(0.17); m.rotation.set(-0.35, 0.45, 0.3); m.position.set(-0.05, 0.05, 0); held.add(m);
+  } else if (it.tool === "bow" && it.world === "samarkand") { // a Turkic recurve bow: short, bowed limbs whose tips curl forward, a bone grip
+    const wood = new THREE.MeshLambertMaterial({ color: it.color }), g = new THREE.Group(), P = [];
+    for (let i = 0; i <= 16; i++) { const t = i / 8 - 1, a = Math.abs(t); P.push([-0.1 * (1 - t * t) + (a > 0.72 ? 0.11 * ((a - 0.72) / 0.28) ** 2 : 0), t * 0.32]); }
+    for (let i = 0; i < 16; i++) { const [x1, y1] = P[i], [x2, y2] = P[i + 1], l = Math.hypot(x2 - x1, y2 - y1);
+      const sg = new THREE.Mesh(new THREE.BoxGeometry(0.034, l + 0.008, 0.03), wood); sg.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0); sg.rotation.z = -Math.atan2(x2 - x1, y2 - y1); g.add(sg); }
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.09, 0.042), new THREE.MeshLambertMaterial({ color: 0xe8dcc0 })); grip.position.set(-0.1, 0, 0); g.add(grip);
+    const [tx, ty] = P[0]; const str = new THREE.Mesh(new THREE.BoxGeometry(0.007, ty * -2, 0.007), new THREE.MeshBasicMaterial({ color: 0xeeeeee })); str.position.set(tx, 0, 0); g.add(str);
+    g.scale.setScalar(0.85); g.position.set(-0.02, 0.06, 0); g.rotation.set(0, 0.3, 0.2); held.add(g);
   } else if (it.tool === "hand") { // nothing in your hand
   } else { // a yumi: a tall Japanese bow, held below the middle
     const wood = new THREE.MeshLambertMaterial({ color: it.color, emissive: it.glow ? 0x332200 : 0 }), g = new THREE.Group();
@@ -5017,7 +5034,8 @@ const hex = c => "#" + c.toString(16).padStart(6, "0");
 const swordStyle = it => it.world === "egypt" ? "khopesh" : it.world === "babylon" ? "sapara" : it.world === "rome" ? "gladius" : it.world === "samarkand" ? "shamshir" : "katana"; // each world's own sword shape
 function swordCanvas(it) { // a katana: curved blade, round guard, wrapped handle (other worlds: their own shapes)
   const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.lineCap = "round"; const st = swordStyle(it);
-  if (it.mace) { x.lineWidth = 3; x.strokeStyle = "#7a5530"; x.beginPath(); x.moveTo(5, 28); x.lineTo(20, 13); x.stroke(); x.fillStyle = hex(it.color); x.fillRect(17, 4, 11, 11); x.strokeStyle = "#00000055"; x.lineWidth = 1; x.strokeRect(17, 4, 11, 11); return c; }
+  if (it.mace) { x.lineWidth = 3; x.strokeStyle = "#7a5530"; x.beginPath(); x.moveTo(5, 28); x.lineTo(20, 13); x.stroke(); x.fillStyle = hex(it.color); x.fillRect(17, 4, 11, 11); x.strokeStyle = "#00000055"; x.lineWidth = 1; x.strokeRect(17, 4, 11, 11);
+    if (it.key === "gurz") { x.strokeStyle = "#f0e6cc"; x.lineWidth = 2; x.beginPath(); x.moveTo(17, 5); x.lineTo(13, 1); x.moveTo(28, 5); x.lineTo(31, 1); x.stroke(); x.fillStyle = "#2a1a08"; x.fillRect(19, 8, 2, 2); x.fillRect(24, 8, 2, 2); } return c; }
   if (st !== "katana") { const grip = it.wood ? "#a07a50" : "#5a3a1a";
     x.lineWidth = st === "gladius" ? 6 : 4; x.strokeStyle = hex(it.color); x.beginPath();
     if (st === "gladius") { x.moveTo(12, 20); x.lineTo(27, 5); } else if (st === "shamshir") { x.moveTo(12, 20); x.quadraticCurveTo(29, 19, 29, 3); } else if (st === "khopesh") { x.moveTo(12, 20); x.lineTo(20, 12); x.quadraticCurveTo(28, 2, 30, 12); } else { x.moveTo(12, 20); x.lineTo(17, 15); x.quadraticCurveTo(26, 4, 30, 9); }
@@ -5033,6 +5051,8 @@ function swordCanvas(it) { // a katana: curved blade, round guard, wrapped handl
 }
 function bowCanvas(it) { // a yumi: tall, with the grip below the middle
   const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"); x.lineCap = "round";
+  if (it.world === "samarkand") { x.lineWidth = 3; x.strokeStyle = hex(it.color); x.beginPath(); x.moveTo(20, 3); x.quadraticCurveTo(13, 3, 13, 9); x.quadraticCurveTo(8, 16, 13, 23); x.quadraticCurveTo(13, 29, 20, 29); x.stroke(); // a recurve: the tips curl forward
+    x.lineWidth = 1; x.strokeStyle = "#eee"; x.beginPath(); x.moveTo(19, 4); x.lineTo(19, 28); x.stroke(); x.lineWidth = 4; x.strokeStyle = "#e8dcc0"; x.beginPath(); x.moveTo(10, 15); x.lineTo(10, 18); x.stroke(); return c; }
   x.lineWidth = 3; x.strokeStyle = hex(it.color); x.beginPath(); x.moveTo(5, 1); x.quadraticCurveTo(26, 12, 7, 31); x.stroke();
   x.lineWidth = 1; x.strokeStyle = "#eee"; x.beginPath(); x.moveTo(5, 1); x.lineTo(7, 31); x.stroke();
   x.lineWidth = 4; x.strokeStyle = "#b02a2a"; x.beginPath(); x.moveTo(15, 19); x.lineTo(14, 22); x.stroke();
@@ -5221,8 +5241,8 @@ addEventListener("keydown", e => {
   if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code[5] - 1, !e.repeat);
   if (e.code === "KeyG" && !e.repeat && playing) toggleHand();
   if (e.code === "KeyM" && !e.repeat && playing) toggleMap();
-  if (playing && (e.code === "Minus" || e.code === "NumpadSubtract")) zoomBy(4);
-  if (playing && (e.code === "Equal" || e.code === "NumpadAdd")) zoomBy(-4);
+  if (playing && (e.code === "Minus" || e.code === "NumpadSubtract")) zoomBy(2);
+  if (playing && (e.code === "Equal" || e.code === "NumpadAdd")) zoomBy(-2);
   if (playing && e.code === "Digit0" && e.ctrlKey) { e.preventDefault(); zoomBy(72 - fovBase); }
   if (e.code === "KeyF" && !e.repeat && playing) eatFish();
   if (e.code === "KeyQ" && !e.repeat && playing) dodge();
@@ -5235,10 +5255,11 @@ const releaseKeys = () => { for (const k in keys) keys[k] = false; sprinting = f
 addEventListener("blur", releaseKeys); document.addEventListener("visibilitychange", () => { if (document.hidden) releaseKeys(); });
 document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement) releaseKeys(); });
 // gentle zoom: the - and + keys, or pinch on a laptop touchpad (the browser sends that as Ctrl + wheel). It only changes the view a little
-let fovBase = Math.max(58, Math.min(84, +localStorage.getItem("sakuraworld_fov") || 72)), zoomTipT = 0;
-function zoomBy(step) { const f = Math.max(58, Math.min(84, fovBase + step)); if (f === fovBase) return; fovBase = f; localStorage.setItem("sakuraworld_fov", f);
-  const now = performance.now(); if (now > zoomTipT) { zoomTipT = now + 1500; toast(f < 72 ? "🔍 Zoomed in a little" : f > 72 ? "🔭 Zoomed out a little" : "👁️ Normal view"); } }
-addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); if (playing) zoomBy(Math.sign(e.deltaY) * 2); return; } if (playing) selectSlot(sel + Math.sign(e.deltaY)); }, { passive: false });
+const FOV_MIN = 66, FOV_MAX = 82; // gentle: a touch closer, or a bit wider to see more around you (normal is 72)
+let fovBase = Math.max(FOV_MIN, Math.min(FOV_MAX, +localStorage.getItem("sakuraworld_fov") || 72)), zoomTipT = 0;
+function zoomBy(step) { const f = Math.max(FOV_MIN, Math.min(FOV_MAX, fovBase + step)); if (f === fovBase) return; fovBase = f; localStorage.setItem("sakuraworld_fov", f);
+  const now = performance.now(); if (now > zoomTipT) { zoomTipT = now + 1500; toast(f === FOV_MIN ? "🔍 Zoomed in (as close as it goes)" : f === FOV_MAX ? "🔭 Wide view (as wide as it goes)" : f < 72 ? "🔍 A little closer" : f > 72 ? "🔭 A little wider" : "👁️ Normal view"); } }
+addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); if (playing) zoomBy(Math.sign(e.deltaY)); return; } if (playing) selectSlot(sel + Math.sign(e.deltaY)); }, { passive: false });
 addEventListener("mousemove", e => { if (document.pointerLockElement !== renderer.domElement) return;
   yaw -= e.movementX * 0.0024; pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * 0.0024)); });
 renderer.domElement.addEventListener("mousedown", e => { if (document.pointerLockElement !== renderer.domElement) return; if (e.button === 0) leftDown(e.shiftKey); if (e.button === 2) secondary(); });
