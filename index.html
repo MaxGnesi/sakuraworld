@@ -296,7 +296,7 @@ const PAINT0 = 102; // six Egyptian wall paintings: 102..107 (Eye of Horus, ankh
 const SCREW = 108; // the Archimedes screw of the great canal
 const TILE_BLUE = 109, DOME = 110, MAJOLICA = 111, KUFIC = 112, MELON = 113, GRAPE = 114, MULBERRY = 115, CARPET = 116, SUZANI = 117, PAPERVAT = 118, SEXTANT = 119, SACK = 120, SPICE = 121, GRAIN = 122, SILKBOLT = 123;
 const KARST = 124, PADDY = 125, BAMBOO = 126, BAMBOO_LEAVES = 127, ROOF_GREY = 128, ROOF_GOLD = 129, WALLBRICK = 130, PORCELAIN = 131, REDLANTERN = 132, PLASTER = 133, STEAMER = 134, KILN = 135, POTWHEEL = 136, KAOLIN = 137; // Ming China // Samarkand: turquoise tiles, dome tiles, star mosaic, kufic brick, melons, vines, mulberry, carpets, embroidery, the paper vat, the observatory arc
-const PORTCULLIS = 138, CHN_DOOR = 139, ICE_DOOR = 140, BUDDHA_GOLD = 141, LOTUS = 142, SPX0 = 143, SARCOPH = 151; // the Sphinx's secret alphabet (8 signs, 143-150) · a lost pharaoh's golden coffin // Rome: the iron portcullis of the Colosseum gates · China: a red lacquered door with golden studs
+const PORTCULLIS = 138, CHN_DOOR = 139, ICE_DOOR = 140, BUDDHA_GOLD = 141, LOTUS = 142, SPX0 = 143, SARCOPH = 151, NUM0 = 152; // NUM0..NUM0+4: the Pantheon's Roman numerals I V X L C // the Sphinx's secret alphabet (8 signs, 143-150) · a lost pharaoh's golden coffin // Rome: the iron portcullis of the Colosseum gates · China: a red lacquered door with golden studs
 const isPaint = b => b >= PAINT0 && b < PAINT0 + 6; // Sakura Valley: fruit, the tea kettle, the offering box, the temple bell, raked zen sand, stone lanterns // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
 let tomb = null; // the mummy's tomb: a labyrinth deep in the mountain
 const TRANSP = { [PORTCULLIS]: 1, [BAMBOO]: 1, [BAMBOO_LEAVES]: 1, [GRAPE]: 1, [MULBERRY]: 1, [ROSE]: 1, [LILY]: 1, [IRIS]: 1, [JASMINE]: 1, [PEACH]: 1, [MIKAN]: 1, [BERRY]: 1, [TEA]: 1, [PAPYRUS]: 1, [CAMPFIRE]: 1, [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
@@ -1724,6 +1724,7 @@ function makeVillagers2() {
     addVillager({ role: "bather", kind: "sit", at: [158.5, L + 0.25, 92.5], yaw: 0 });
     for (let i = 0; i < 4; i++) addVillager({ role: "citizen_rome", kind: "walk", at: vSpot(95, R, 14, L + 2), anchor: [95, R], r: 14, maxY: L + 2 });
     for (let i = 0; i < 2; i++) addVillager({ role: "citizen_rome", kind: "walk", at: vSpot(94, 45, 5, L + 2), anchor: [94, 45], r: 5, maxY: L + 2 });
+    if (romq) { addVillager({ role: "citizen_rome", kind: "stand", at: [68.5, L + 1, R - 7.5], yaw: 0 }); addVillager({ role: "citizen_rome", kind: "stand", at: [74.5, L + 1, R - 4.5], yaw: Math.PI / 2 }); } // the cook behind the counter, and the mosaic maker
     for (const dz of [-2.5, 2.5]) { const x = c.cx - c.ao - 2, z = R + dz; addVillager({ role: "legion", kind: "stand", at: [x + 0.5, surfaceY(x, Math.floor(z)), z], yaw: -Math.PI / 2 }); }
     const seats = [], top = (x, z) => surfaceY(x, z);
     for (let k = 0; k < 4000 && seats.length < 80; k++) { const x = c.cx - c.ao + Math.floor(Math.random() * 2 * c.ao), z = c.cz - c.bo + Math.floor(Math.random() * 2 * c.bo);
@@ -2137,11 +2138,157 @@ function addBaths() { // the thermae: a brick bath house with a mosaic floor, a 
 let bathT = 0, bathTip = false;
 function updateBaths(dt) { // steam rises from the hot bath; sitting in it slowly fills your hearts
   if (WORLD !== "rome") return; const [hx0, hx1, hz0, hz1] = ROME.baths.hot, p = player.pos;
-  if (Math.hypot(p.x - 161, p.z - 108) < 32 && Math.random() < dt * 14) burst(hx0 + Math.random() * (hx1 - hx0 + 1), ROME.L + 1, hz0 + Math.random() * (hz1 - hz0 + 1), 0xf4f4f4, 1, 0.7);
+  const cold = quest && !quest.done && quest.type === "baths";
+  if (!cold && Math.hypot(p.x - 161, p.z - 108) < 32 && Math.random() < dt * 14) burst(hx0 + Math.random() * (hx1 - hx0 + 1), ROME.L + 1, hz0 + Math.random() * (hz1 - hz0 + 1), 0xf4f4f4, 1, 0.7);
   if (!player.dead && inWater(player) && p.x >= hx0 && p.x < hx1 + 1 && p.z >= hz0 && p.z < hz1 + 1) { bathT += dt;
-    if (!bathTip) { bathTip = true; toast("♨️ A hot Roman bath! Relax here and your hearts slowly fill up."); }
+    if (!bathTip) { bathTip = true; toast(cold ? "🥶 Brrr! The hot bath has gone <b>cold</b>. The fire under it needs coal: find the furnace behind the bath house (south side)." : "♨️ A hot Roman bath! Relax here and your hearts slowly fill up."); } if (cold) return;
     if (bathT >= 1 && player.hp < maxHp()) { bathT = 0; player.hp = Math.min(maxHp(), player.hp + 1); } } else { bathT = 0; bathTip = false; }
 }
+// ---------- Rome: the aqueduct, the baths' furnace, the mosaic workshop, the thermopolium, the Pantheon's numeral lock, the Colosseum's hypogeum ----------
+let romq = null; // { aq: { gaps, done }, mos: { pat, tiles }, pan: { w, open, looted, chest }, hyp: { chest, looted } }
+const AQ = { y: ROME.L + 10, z0: 11, z1: 14, xs: [47, 71, 95, 119] }; // where the aqueduct has crumbled (each hole is 2 blocks long)
+const FURN = [161, ROME.L + 1, 114]; // the praefurnium: the fire under the hot bath
+const MOS = { x0: 75, z0: 52, N: 4, cols: [MARBLE, BASALT, BRICK, GLAZED], names: ["white", "black", "red", "blue"] }; // the mosaic workshop (a villa on the road)
+const MOS_PATS = [["0220", "2112", "2112", "0220"], ["3333", "0303", "3030", "0000"], ["0110", "1331", "1331", "0110"], ["2002", "0330", "0330", "2002"]];
+const POP = { x0: 65, x1: 69, z: 53 }; // the thermopolium's counter
+const PAN = { px: 74, pz: 86 }, PAN_Q = [["VII", "Rome was built on seven hills. How many hills?"], ["LXXX", "The Colosseum has 80 entrance arches. How many arches?"], ["XLIII", "The Pantheon's dome is 43 metres wide. How many metres?"]];
+const HYP = { cx: ROME.col.cx, cz: ROME.col.cz, F: ROME.L - 5 };
+function romeExtras() { // build everything new once (new worlds, and older Romes when they load)
+  const L = ROME.L, put = (x, y, z, b) => { if (inB(x, y, z)) world[I(x, y, z)] = b; };
+  romq = romq || {}; romq.aq = romq.aq || { gaps: [], done: false };
+  { const [fx, , fz] = FURN; // the praefurnium: a brick furnace against the south wall of the hot bath, with a fire inside
+    for (let x = fx - 3; x <= fx + 3; x++) for (let z = fz - 1; z <= fz + 3; z++) { for (let y = 1; y < L; y++) if (!world[I(x, y, z)] || world[I(x, y, z)] === WATER) put(x, y, z, STONE); put(x, L, z, COBBLE); for (let y = L + 1; y <= L + 5; y++) put(x, y, z, AIR); }
+    for (let x = fx - 2; x <= fx + 2; x++) for (let z = fz - 1; z <= fz; z++) for (let y = L + 1; y <= L + 3; y++) put(x, y, z, BRICK);
+    put(fx, L + 1, fz, AIR); put(fx, L + 2, fz, AIR); put(fx, L + 1, fz - 1, CAMPFIRE); put(fx, L + 4, fz - 1, BRICK); put(fx, L + 5, fz - 1, BRICK); } // the fire, and a chimney
+  { const x0 = 73, z0 = ROME.ROADZ - 9; put(76, L + 1, z0 + 3, AIR); put(x0, L + 3, z0 + 2, LAMP); put(x0 + 6, L + 3, z0 + 2, LAMP); // the mosaic workshop: no lamp in the middle of the floor
+    romq.mos = romq.mos || { pat: 0, tiles: [] }; for (let i = 0; i < MOS.N; i++) for (let j = 0; j < MOS.N; j++) put(MOS.x0 + i, L, MOS.z0 + j, MOS.cols[+MOS_PATS[romq.mos.pat][j][i]]); }
+  { const z0 = ROME.ROADZ - 9; put(67, L + 1, z0 + 3, AIR); for (let x = POP.x0; x <= POP.x1; x++) put(x, L + 1, POP.z, x === 67 ? AIR : MARBLE); put(POP.x0, L + 1, POP.z - 1, MARBLE); // the thermopolium's counter, with a gap to get behind it
+    put(64, L + 3, POP.z + 1, LAMP); put(70, L + 3, POP.z + 1, LAMP); }
+  romq.pan = romq.pan || { w: Math.floor(Math.random() * PAN_Q.length), open: false, looted: false };
+  { const { px, pz } = PAN, yb = L + 1, ring = []; // five numerals carved into the round wall, on the side across from the door
+    for (let x = px - 8; x <= px + 8; x++) for (let z = pz + 2; z <= pz + 8; z++) { const d = Math.hypot(x - px, z - pz);
+      if (d > 5.5 && d < 8.5 && get(x, yb + 1, z) === MARBLE && get(Math.round(px + (x - px) * (d - 1) / d), yb + 1, Math.round(pz + (z - pz) * (d - 1) / d)) === AIR) ring.push([x, z, Math.atan2(z - pz, x - px)]); }
+    ring.sort((p, q) => p[2] - q[2]); const got = [];
+    for (let k = 0; k < 5 && ring.length; k++) { const want = ring[0][2] + (ring[ring.length - 1][2] - ring[0][2]) * (k + 0.5) / 5; let best = null;
+      for (const r of ring) if (!got.includes(r) && (!best || Math.abs(r[2] - want) < Math.abs(best[2] - want))) best = r; if (best) got.push(best); }
+    got.sort((p, q) => p[2] - q[2]); got.forEach(([x, z], k) => put(x, yb + 1, z, NUM0 + k)); romq.pan.signs = got.map(g => [g[0], g[1]]); }
+  buildHypogeum();
+  romq.v = 1;
+}
+function buildHypogeum() { // the tunnels and cages under the arena, where animals and gladiators waited, with lifts and trapdoors up into the arena
+  const { cx, cz, F } = HYP, L = ROME.L, put = (x, y, z, b) => { if (inB(x, y, z)) world[I(x, y, z)] = b; };
+  for (let x = cx - 12; x <= cx + 10; x++) for (let z = cz - 5; z <= cz + 5; z++) for (let y = F - 1; y <= L - 1; y++) put(x, y, z, (x + y + z) % 5 === 0 ? STONE : BRICK);
+  for (let x = cx - 7; x <= cx + 9; x++) for (let z = cz - 1; z <= cz + 1; z++) { put(x, F, z, COBBLE); for (let y = F + 1; y <= F + 3; y++) put(x, y, z, AIR); } // the main tunnel
+  for (let k = 1; k <= 5; k++) { const x = cx - 12 + k; put(x, L - k, cz, STAIR_C + 1); for (let y = L - k + 1; y <= L - k + 3; y++) put(x, y, cz, AIR); } // steps down from the arena floor
+  const cages = [cx - 5, cx - 2, cx + 1, cx + 4, cx + 7]; romq.hyp = romq.hyp || { looted: false };
+  for (const x of cages) for (const s of [-1, 1]) { const open = x === cx + 7 && s === 1;
+    for (let i = x; i <= x + 1; i++) { for (const dz of [3, 4]) { put(i, F, cz + s * dz, SAND); for (let y = F + 1; y <= F + 3; y++) put(i, y, cz + s * dz, AIR); }
+      for (let y = F + 1; y <= F + 3; y++) put(i, y, cz + s * 2, open ? AIR : PORTCULLIS); // iron bars
+      if (!open) for (const dz of [3, 4]) put(i, L, cz + s * dz, PLANKS); } } // a trapdoor in the arena floor above each cage: the lift came up here!
+  for (const x of [cx - 3, cx, cx + 3, cx + 6]) { put(x, F + 2, cz - 2, LAMP); put(x, F + 2, cz + 2, LAMP); } put(cx + 10, F + 2, cz, LAMP);
+  romq.hyp.chest = [cx + 7, F + 1, cz + 4]; if (!romq.hyp.looted) put(...romq.hyp.chest, TREASURE); put(cx + 8, F + 1, cz + 4, GOLD_BLOCK);
+}
+const isFurnace = (x, y, z) => WORLD === "rome" && x === FURN[0] && y === FURN[1] && z === FURN[2] - 1;
+const mosAt = (x, y, z) => WORLD === "rome" && romq && romq.mos && y === ROME.L && x >= MOS.x0 && x < MOS.x0 + MOS.N && z >= MOS.z0 && z < MOS.z0 + MOS.N;
+const isPopina = (x, y, z) => WORLD === "rome" && y === ROME.L + 1 && ((z === POP.z && x >= POP.x0 && x <= POP.x1) || (x === POP.x0 && z === POP.z - 1)) && get(x, y, z) === MARBLE;
+function stokeFurnace() { const q = quest, act = q && !q.done && q.type === "baths";
+  if (!act) { toast("🔥 The <b>praefurnium</b>: its fire heats the air under the hot bath's floor. It's burning nicely!"); return; }
+  if (!mats.coal) { toast("⚫ The fire needs <b>coal</b>. Mine some coal ore (black spots in stone) with a pickaxe, then come back!"); return; }
+  mats.coal--; q.n++; hudCache = ""; saveDirty = true; for (let i = 0; i < 12; i++) flame(FURN[0] + 0.2 + Math.random() * 0.6, FURN[1] + 0.3, FURN[2] - 0.5, Math.random() < 0.5 ? 0xff7a1a : 0xffd54a); noiseBurst(0.4, 0.3, 600);
+  if (q.n >= q.goal) { completeQuest(); setTimeout(() => toast("♨️ The hot bath is steaming again! Go and sit in it: your hearts fill up.", true), 5000); } else toast(`🔥 The fire roars! ${q.n} / ${q.goal} coal`); }
+function mosaicClick(x, z) { const m = romq.mos, i = x - MOS.x0, j = z - MOS.z0, b = get(x, ROME.L, z), k = (Math.max(0, MOS.cols.indexOf(b)) + 1) % MOS.cols.length;
+  setB(x, ROME.L, z, MOS.cols[k]); tone("triangle", 600 + k * 120, 700 + k * 120, 0.1, 0.08); burst(x + 0.5, ROME.L + 1.05, z + 0.5, BLOCK_COL[MOS.cols[k]] || 0xffffff, 5, 1);
+  const pat = MOS_PATS[m.pat]; let ok = true; for (let a = 0; a < MOS.N; a++) for (let c = 0; c < MOS.N; c++) if (get(MOS.x0 + a, ROME.L, MOS.z0 + c) !== MOS.cols[+pat[c][a]]) ok = false;
+  const q = quest; if (ok && q && !q.done && q.type === "mosaic") { completeQuest(); } else if (ok) toast("🎨 A perfect mosaic, just like the picture!"); }
+function mosaicScramble() { const m = romq.mos; m.pat = Math.floor(Math.random() * MOS_PATS.length); const pat = MOS_PATS[m.pat]; let same = true;
+  while (same) { for (let a = 0; a < MOS.N; a++) for (let c = 0; c < MOS.N; c++) { const k = Math.random() < 0.35 ? +pat[c][a] : Math.floor(Math.random() * 4); setB(MOS.x0 + a, ROME.L, MOS.z0 + c, MOS.cols[k]); if (k !== +pat[c][a]) same = false; } }
+  mosPlaque(); }
+let mosMesh = null;
+function mosPlaque() { if (!romq || !romq.mos) return; if (mosMesh) { scene.remove(mosMesh); mosMesh.material.map.dispose(); }
+  const c = document.createElement("canvas"); c.width = 256; c.height = 300; const g = c.getContext("2d"), pat = MOS_PATS[romq.mos.pat], HEX = ["#efeae0", "#2a2a2e", "#a8402c", "#2a50a8"];
+  g.fillStyle = "#c8a878"; g.fillRect(0, 0, 256, 300); g.strokeStyle = "#6a4a20"; g.lineWidth = 8; g.strokeRect(4, 4, 248, 292);
+  g.fillStyle = "#4a2a10"; g.font = "bold 24px Georgia, serif"; g.textAlign = "center"; g.fillText("MVSIVVM", 128, 34);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.fillStyle = HEX[+pat[j][i]]; g.fillRect(40 + i * 44, 50 + j * 44, 40, 40); }
+  g.font = "italic 17px Georgia, serif"; g.fillText("Make the floor look like this!", 128, 250); g.fillText("(click a tile to change its colour)", 128, 274);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  mosMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.76), new THREE.MeshLambertMaterial({ map: t, emissive: 0x302820, emissiveMap: t }));
+  mosMesh.position.set(76.5, ROME.L + 2.4, ROME.ROADZ - 9 + 1.02); scene.add(mosMesh); } // on the back wall, looking at the door
+let romeSigns = false, popIn = false, hypIn = false, panIn = false, panTyped = "", panFails = 0, panBeam = null, panSpot = null;
+function romeSignsMake() { romeSigns = true; mosPlaque(); panPlaque();
+  const c = document.createElement("canvas"); c.width = 512; c.height = 110; const g = c.getContext("2d");
+  g.fillStyle = "#7a1e14"; g.fillRect(0, 0, 512, 110); g.strokeStyle = "#e8c060"; g.lineWidth = 6; g.strokeRect(5, 5, 502, 100); g.fillStyle = "#f6e2a8"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = "bold 46px Georgia, serif"; g.fillText("THERMOPOLIVM", 256, 46); g.font = "italic 20px Georgia, serif"; g.fillText("hot food · 1 gold", 256, 88);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.56), new THREE.MeshLambertMaterial({ map: t, emissive: 0x301010, emissiveMap: t }));
+  m.position.set(67.5, ROME.L + 3.35, ROME.ROADZ - 4 + 1.02); scene.add(m);
+  const c2 = document.createElement("canvas"); c2.width = 512; c2.height = 110; const g2 = c2.getContext("2d");
+  g2.fillStyle = "#2a3a5a"; g2.fillRect(0, 0, 512, 110); g2.strokeStyle = "#e8c060"; g2.lineWidth = 6; g2.strokeRect(5, 5, 502, 100); g2.fillStyle = "#f6e2a8"; g2.textAlign = "center"; g2.textBaseline = "middle";
+  g2.font = "bold 40px Georgia, serif"; g2.fillText("OFFICINA MVSIVA", 256, 46); g2.font = "italic 20px Georgia, serif"; g2.fillText("the mosaic workshop", 256, 88);
+  const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; const m2 = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.56), new THREE.MeshLambertMaterial({ map: t2, emissive: 0x101830, emissiveMap: t2 }));
+  m2.position.set(76.5, ROME.L + 3.35, ROME.ROADZ - 4 + 1.02); scene.add(m2); }
+function panPlaque() { const { px, pz } = PAN, L = ROME.L, [num, q] = PAN_Q[romq.pan.w];
+  const c = document.createElement("canvas"); c.width = 512; c.height = 360; const g = c.getContext("2d");
+  g.fillStyle = "#f2eee4"; g.fillRect(0, 0, 512, 360); g.strokeStyle = "#b08a3a"; g.lineWidth = 10; g.strokeRect(5, 5, 502, 350);
+  g.fillStyle = "#3a2a10"; g.textAlign = "center"; g.font = "bold 30px Georgia, serif"; g.fillText("NVMERI ROMANI", 256, 46);
+  g.font = "bold 34px Georgia, serif"; g.fillStyle = "#a07818"; g.fillText("I = 1   V = 5   X = 10   L = 50   C = 100", 256, 104);
+  g.fillStyle = "#3a2a10"; g.font = "21px Georgia, serif"; g.fillText("Add them up: XII = 10 + 1 + 1 = 12", 256, 148); g.fillText("A small one BEFORE a big one is taken away:", 256, 182); g.fillText("IV = 5 − 1 = 4,   XL = 50 − 10 = 40", 256, 212);
+  g.font = "italic 22px Georgia, serif"; g.fillText(q, 256, 266); g.fillText("Touch the numerals on the wall to write it.", 256, 300);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.83), new THREE.MeshLambertMaterial({ map: t, emissive: 0x302c24, emissiveMap: t }));
+  m.position.set(px - 6.45 + 0.5, L + 2.9, pz + 0.5); m.rotation.y = Math.PI / 2; scene.add(m); }
+function pressNumeral(b) { const pn = romq && romq.pan, sg = NUM_SIGNS[b - NUM0]; if (!pn) return; tone("triangle", 500 + (b - NUM0) * 70, 760 + (b - NUM0) * 70, 0.2, 0.12);
+  if (pn.open) { toast(`🏛️ <b>${sg.L}</b> means ${sg.v}.`); return; }
+  const [w, qq] = PAN_Q[pn.w]; panTyped += sg.L;
+  if (w.startsWith(panTyped)) { if (panTyped === w) { panTyped = ""; openPanVault(); return; } toast(`🏛️ ${sg.L} = ${sg.v} · you wrote: <b>${panTyped}</b>`); return; }
+  panFails++; const bad = panTyped; panTyped = ""; tone("sawtooth", 160, 90, 0.4, 0.15);
+  toast(`🪨 <b>${bad}</b>… that's not it. Start again! <i>${qq}</i>` + (panFails >= 4 ? `<br><i>The answer is <b>${w}</b>.</i>` : panFails >= 2 ? `<br><i>Hint: it starts with <b>${w[0]}</b> and has ${w.length} numerals.${w.includes("XL") ? " Remember: XL = 40." : ""}</i>` : "")); }
+function openPanVault() { const pn = romq.pan, { px, pz } = PAN, L = ROME.L, F = L - 6; pn.open = true; saveDirty = true;
+  const R8 = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]], scx = px + 4, scz = pz;
+  for (let x = px - 5; x <= px + 6; x++) for (let z = pz - 3; z <= pz + 4; z++) for (let y = F; y <= L - 2; y++) setB(x, y, z, MARBLE);
+  for (let x = scx - 1; x <= scx + 1; x++) for (let z = scz - 1; z <= scz + 1; z++) for (let y = L - 1; y <= L - 1; y++) setB(x, y, z, MARBLE);
+  for (let n = 0; n < 6; n++) { const [a, b] = R8[n], [pa, pb] = n ? R8[n - 1] : [0, -2], fl = L - 1 - n, dx = pa - a, dz = pb - b;
+    setB(scx + a, fl, scz + b, STAIR_C + (dx > 0 ? 0 : dx < 0 ? 1 : dz > 0 ? 2 : 3)); for (let y = fl + 1; y <= fl + 3; y++) setB(scx + a, y, scz + b, AIR); }
+  for (let x = px - 4; x <= px + 2; x++) for (let z = pz - 1; z <= pz + 3; z++) { setB(x, F, z, (x + z) % 2 ? MARBLE : GOLD_BLOCK); for (let y = F + 1; y <= F + 3; y++) setB(x, y, z, AIR); }
+  setB(px - 4, F + 2, pz + 1, LAMP); setB(px + 2, F + 2, pz - 1, LAMP); pn.chest = [px - 3, F + 1, pz + 1]; setB(...pn.chest, TREASURE);
+  noiseBurst(1.5, 0.6, 180); tone("sawtooth", 70, 40, 1.4, 0.2); SFX.fanfare(); burst(scx + 0.5, L + 1, scz + 0.5, 0xeeeae2, 30, 3);
+  toast(`🔓 <b>${PAN_Q[pn.w][0]}</b>! The marble floor slides open: a spiral stair leads down to a secret vault under the Pantheon!<br><i>Romans wrote all their numbers with letters. There's no zero, and no Roman ever wrote it!</i>`, true); }
+function eatPopina() { if (!mats.gold) { toast("🪙 A hot meal costs <b>1 gold</b>. Mine some gold, or win it in a quest!"); return; }
+  if (player.hp >= maxHp()) { toast("🍲 You're not hungry: your hearts are full! Come back after a fight."); return; }
+  mats.gold--; player.hp = Math.min(maxHp(), player.hp + 12); saveDirty = true; SFX.ding(); burst(player.pos.x, player.pos.y + 1.4, player.pos.z, 0xffa040, 12, 2);
+  const F = ["Lots of Romans lived in flats with no kitchen, so they bought hot food at a thermopolium, like a fast-food shop 🍲", "Romans loved garum, a very salty sauce made from fish left to rot in the sun! 🐟",
+    "In Pompeii, archaeologists found a thermopolium with ducks, a rooster and a dog painted on its counter 🦆", "The big jars in a thermopolium's counter kept the food and drinks: stews, lentils, nuts and spiced wine",
+    "Poor Romans ate puls, a porridge of wheat or barley. Rich Romans had feasts lying on couches! 🛋️", "Romans had no tomatoes, potatoes or chocolate: those came from America much later 🍅"];
+  toast(`🍲 A bowl of hot lentil stew and bread: +6 ♥ for 1 🪙<br><i>${F[Math.floor(Math.random() * F.length)]}</i>`, true); }
+function romeChest(x, y, z) { if (WORLD !== "rome" || !romq) return false; const k = [x, y, z].join();
+  if (romq.pan && romq.pan.chest && romq.pan.chest.join() === k && !romq.pan.looted) { romq.pan.looted = true; unlock("aquila"); mats.gold += 8; saveDirty = true;
+    setTimeout(() => { SFX.fanfare(); toast("🦅 Hidden under the Pantheon: the <b>Golden Aquila</b>, the eagle of the legions! 3 extra hearts. +8 🪙<br><i>Every Roman legion carried a golden eagle on a pole. Losing it in battle was the worst shame of all!</i>", true); }, 300); return true; }
+  if (romq.hyp && romq.hyp.chest && romq.hyp.chest.join() === k && !romq.hyp.looted) { romq.hyp.looted = true; mats.gold += 6; mats.diamond += 2; saveDirty = true;
+    setTimeout(() => { SFX.fanfare(); toast("🦁 A gladiator's hidden savings: +6 🪙 Gold, +2 💎 Diamonds!<br><i>Some gladiators won so much prize money that they could buy their freedom.</i>", true); }, 300); return true; }
+  return false; }
+function aqHoles() { if (!romq.aq.gaps.length) { romq.aq.gaps = AQ.xs.slice(); for (const x of AQ.xs) for (let i = x; i <= x + 1; i++) for (let z = AQ.z0; z <= AQ.z1; z++) for (let y = AQ.y - 1; y <= AQ.y + 1; y++) setB(i, y, z, AIR); } }
+const aqFilled = () => romq.aq.gaps.filter(x => { for (let i = x; i <= x + 1; i++) for (let z = AQ.z0 + 1; z <= AQ.z1 - 1; z++) { const b = get(i, AQ.y, z); if (!b || b === WATER) return false; } return true; }).length;
+function aqRepair() { for (const x of romq.aq.gaps) for (let i = x; i <= x + 1; i++) { for (let z = AQ.z0; z <= AQ.z1; z++) setB(i, AQ.y, z, BRICK); setB(i, AQ.y + 1, AQ.z0, BRICK); setB(i, AQ.y + 1, AQ.z1, BRICK); for (let z = AQ.z0 + 1; z <= AQ.z1 - 1; z++) setB(i, AQ.y + 1, z, WATER); }
+  romq.aq.done = true; romq.aq.gaps = []; saveDirty = true; }
+function updateRome(dt) { if (WORLD !== "rome" || !romq) return; const p = player.pos, L = ROME.L;
+  if (!romeSigns) romeSignsMake();
+  if (romq.aq.gaps.length && Math.random() < dt * 6) { const x = pick(romq.aq.gaps); burst(x + 1, AQ.y - 1, AQ.z0 + 2, 0x6ab8f0, 2, 1.5); } // water drips out of the holes
+  if (romq.aq.done && Math.hypot(p.x - 94, p.z - 46) < 40 && Math.random() < dt * 12) burst(94.5, L + 5, 46.5, 0x8ad0ff, 2, 2.5); // the fountain spouts, fed by the aqueduct
+  const inPop = p.x >= 64 && p.x < 71 && p.z >= ROME.ROADZ - 9 && p.z < ROME.ROADZ - 3 && p.y < L + 4;
+  if (inPop && !popIn) toast("🍲 <b>Thermopolium</b>: a Roman fast-food shop! Click the counter: hot stew and bread for 1 🪙 (+6 ♥)."); popIn = inPop;
+  const inHyp = Math.abs(p.x - HYP.cx) < 12 && Math.abs(p.z - HYP.cz) < 5 && p.y < L - 0.5 && p.y > HYP.F - 1;
+  if (inHyp && !hypIn) toast("🦁 The <b>hypogeum</b>: tunnels and cages under the arena! Lions, bears and gladiators waited down here. Lifts and trapdoors brought them up into the arena as a surprise for the crowd!", true); hypIn = inHyp;
+  const { px, pz } = PAN, inPan = Math.hypot(p.x - px - 0.5, p.z - pz - 0.5) < 6.5 && p.y >= L && p.y < L + 8;
+  if (inPan && !panIn) toast(romq.pan.open ? "🏛️ The Pantheon. The secret stair leads down to the vault." : "🏛️ The Pantheon! The round hole in the dome is the <b>oculus</b>: watch the circle of sunlight slowly move. On the wall: Roman numerals, and a riddle…", true); panIn = inPan;
+  if (Math.hypot(p.x - px, p.z - pz) < 40) { // a beam of sunlight through the oculus, moving with the sun
+    const SUNSET = 0.62, ang = tod < SUNSET ? Math.PI * tod / SUNSET : -1, d = ang < 0 ? null : new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0.35).normalize();
+    if (!panBeam) { panBeam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+      panSpot = new THREE.Mesh(new THREE.CircleGeometry(1.25, 24), new THREE.MeshBasicMaterial({ color: 0xfff6d0, transparent: true, opacity: 0.45, depthWrite: false })); panSpot.rotation.x = -Math.PI / 2; scene.add(panBeam); scene.add(panSpot); }
+    const on = d && d.y > 0.25; panBeam.visible = panSpot.visible = !!on;
+    if (on) { const top = new THREE.Vector3(px + 0.5, L + 15, pz + 0.5), t = 14 / d.y, end = top.clone().addScaledVector(d, -t), off = Math.hypot(end.x - px - 0.5, end.z - pz - 0.5);
+      if (off > 6) { end.lerp(top, 1 - 6 / off * 0.999); } const mid = top.clone().add(end).multiplyScalar(0.5), len = top.distanceTo(end);
+      panBeam.position.copy(mid); panBeam.scale.set(1.2, len, 1.2); panBeam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(end).normalize());
+      panSpot.visible = off <= 6; panSpot.position.set(end.x, L + 1.02, end.z); } }
+}
+function aquilaHearts() { return unlocked.has("aquila") ? 6 : 0; }
 let lair = null; // the Scorpion King's chamber: { x0, x1, z0, z1, y, seal: [[x, y, z]...], sealed }
 function addLair() { // a sealed chamber deep under the great pyramid, reached by steps from its south side
   const gp = pyramids.filter(p => !p.sphinx).sort((a, b) => b.half - a.half)[0]; if (!gp) return;
@@ -2161,7 +2308,7 @@ function addLair() { // a sealed chamber deep under the great pyramid, reached b
   lair = { x0, x1, z0, z1, y, seal, sealed: true, cx, cz };
 }
 const inLair = p => lair && p.x >= lair.x0 && p.x < lair.x1 + 1 && p.z >= lair.z0 && p.z < lair.z1 + 1 && p.y < lair.y + 7;
-function genWorldFor(seed) { lair = null; if (WORLD === "egypt") { genEgypt(seed); addLair(); } else if (WORLD === "rome") { genRome(seed); addStreets(); } else if (WORLD === "babylon") { genBabylon(seed); babq = { wet: 0, zod: [] }; dryGardens(rawPut); buildCanal(); } else if (WORLD === "valley") { genWorld(seed); addFarm(); valleyExtras(); } else if (WORLD === "samarkand") genSamarkand(seed); else if (WORLD === "china") { genChina(seed); chinaPart2(); chinaPart3(); chinaFix1(); } else genWorld(seed); }
+function genWorldFor(seed) { lair = null; if (WORLD === "egypt") { genEgypt(seed); addLair(); } else if (WORLD === "rome") { romq = null; genRome(seed); addStreets(); romeExtras(); } else if (WORLD === "babylon") { genBabylon(seed); babq = { wet: 0, zod: [] }; dryGardens(rawPut); buildCanal(); } else if (WORLD === "valley") { genWorld(seed); addFarm(); valleyExtras(); } else if (WORLD === "samarkand") genSamarkand(seed); else if (WORLD === "china") { genChina(seed); chinaPart2(); chinaPart3(); chinaFix1(); } else genWorld(seed); }
 function travel(to) {
   if (riding) dismount(); if (sailing) leaveJunk(); SFX.fanfare(); $("sleep").style.opacity = 1; playing = false; save();
   localStorage.setItem("sakuraworld_current", to); localStorage.setItem("sakuraworld_arrived", "1"); noSave = true; setTimeout(() => location.reload(), 1100);
@@ -2319,7 +2466,7 @@ const jit = (R, c, v) => c.map(k => Math.max(0, Math.min(255, k + (R() - 0.5) * 
 const T = { GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, LOG_SIDE: 4, LOG_TOP: 5, LEAVES: 6, PLANKS: 7, GLASS: 8, SAND: 9, BEDROCK: 10, BRICK: 11, COBBLE: 12, BLOSSOM: 13, CHERRY_SIDE: 14, CHERRY_TOP: 15, PETAL_TOP: 16, PETAL_SIDE: 17, DOOR_LOW: 18, DOOR_UP: 19,
   WATER: 20, COAL_ORE: 21, IRON_ORE: 22, GOLD_ORE: 23, DIAMOND_ORE: 24, FORGE_FRONT: 25, FORGE_SIDE: 26, FORGE_TOP: 27, CHEST_FRONT: 28, CHEST_SIDE: 29, CHEST_TOP: 30, TREASURE_FRONT: 31, TREASURE_SIDE: 32,
   BED_TOP: 33, BED_SIDE: 34, BIRCH_SIDE: 35, BIRCH_TOP: 36, BIRCH_LEAVES: 37, PINE_SIDE: 38, PINE_TOP: 39, PINE_LEAVES: 40, MAPLE: 41, IRON_BLOCK: 42, GOLD_BLOCK: 43, DIAMOND_BLOCK: 44, RAINBOW: 45, CRYSTAL: 46, SNOW_TOP: 47, SNOW_SIDE: 48, GRANITE: 49, TOMB_BRICK: 50, TOMB_GLYPH: 51, LAMP: 52, FOSSIL0: 53,
-  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87, PEACH: 88, MIKAN: 89, BERRY: 90, TEA: 91, KETTLE: 92, OFFERING: 93, BELL: 94, RAKED: 95, TORO: 96, TORO_LIT: 97, ROSE: 98, LILY: 99, IRIS: 100, JASMINE: 101, PAINT0: 102, SCREW: 108, TILE_BLUE: 109, DOME: 110, MAJOLICA: 111, KUFIC: 112, MELON_SIDE: 113, MELON_TOP: 114, GRAPE: 115, MULBERRY: 116, CARPET: 117, SUZANI: 118, VAT_SIDE: 119, VAT_TOP: 120, SEXTANT: 121, SACK_SIDE: 122, SACK_TOP: 123, SPICE_TOP: 124, GRAIN_TOP: 125, SILK_SIDE: 126, SILK_TOP: 127, KARST: 128, PADDY: 129, BAMBOO: 130, BAMBOO_TOP: 131, BAMBOO_LEAVES: 132, ROOF_GREY: 133, ROOF_GOLD: 134, WALLBRICK: 135, PORCELAIN: 136, REDLANTERN: 137, PLASTER: 138, STEAMER: 139, KILN: 140, POTWHEEL: 141, KAOLIN: 142, PORTCULLIS: 143, CHN_DOOR: 144, ICE_DOOR: 145, BUDDHA_GOLD: 146, LOTUS: 147, SPX0: 148, SARCOPH: 156, SARCOPH_TOP: 157 };
+  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87, PEACH: 88, MIKAN: 89, BERRY: 90, TEA: 91, KETTLE: 92, OFFERING: 93, BELL: 94, RAKED: 95, TORO: 96, TORO_LIT: 97, ROSE: 98, LILY: 99, IRIS: 100, JASMINE: 101, PAINT0: 102, SCREW: 108, TILE_BLUE: 109, DOME: 110, MAJOLICA: 111, KUFIC: 112, MELON_SIDE: 113, MELON_TOP: 114, GRAPE: 115, MULBERRY: 116, CARPET: 117, SUZANI: 118, VAT_SIDE: 119, VAT_TOP: 120, SEXTANT: 121, SACK_SIDE: 122, SACK_TOP: 123, SPICE_TOP: 124, GRAIN_TOP: 125, SILK_SIDE: 126, SILK_TOP: 127, KARST: 128, PADDY: 129, BAMBOO: 130, BAMBOO_TOP: 131, BAMBOO_LEAVES: 132, ROOF_GREY: 133, ROOF_GOLD: 134, WALLBRICK: 135, PORCELAIN: 136, REDLANTERN: 137, PLASTER: 138, STEAMER: 139, KILN: 140, POTWHEEL: 141, KAOLIN: 142, PORTCULLIS: 143, CHN_DOOR: 144, ICE_DOOR: 145, BUDDHA_GOLD: 146, LOTUS: 147, SPX0: 148, SARCOPH: 156, SARCOPH_TOP: 157, NUM0: 158 };
 const doorWood = (x, y, R) => jit(R, x % 5 === 0 ? [120, 84, 46] : [158, 116, 66], 14);
 const stoneCol = (R) => R() < 0.12 ? jit(R, [100, 100, 104], 14) : jit(R, [128, 128, 130], 18);
 const ringTop = (bark, a, b) => (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7 ? bark : jit(R, Math.floor(d) % 3 === 0 ? a : b, 12); };
@@ -2531,6 +2678,10 @@ const SPX_SIGNS = [
   { L: "S", n: "folded cloth", e: "🧣", px: ["..###...", ".#...#..", ".#...#..", "..#.#...", "..#.#...", "..#.#...", "..#.#...", "..###..."] },
   { L: "T", n: "loaf of bread", e: "🍞", px: ["........", "........", "........", "...##...", "..####..", ".######.", "########", "........"] }];
 SPX_SIGNS.forEach((sg, k) => paint(T.SPX0 + k, (x, y, R) => x === 0 || y === 0 || x === 15 || y === 15 ? [206, 154, 42] : x === 1 || y === 1 || x === 14 || y === 14 ? [120, 84, 30] : x >= 4 && x < 12 && y >= 4 && y < 12 && sg.px[y - 4][x - 4] === "#" ? [26, 62, 156] : jit(R, [230, 208, 152], 10), 190 + k));
+const NUM_SIGNS = [{ L: "I", v: 1, px: ["..###...", "...#....", "...#....", "...#....", "...#....", "...#....", "...#....", "..###..."] }, { L: "V", v: 5, px: ["#.....#.", "#.....#.", ".#...#..", ".#...#..", "..#.#...", "..#.#...", "...#....", "...#...."] },
+  { L: "X", v: 10, px: ["#.....#.", ".#...#..", "..#.#...", "...#....", "...#....", "..#.#...", ".#...#..", "#.....#."] }, { L: "L", v: 50, px: [".#......", ".#......", ".#......", ".#......", ".#......", ".#......", ".#......", ".######."] },
+  { L: "C", v: 100, px: ["..####..", ".#....#.", "#.......", "#.......", "#.......", "#.......", ".#....#.", "..####.."] }]; // carved into marble, filled with gold
+NUM_SIGNS.forEach((sg, k) => paint(T.NUM0 + k, (x, y, R) => x === 0 || y === 0 || x === 15 || y === 15 ? [186, 150, 60] : x >= 4 && x < 12 && y >= 4 && y < 12 && sg.px[y - 4][x - 4] === "#" ? [200, 150, 30] : jit(R, [236, 232, 222], 6), 210 + k));
 paint(T.SARCOPH, (x, y, R) => x === 0 || x === 15 || y === 0 || y === 15 ? [130, 84, 20] : y % 5 === 2 ? [30, 64, 160] : (x === 7 || x === 8) ? [180, 46, 30] : jit(R, [240, 190, 64], 10), 198); // a pharaoh's golden coffin, blue bands
 paint(T.SARCOPH_TOP, (x, y, R) => x === 0 || x === 15 || y === 0 || y === 15 ? [130, 84, 20] : (x === 7 || x === 8) ? [180, 46, 30] : (y % 4 < 2 && x % 3) ? [30, 64, 160] : jit(R, [244, 196, 70], 10), 199); // Isis' wings folded over the lid
 paint(T.LAMP, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 8); return x < 2 || x > 13 || y < 2 || y > 13 ? [110, 80, 40] : d < 3 ? [255, 250, 200] : d < 5.5 ? jit(R, [255, 170, 40], 30) : [70, 46, 22]; }, 53);
@@ -2559,7 +2710,7 @@ function tileFor(b, f) { // faces: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z
     case FENCE: case GATE_X: case GATE_Z: case GATE_XO: case GATE_ZO: return T.PLANKS;
     case SANDSTONE: return tb ? T.SANDSTONE_TOP : T.SANDSTONE_SIDE;
     case PALM: return tb ? T.PALM_TOP : T.PALM_SIDE;
-    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case SCREW: return T.SCREW; case TILE_BLUE: return T.TILE_BLUE; case DOME: return T.DOME; case MAJOLICA: return T.MAJOLICA; case KUFIC: return T.KUFIC; case MELON: return tb ? T.MELON_TOP : T.MELON_SIDE; case SACK: return tb ? T.SACK_TOP : T.SACK_SIDE; case SPICE: return tb ? T.SPICE_TOP : T.SACK_SIDE; case GRAIN: return tb ? T.GRAIN_TOP : T.SACK_SIDE; case SILKBOLT: return tb ? T.SILK_TOP : T.SILK_SIDE; case KARST: return T.KARST; case PADDY: return f === 2 ? T.DIRT : tb ? T.PADDY : T.DIRT; case BAMBOO: return tb ? T.BAMBOO_TOP : T.BAMBOO; case BAMBOO_LEAVES: return T.BAMBOO_LEAVES; case ROOF_GREY: return T.ROOF_GREY; case ROOF_GOLD: return T.ROOF_GOLD; case WALLBRICK: return T.WALLBRICK; case PORCELAIN: return T.PORCELAIN; case REDLANTERN: return tb ? T.ROOF_GOLD : T.REDLANTERN; case PLASTER: return T.PLASTER; case STEAMER: return T.STEAMER; case KILN: return T.KILN; case POTWHEEL: return T.POTWHEEL; case KAOLIN: return T.KAOLIN; case PORTCULLIS: return T.PORTCULLIS; case CHN_DOOR: return T.CHN_DOOR; case ICE_DOOR: return T.ICE_DOOR; case BUDDHA_GOLD: return T.BUDDHA_GOLD; case LOTUS: return T.LOTUS; case 143: case 144: case 145: case 146: case 147: case 148: case 149: case 150: return T.SPX0 + b - SPX0; case SARCOPH: return tb ? T.SARCOPH_TOP : T.SARCOPH; case GRAPE: return T.GRAPE; case MULBERRY: return T.MULBERRY; case CARPET: return T.CARPET; case SUZANI: return T.SUZANI; case PAPERVAT: return f === 3 ? T.VAT_TOP : T.VAT_SIDE; case SEXTANT: return T.SEXTANT; case ROSE: return T.ROSE; case 102: case 103: case 104: case 105: case 106: case 107: return T.PAINT0 + b - PAINT0; case LILY: return T.LILY; case IRIS: return T.IRIS; case JASMINE: return T.JASMINE; case PEACH: return T.PEACH; case MIKAN: return T.MIKAN; case BERRY: return T.BERRY; case TEA: return T.TEA; case KETTLE: return T.KETTLE; case OFFERING: return T.OFFERING; case BELL: return T.BELL; case RAKED: return f === 3 ? T.RAKED : T.SAND; case TORO: return tb ? T.STONE : T.TORO; case TORO_LIT: return tb ? T.STONE : T.TORO_LIT; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
+    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case SCREW: return T.SCREW; case TILE_BLUE: return T.TILE_BLUE; case DOME: return T.DOME; case MAJOLICA: return T.MAJOLICA; case KUFIC: return T.KUFIC; case MELON: return tb ? T.MELON_TOP : T.MELON_SIDE; case SACK: return tb ? T.SACK_TOP : T.SACK_SIDE; case SPICE: return tb ? T.SPICE_TOP : T.SACK_SIDE; case GRAIN: return tb ? T.GRAIN_TOP : T.SACK_SIDE; case SILKBOLT: return tb ? T.SILK_TOP : T.SILK_SIDE; case KARST: return T.KARST; case PADDY: return f === 2 ? T.DIRT : tb ? T.PADDY : T.DIRT; case BAMBOO: return tb ? T.BAMBOO_TOP : T.BAMBOO; case BAMBOO_LEAVES: return T.BAMBOO_LEAVES; case ROOF_GREY: return T.ROOF_GREY; case ROOF_GOLD: return T.ROOF_GOLD; case WALLBRICK: return T.WALLBRICK; case PORCELAIN: return T.PORCELAIN; case REDLANTERN: return tb ? T.ROOF_GOLD : T.REDLANTERN; case PLASTER: return T.PLASTER; case STEAMER: return T.STEAMER; case KILN: return T.KILN; case POTWHEEL: return T.POTWHEEL; case KAOLIN: return T.KAOLIN; case PORTCULLIS: return T.PORTCULLIS; case CHN_DOOR: return T.CHN_DOOR; case ICE_DOOR: return T.ICE_DOOR; case BUDDHA_GOLD: return T.BUDDHA_GOLD; case LOTUS: return T.LOTUS; case 143: case 144: case 145: case 146: case 147: case 148: case 149: case 150: return T.SPX0 + b - SPX0; case SARCOPH: return tb ? T.SARCOPH_TOP : T.SARCOPH; case 152: case 153: case 154: case 155: case 156: return T.NUM0 + b - NUM0; case GRAPE: return T.GRAPE; case MULBERRY: return T.MULBERRY; case CARPET: return T.CARPET; case SUZANI: return T.SUZANI; case PAPERVAT: return f === 3 ? T.VAT_TOP : T.VAT_SIDE; case SEXTANT: return T.SEXTANT; case ROSE: return T.ROSE; case 102: case 103: case 104: case 105: case 106: case 107: return T.PAINT0 + b - PAINT0; case LILY: return T.LILY; case IRIS: return T.IRIS; case JASMINE: return T.JASMINE; case PEACH: return T.PEACH; case MIKAN: return T.MIKAN; case BERRY: return T.BERRY; case TEA: return T.TEA; case KETTLE: return T.KETTLE; case OFFERING: return T.OFFERING; case BELL: return T.BELL; case RAKED: return f === 3 ? T.RAKED : T.SAND; case TORO: return tb ? T.STONE : T.TORO; case TORO_LIT: return tb ? T.STONE : T.TORO_LIT; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
     case DIRT: return T.DIRT; case STONE: return T.STONE; case LEAVES: return T.LEAVES; case PLANKS: return T.PLANKS;
     case GLASS: return T.GLASS; case SAND: return T.SAND; case BEDROCK: return T.BEDROCK; case BRICK: return T.BRICK; case COBBLE: return T.COBBLE;
     case WATER: return T.WATER; case COAL_ORE: return T.COAL_ORE; case IRON_ORE: return T.IRON_ORE; case GOLD_ORE: return T.GOLD_ORE; case DIAMOND_ORE: return T.DIAMOND_ORE;
@@ -2618,7 +2769,7 @@ function buildChunk(cx, cz) {
   const pushUV = (o, t, u, v) => { const tu = (t % AT) / AT, tv = Math.floor(t / AT) / AT, e = 0.0005; o.u.push(tu + e + u * (1 / AT - 2 * e), 1 - (tv + e + (1 - v) * (1 / AT - 2 * e))); };
   for (let y = 0; y < H; y++) for (let z = cz * CH; z < cz * CH + CH; z++) for (let x = cx * CH; x < cx * CH + CH; x++) {
     const b = get(x, y, z); if (!b) continue;
-    const o = b === WATER ? A.w : b === GLASS ? A.g : (b === CRYSTAL || b === LAMP || b === LANTERN || b === REDLANTERN || b === PORTAL || b === CANOPIC || b === CAMPFIRE || b === TORO_LIT || b === ICE_DOOR || b === BUDDHA_GOLD || b === LOTUS || (b >= SPX0 && b <= SARCOPH)) ? A.e : A.s;
+    const o = b === WATER ? A.w : b === GLASS ? A.g : (b === CRYSTAL || b === LAMP || b === LANTERN || b === REDLANTERN || b === PORTAL || b === CANOPIC || b === CAMPFIRE || b === TORO_LIT || b === ICE_DOOR || b === BUDDHA_GOLD || b === LOTUS || (b >= SPX0 && b <= NUM0 + 4)) ? A.e : A.s;
     if (SHAPE[b]) { // doors, stairs, beds, fences: draw each box, texture cut to the box size
       const dt = isDoor(b) ? (isDoor(get(x, y - 1, z)) ? T.DOOR_UP : T.DOOR_LOW) : -1;
       for (const q of shapeOf(b, x, y, z)) for (let f = 0; f < 6; f++) {
@@ -3630,7 +3781,10 @@ const QUEST_FACTS = { // one fun fact at the end of a quest, about what you just
     tower: ["Babylon was built of mud bricks. Some were stamped with King Nebuchadnezzar's name! 🧱"], floor: ["Babylon was built of mud bricks. Some were stamped with King Nebuchadnezzar's name! 🧱"],
     zombies: ["Babylonian soldiers fought with bows, spears, maces and curved sickle-swords ⚔️"], horse: ["Horses pulled Babylonian war chariots with spoked wheels 🐴"],
     treasure: ["The real Ishtar Gate is in a museum in Berlin today. You can go and see it! 🦁"] },
-  rome: { arena: ["The Colosseum held about 50,000 people, more than many football stadiums! 🏟️", "Gladiators were like rock stars: Roman kids drew them on walls! ⚔️", "A retiarius fought with a fishing net and a trident, like a fisherman, and wore no helmet at all! 🔱"],
+  rome: { aqueduct: ["Rome had 11 aqueducts. The water flowed gently downhill all the way, some of it from more than 50 km away! 💧", "Most of an aqueduct was a channel under the ground: the famous arches only carried the water across valleys."],
+    baths: ["Roman baths had a hollow floor on little brick pillars: the hypocaust. Hot air from the furnace flowed underneath and warmed the floor and the water ♨️", "Going to the baths was like going to a club: Romans met friends, played games, exercised and had a massage there."],
+    mosaic: ["Roman mosaics are made of thousands of tiny cubes of stone and glass, called tesserae 🎨", "In Pompeii a house has a mosaic dog at the door with the words CAVE CANEM: beware of the dog! 🐕"],
+    arena: ["The Colosseum held about 50,000 people, more than many football stadiums! 🏟️", "Gladiators were like rock stars: Roman kids drew them on walls! ⚔️", "A retiarius fought with a fishing net and a trident, like a fisherman, and wore no helmet at all! 🔱"],
     race: ["The Circus Maximus had room for about 150,000 people. Chariot drivers were Rome's most famous sportsmen! 🏇"],
     fish: ["Legend says the twins Romulus and Remus were found by a wolf on the bank of the Tiber 🐺"],
     tower: ["Roman concrete gets stronger in seawater: their harbours still stand after 2000 years!"], floor: ["Roman concrete gets stronger in seawater: their harbours still stand after 2000 years!"],
@@ -4191,7 +4345,7 @@ function fossilClue(x, y, z) { // digging right next to the map's fossil shows b
   burst(x + 0.5, y + 0.5, z + 0.5, 0xf4ecd2, 22, 2.5); SFX.ding();
   if (!q.clued) { q.clued = true; toast("🦴 Bits of bone in the dirt… the fossil is right next to here!"); } else toast("🦴 More bits of bone… so close!");
 }
-const maxHp = () => 20 + (unlocked.has("magatama") ? 8 : 0) + (unlocked.has("amulet") ? 4 : 0) + (unlocked.has("mask") ? 8 : 0) + (unlocked.has("crown") ? 10 : 0) + (unlocked.has("laurel") ? 10 : 0) + (unlocked.has("tablet") ? 10 : 0) + (unlocked.has("tigercloak") ? 10 : 0) + (unlocked.has("jcrown") ? 10 : 0) + (unlocked.has("nianrobe") ? 10 : 0) + (unlocked.has("dragonpearl") ? 10 : 0);
+const maxHp = () => 20 + (unlocked.has("aquila") ? 6 : 0) + (unlocked.has("magatama") ? 8 : 0) + (unlocked.has("amulet") ? 4 : 0) + (unlocked.has("mask") ? 8 : 0) + (unlocked.has("crown") ? 10 : 0) + (unlocked.has("laurel") ? 10 : 0) + (unlocked.has("tablet") ? 10 : 0) + (unlocked.has("tigercloak") ? 10 : 0) + (unlocked.has("jcrown") ? 10 : 0) + (unlocked.has("nianrobe") ? 10 : 0) + (unlocked.has("dragonpearl") ? 10 : 0);
 
 // ---------- Birds (day only; shoot them for feathers) ----------
 let birdT = 0;
@@ -4531,6 +4685,7 @@ addItem("sandals", { gear: true, icon: "🩴", name: "Papyrus sandals", need: "s
 addItem("amulet", { gear: true, icon: "🧿", name: "Lapis amulet", need: "shop", desc: "A blue lapis lazuli charm from Babylon: 2 extra hearts" });
 addItem("galea", { gear: true, icon: "🪖", name: "Galea (legion helmet)", need: "shop", desc: "A Roman soldier's helmet: falls hurt you half as much" });
 addItem("khepri", { gear: true, icon: "🌅", name: "Scarab of Khepri", need: "sphx", desc: "If you fall, it brings you back to life once a day. From the lost pharaoh's tomb under the Sphinx!" });
+addItem("aquila", { gear: true, icon: "🦅", name: "Golden Aquila", need: "pantheon", desc: "3 extra hearts. The eagle of the Roman legions, hidden under the Pantheon!" });
 addItem("crown", { gear: true, icon: "👑", name: "Pharaoh's crown", need: "tomb", desc: "5 extra hearts. Only in the mummy's tomb!" });
 addItem("scutum", { gear: true, icon: "🛡", name: "Scutum (Roman shield)", need: "arena", desc: "A legionary's big shield. Everything hurts you less" });
 addItem("sunshield", { gear: true, icon: "☀️", name: "Sun Shield", need: "pyramid", desc: "A golden shield blessed by the sun god Ra. Scorpion poison can't hurt you" });
@@ -4631,7 +4786,7 @@ for (let i = 0; i < 6; i++) { NEED_TIER_LATE.push(PAINT0 + i); BLOCK_COL[PAINT0 
 HARD[ROSE] = HARD[LILY] = HARD[IRIS] = HARD[JASMINE] = 0.05; HARD[PEACH] = HARD[MIKAN] = HARD[BERRY] = HARD[TEA] = 0.1; HARD[RAKED] = 0.3; HARD[SANDSTONE] = 0.6; HARD[PALM] = 0.4; HARD[MARBLE] = 0.7; HARD[ROOF] = 0.5;
 const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99, [SEAL]: 99, [GATE_SEAL]: 99, [CANOPIC]: 99, [STALL]: 99, [KETTLE]: 99, [OFFERING]: 99, [BELL]: 99, [TORO]: 99, [TORO_LIT]: 99 };
 NEED_TIER[SCREW] = 99; BLOCK_COL[SCREW] = 0xa87c46; NEED_TIER[PAPERVAT] = NEED_TIER[SEXTANT] = 99; NEED_TIER[STEAMER] = NEED_TIER[KILN] = NEED_TIER[POTWHEEL] = 99; HARD[KAOLIN] = 0.3;
-NEED_TIER[PORTCULLIS] = NEED_TIER[CHN_DOOR] = NEED_TIER[ICE_DOOR] = NEED_TIER[BUDDHA_GOLD] = NEED_TIER[LOTUS] = NEED_TIER[SARCOPH] = 99; for (let k = 0; k < 8; k++) { NEED_TIER[SPX0 + k] = 99; BLOCK_COL[SPX0 + k] = 0xe2cc96; } BLOCK_COL[SARCOPH] = 0xecba3c; Object.assign(BLOCK_COL, { [BUDDHA_GOLD]: 0xf2c040, [LOTUS]: 0xf6a0c8, [ICE_DOOR]: 0xa8d4f0, [PORTCULLIS]: 0x4a4c54, [CHN_DOOR]: 0xb21e18, [STEAMER]: 0xd8b078, [KILN]: 0xa05040, [POTWHEEL]: 0x8a5a32, [KAOLIN]: 0xf2f0ea });
+NEED_TIER[PORTCULLIS] = NEED_TIER[CHN_DOOR] = NEED_TIER[ICE_DOOR] = NEED_TIER[BUDDHA_GOLD] = NEED_TIER[LOTUS] = NEED_TIER[SARCOPH] = 99; for (let k = 0; k < 8; k++) { NEED_TIER[SPX0 + k] = 99; BLOCK_COL[SPX0 + k] = 0xe2cc96; } BLOCK_COL[SARCOPH] = 0xecba3c; for (let k = 0; k < 5; k++) { NEED_TIER[NUM0 + k] = 99; BLOCK_COL[NUM0 + k] = 0xeeeae2; } Object.assign(BLOCK_COL, { [BUDDHA_GOLD]: 0xf2c040, [LOTUS]: 0xf6a0c8, [ICE_DOOR]: 0xa8d4f0, [PORTCULLIS]: 0x4a4c54, [CHN_DOOR]: 0xb21e18, [STEAMER]: 0xd8b078, [KILN]: 0xa05040, [POTWHEEL]: 0x8a5a32, [KAOLIN]: 0xf2f0ea });
 Object.assign(BLOCK_COL, { [KARST]: 0xb0b2aa, [PADDY]: 0x6a9ab0, [BAMBOO]: 0x82b246, [BAMBOO_LEAVES]: 0x62a03a, [ROOF_GREY]: 0x686e78, [ROOF_GOLD]: 0xf0c03c, [WALLBRICK]: 0x76746e, [PORCELAIN]: 0xe8ecf4, [REDLANTERN]: 0xe0402a, [PLASTER]: 0xeeece4, [TILE_BLUE]: 0x2a8ab0, [DOME]: 0x3cc0d0, [MAJOLICA]: 0x1c3a8a, [KUFIC]: 0xc49c6a, [MELON]: 0xd6c860, [GRAPE]: 0x6a3a7a, [MULBERRY]: 0x406a30, [CARPET]: 0xa01e2a, [SUZANI]: 0xeee2c8, [SACK]: 0xb08e5c, [SPICE]: 0xd07a30, [GRAIN]: 0xe8dcc0, [SILKBOLT]: 0xc83a5a, [PAPERVAT]: 0x8a8a8c, [SEXTANT]: 0xece8e0 });
 HARD[ROOF_GREY] = HARD[ROOF_GOLD] = 0.6; HARD[WALLBRICK] = 1.0; HARD[PLASTER] = 0.5; HARD[PORCELAIN] = 0.4; HARD[REDLANTERN] = 0.2; HARD[BAMBOO] = 0.3; HARD[BAMBOO_LEAVES] = 0.05; HARD[PADDY] = 0.3; HARD[KARST] = 1.2; HARD[TILE_BLUE] = HARD[DOME] = HARD[MAJOLICA] = 0.7; HARD[KUFIC] = 0.6; HARD[MELON] = 0.2; HARD[GRAPE] = 0.05; HARD[MULBERRY] = 0.1; HARD[CARPET] = HARD[SUZANI] = 0.2; HARD[SACK] = HARD[SPICE] = HARD[GRAIN] = HARD[SILKBOLT] = 0.2; for (const b of NEED_TIER_LATE) NEED_TIER[b] = 99; // the paintings can't be broken, like the tomb walls // granite needs an iron pickaxe; the tomb can't be broken at all
 let mining = null, lmb = false, tooHardT = 0, regrow = [];
@@ -6088,7 +6243,7 @@ function monuments() {
     ["the White Div's cave", 116, 106, 144, 144, null, "In the old Persian stories, the White Div lived in a cave in the mountains, until the hero Rustam came."]);
   if (WORLD === "valley" && temple) m.push(["the torii path", 128, temple.zc - 3, temple.x0 - 1, temple.zc + 3, null, "At Fushimi Inari in Kyoto, about 10,000 red torii gates make tunnels up the mountain. Each one was given by a person or a company!"],
     ["the Temple of the Valley", temple.x0 - 3, temple.z0 - 3, temple.x1 + 3, temple.z1 + 3, null, "Japanese temples are built of wood without nails, the beams locked together like a puzzle. Hōryū-ji in Nara is over 1,300 years old!"]);
-  return m.map(([name, x0, z0, x1, z1, hole, fact]) => ({ name, x0, z0, x1, z1, hole, fact, y0: name === "the Labyrinth of Hawara" || (WORLD === "egypt" && (/pyramid|Pyramid|Sphinx/.test(name))) || WORLD === "samarkand" || WORLD === "china" ? 0 : name === "the great canal" ? SEA - 1 : temple && name !== "the Hanging Gardens" && GROUND_MAGIC.has(name) ? Math.max(1, temple.y - 4) : L - 1, ground: GROUND_MAGIC.has(name) || WORLD === "samarkand" }));
+  return m.map(([name, x0, z0, x1, z1, hole, fact]) => ({ name, x0, z0, x1, z1, hole, fact, y0: name === "the Labyrinth of Hawara" || (WORLD === "egypt" && (/pyramid|Pyramid|Sphinx/.test(name))) || (WORLD === "rome" && (name === "the Colosseum" || name === "the Pantheon")) || WORLD === "samarkand" || WORLD === "china" ? 0 : name === "the great canal" ? SEA - 1 : temple && name !== "the Hanging Gardens" && GROUND_MAGIC.has(name) ? Math.max(1, temple.y - 4) : L - 1, ground: GROUND_MAGIC.has(name) || WORLD === "samarkand" }));
 }
 let MONUMENTS = null;
 const GROUND_MAGIC = new Set(["the Temple of the Valley", "the torii path", "the Hanging Gardens"]); // here even the grass and earth are magic
@@ -6229,7 +6384,7 @@ function touchFrame() { if (!touchOn) return; const show = playing && !padNow;
   if (show !== tShown) { tShown = show; $("touch").style.display = show ? "block" : "none"; if (!show) { tState.stick = tState.look = null; pad.mx = pad.mz = 0; pad.jump = false; $("tStick").style.display = "none"; } }
   if (show) { const m = unlocked.has("yata") ? "flex" : "none"; if ($("tMirror").style.display !== m) $("tMirror").style.display = m; const sk = riding ? "🐎" : sailing ? "⚓" : "⬇️"; if ($("tSneak").textContent !== sk) $("tSneak").textContent = sk; } }
 // ---------- one-button clicks (laptops): the left click does the right thing for what you look at and hold ----------
-const USABLE = new Set([STEAMER, KILN, POTWHEEL, FORGE, STALL, KETTLE, OFFERING, BELL, TORO, TORO_LIT, SCREW, ROSETTA, PAPERVAT, SEXTANT, CAMPFIRE, CHEST, TREASURE, BED, SARCOPH, 143, 144, 145, 146, 147, 148, 149, 150]);
+const USABLE = new Set([STEAMER, KILN, POTWHEEL, FORGE, STALL, KETTLE, OFFERING, BELL, TORO, TORO_LIT, SCREW, ROSETTA, PAPERVAT, SEXTANT, CAMPFIRE, CHEST, TREASURE, BED, SARCOPH, 143, 144, 145, 146, 147, 148, 149, 150, 152, 153, 154, 155, 156]);
 function smartKind() { // "now": use it at once (people, animals), "tap": a quick click uses or places, holding breaks; null: hit / mine / shoot as usual
   if (player.dead) return null; // works on a horse too: trade, talk and pick fruit from the saddle (enemies still come first)
   const o = eye(), d = lookDir(), it = item(), hit = raycastBlock(o, d, 6), ht = hit && hit.t <= 5.5 ? hit.t : 99;
@@ -6246,7 +6401,7 @@ function smartKind() { // "now": use it at once (people, animals), "tap": a quic
   if (ht === 99) return null; const hb = world[I(hit.x, hit.y, hit.z)];
   if (ht <= 5.5 && stallMerchant(hit.x, hit.y, hit.z)) return "now";
   if (shop && Math.abs(hit.x - shop.x) <= 2 && hit.z - shop.z >= -2 && hit.z - shop.z <= 1 && hit.y >= shop.y && hit.y <= shop.y + 3) return "tap";
-  if (isDoor(hb) || isGate(hb) || FRUIT[hb] || USABLE.has(hb) || (hb === LACQUER && isRestoTable(hit.x, hit.y, hit.z)) || (babq && WORLD === "babylon" && shadufAt(hit.x, hit.y, hit.z) >= 0)) return "tap";
+  if (isDoor(hb) || isGate(hb) || FRUIT[hb] || USABLE.has(hb) || (hb === LACQUER && isRestoTable(hit.x, hit.y, hit.z)) || mosAt(hit.x, hit.y, hit.z) || isPopina(hit.x, hit.y, hit.z) || (babq && WORLD === "babylon" && shadufAt(hit.x, hit.y, hit.z) >= 0)) return "tap";
   if (["bow", "shuriken", "starlamp", "potion", "map", "rod", "cat", "pet", "kite", "compass"].includes(it.tool)) return null; // shooting, the Star Lantern and the like always just work
   { const mo = ht <= 5.5 && monumentInfo(hit.x, hit.y, hit.z); if (mo) return { mon: mo }; } // a monument: tell what it is
   return it.tool ? null : "tap"; } // a block in your hand: a quick click places it, holding breaks
@@ -6301,6 +6456,10 @@ function secondary() {
     if (hb === STALL) { openShop(false); return; }
     if (FRUIT[hb]) { harvestFruit(hit.x, hit.y, hit.z, hb); cool = 0.2; return; }
     if (hb === LACQUER && isRestoTable(hit.x, hit.y, hit.z)) { eatAtTable(); cool = 0.5; return; }
+    if (hb === CAMPFIRE && isFurnace(hit.x, hit.y, hit.z)) { stokeFurnace(); cool = 0.4; return; }
+    if (mosAt(hit.x, hit.y, hit.z)) { mosaicClick(hit.x, hit.z); cool = 0.2; return; }
+    if (isPopina(hit.x, hit.y, hit.z)) { eatPopina(); cool = 0.5; return; }
+    if (hb >= NUM0 && hb < NUM0 + 5) { pressNumeral(hb); cool = 0.3; return; }
     if (hb === KETTLE) { openShop(true); return; }
     if (hb === OFFERING && temple) { useOffering(); cool = 0.5; return; }
     if (hb === BELL && temple) { ringBell(); cool = 0.5; return; }
@@ -6432,7 +6591,7 @@ function clearQuest() {
   if (quest && (quest.type === "treasure" || quest.type === "cave") && !quest.done) { const [x, y, z] = quest.chest; if (get(x, y, z) === TREASURE) setB(x, y, z, AIR); }
 }
 let swapDay = 0;
-const SPECIAL_Q = { sakura: ["cave", "tomb"], egypt: ["pyramid"], babylon: ["water", "zodiac", "gardens", "canal"], rome: ["arena", "race"], samarkand: ["caravan", "paper", "barter", "observatory"], china: ["dumplings", "porcelain", "kite", "compass", "junk"], valley: ["offering", "brew", "bell", "lanterns", "meditate", "harvest"] }; // each world's own quests
+const SPECIAL_Q = { sakura: ["cave", "tomb"], egypt: ["pyramid"], babylon: ["water", "zodiac", "gardens", "canal"], rome: ["arena", "race", "aqueduct", "baths", "mosaic"], samarkand: ["caravan", "paper", "barter", "observatory"], china: ["dumplings", "porcelain", "kite", "compass", "junk"], valley: ["offering", "brew", "bell", "lanterns", "meditate", "harvest"] }; // each world's own quests
 const questGoal = () => WORLD === "valley" ? 15 : WORLD === "rome" ? CHAMPION : WORLD === "sakura" ? PORTAL_NEED.egypt : WORLD === "egypt" ? PORTAL_NEED.babylon : WORLD === "samarkand" ? PORTAL_NEED.china : PORTAL_NEED.rome; // the next big step: a portal, the champion, the last sacred treasure
 let doneTypes = new Set(); // the kinds of quest you've finished in this world
 function keyQuest() { // a quest whose prize you need to beat this world's boss
@@ -6442,7 +6601,7 @@ function keyQuest() { // a quest whose prize you need to beat this world's boss
   if (WORLD === "samarkand" && !unlocked.has("starlamp") && !bosses.div) return "observatory";
   return null; }
 function questTypes() { // every kind of quest that can come up in this world right now
-  return ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful || WORLD === "valley" ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful || WORLD === "valley" ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "samarkand" ? ["caravan", "caravan", "caravan", "paper", "paper", "barter", "barter", "barter", "observatory"] : []).concat(WORLD === "china" && chq && chq.p2 ? ["dumplings", "dumplings", "porcelain", "porcelain", "kite", "kite", "compass", "compass", "junk", "junk"] : []).concat(WORLD === "babylon" ? ["gardens", "gardens", ...(babq && babq.canal && !babq.canal.done ? ["canal", "canal"] : []), ...(babq && babq.wet < 4 ? ["water", "water"] : []), ...(babq && babq.zod.length < 3 ? ["zodiac", "zodiac"] : [])] : []).concat(WORLD === "valley" && temple ? ["offering", "offering", "brew", "brew", "bell", "lanterns", "meditate", "harvest", "harvest"] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => WORLD !== "valley" || !temple || !["tower", "floor", "mine", "birds"].includes(t)); }
+  return ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful || WORLD === "valley" ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful || WORLD === "valley" ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "samarkand" ? ["caravan", "caravan", "caravan", "paper", "paper", "barter", "barter", "barter", "observatory"] : []).concat(WORLD === "china" && chq && chq.p2 ? ["dumplings", "dumplings", "porcelain", "porcelain", "kite", "kite", "compass", "compass", "junk", "junk"] : []).concat(WORLD === "babylon" ? ["gardens", "gardens", ...(babq && babq.canal && !babq.canal.done ? ["canal", "canal"] : []), ...(babq && babq.wet < 4 ? ["water", "water"] : []), ...(babq && babq.zod.length < 3 ? ["zodiac", "zodiac"] : [])] : []).concat(WORLD === "valley" && temple ? ["offering", "offering", "brew", "brew", "bell", "lanterns", "meditate", "harvest", "harvest"] : []).concat(WORLD === "rome" && romq ? [...(romq.aq && !romq.aq.done ? ["aqueduct", "aqueduct"] : []), "baths", "mosaic"] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => WORLD !== "valley" || !temple || !["tower", "floor", "mine", "birds"].includes(t)); }
 const missingSpecial = () => { const ty = questTypes(); return (SPECIAL_Q[WORLD] || []).filter(t => !doneTypes.has(t) && ty.includes(t)); }; // this world's own quests you still have to do before the portal onward
 const Q_NAMES = { cave: "🕳️ the cave", tomb: "👑 the mummy's tomb", pyramid: "🔺 a pyramid treasure", water: "💧 watering the Hanging Gardens", zodiac: "✨ the star pictures", gardens: "🌺 the Hanging Gardens", canal: "🏗️ the great canal",
   arena: "⚔️ an arena fight", race: "🏇 the chariot race", caravan: "🐪 a caravan", paper: "📜 paper making", barter: "🤝 bartering at the bazaar", observatory: "🔭 the observatory",
@@ -6513,6 +6672,9 @@ function newQuest() {
   if (q.type === "mine") { q.mat = pick(WORLD === "egypt" ? ["coal", "iron", "gold", "gold", "diamond"] : WORLD === "rome" || WORLD === "babylon" || WORLD === "samarkand" ? ["coal", "iron", "iron", "gold", "diamond"] : WORLD === "valley" ? ["coal", "iron", "iron", "gold", "diamond"] : ["coal", "iron", "iron", "gold", "diamond", "crystal", "crystal"]); q.goal = { coal: 6, iron: 4, gold: 3, diamond: 2, crystal: 4 }[q.mat]; }
   if (q.type === "fish") q.goal = 3 + Math.floor(Math.random() * 3);
   if (q.type === "zombies") q.goal = 3 + Math.min(5, dayNum);
+  if (q.type === "aqueduct") { aqHoles(); q.goal = romq.aq.gaps.length; q.n = aqFilled(); q.center = [84, 12.5]; q.r = 40; }
+  if (q.type === "baths") { q.goal = 3; q.center = [FURN[0] + 0.5, FURN[2] + 1.5]; q.r = 6; }
+  if (q.type === "mosaic") { mosaicScramble(); q.center = [76.5, ROME.ROADZ - 6.5]; q.r = 5; }
   if (q.type === "canal") { q.goal = babq.canal.gaps.length; q.n = canalFilled(); q.center = [64, 9]; q.r = 34; }
   if (q.type === "offering") { q.want = {}; for (const k of ["peach", "mikan", "berry", "tea"].sort(() => Math.random() - 0.5).slice(0, 2)) q.want[k] = 2 + Math.floor(Math.random() * 2); q.center = [temple.offering[0] + 0.5, temple.offering[2] + 0.5]; q.r = 6; }
   if (q.type === "brew") { q.which = pick(BREWS)[0]; q.center = [temple.kettle[0] + 0.5, temple.kettle[2] + 0.5]; q.r = 5; }
@@ -6550,6 +6712,9 @@ function questText(q) {
       : { title: "🐴 Horse whisperer", desc: "Tame a wild horse! Right-click it to climb on. It throws you off at first: keep trying, it trusts you more each time." };
     case "birds": return { title: "🐦 Bird hunter", desc: `Shoot ${q.goal} birds with your yumi or shuriken (they fly in the daytime).`, prog: `${q.n} / ${q.goal}` };
     case "survive": return { title: "🌙 Survivor", desc: "Don't die before the next sunrise. Build a safe house!", prog: q.failed ? "❌ You died. A new quest comes at sunrise." : "You win at sunrise" };
+    case "aqueduct": return { title: "💧 Mend the aqueduct", desc: "The great aqueduct along the north edge has crumbled in " + q.goal + " places, and the water is running away! Build up to it, then fill each hole in the channel floor with blocks (bricks are best). When it's whole, the water flows to the fountain in the forum.", prog: `${q.n} / ${q.goal} holes` };
+    case "baths": return { title: "♨️ Heat the baths", desc: "The hot bath has gone cold! Behind the bath house (south side) is the furnace, the praefurnium. Feed its fire with " + q.goal + " coal: click it while you have coal.", prog: `${q.n} / ${q.goal} coal` };
+    case "mosaic": return { title: "🎨 The mosaic workshop", desc: "In the mosaic workshop on the road (the second villa north of the road), the floor picture is all mixed up! Click the floor tiles to change their colour until they look just like the picture on the wall." };
     case "canal": return { title: "🏗️ The great canal", desc: "Babylon's engineers dug a canal from the river Euphrates (west), along the outside of the north wall, to a tall glass tower by the Hanging Gardens. Six stretches are still dry! Fill them with water blocks (inventory, E), then right-click the wooden crank of the Archimedes screw at the foot of the tower.", prog: `Water blocks: ${q.n} / ${q.goal}` };
     case "offering": return { title: "🙏 Offering for the spirits", desc: `Bring ${Object.keys(q.want).map(k => `${q.want[k]} ${FRUIT_ICON[k]} ${MAT[k].name}`).join(" and ")} to the offering box in the temple's main hall and right-click it. Fruit grows in the orchards in the south, tea in the tea garden.`, prog: Object.keys(q.want).map(k => `${FRUIT_ICON[k]} ${Math.min(mats[k], q.want[k])} / ${q.want[k]}`).join(" · ") };
     case "brew": return { title: "🍵 The monk's potion", desc: `Brew a ${ITEMS[q.which].name} at the iron kettle in the temple's tea house (right-click it). You need ${Object.entries(BREWS.find(b => b[0] === q.which)[1]).map(([k, n]) => `${n} ${FRUIT_ICON[k]}`).join(" + ")} from the orchards and the tea garden.` };
@@ -6587,6 +6752,7 @@ function questEvent(kind, a) {
   const q = quest; if (!q || q.done) return;
   if (kind === "arena" && q.type === "arena") { q.n++; hudCache = ""; if (q.n >= q.goal) completeQuest(); else SFX.ding(); }
   if (kind === "place" && q.type === "gardens" && (LEAFY[a[3]] || a[3] === PALM) && inGardens(a[0], a[2]) && a[1] > BAB.L) { q.n++; hudCache = ""; if (q.n >= q.goal) completeQuest(); else SFX.ding(); }
+  if (kind === "place" && q.type === "aqueduct" && romq) { const n = aqFilled(); if (n !== q.n) { q.n = n; hudCache = ""; SFX.ding(); if (n >= q.goal) { aqRepair(); completeQuest(); setTimeout(() => toast("💧 The water flows along the aqueduct again, all the way to the fountain in the forum!", true), 5000); } } }
   if (kind === "place" && q.type === "canal" && babq && babq.canal) { const n = canalFilled(); if (n !== q.n) { q.n = n; hudCache = ""; SFX.ding(); if (n === q.goal) toast("💧 The whole canal is full of water! Now turn the crank of the Archimedes screw by the Hanging Gardens."); } }
   if (kind === "harvest" && q.type === "harvest") { q.n++; hudCache = ""; if (q.n >= q.goal) completeQuest(); }
   if (kind === "brew" && q.type === "brew" && a === q.which) completeQuest();
@@ -6638,7 +6804,7 @@ function openTreasure(x, y, z) {
     setTimeout(() => { SFX.fanfare(); toast("☀️ The treasure of Abu Simbel: +3 💎 Diamonds, +5 🪙 Gold!<br><i>Twice a year the rising sun shines all the way in here and lights up these gods.</i>", true); }, qchest ? 4700 : 300); }
   if (qchest) completeQuest();
   else if (pyr && !pyr.style && !pyr.sphinx) { mats.gold += 4; mats.diamond++; SFX.fanfare(); toast("🔺 A pharaoh's treasure: +4 🪙 Gold, +1 💎 Diamond!", true); saveDirty = true; }
-  else if (pyr || site) {}
+  else if (pyr || site || romeChest(x, y, z)) {}
   else { mats.diamond++; SFX.ding(); toast("💎 An old treasure chest: +1 Diamond!"); saveDirty = true; }
 }
 const starTexCache = {};
@@ -7071,10 +7237,10 @@ let menu = null, chestKey = null, dragSrc = null;
 function renderInv() {
   $("invMats").innerHTML = matsHTML();
   $("invGrid").innerHTML = INV_ORDER.filter(k => !ITEMS[k].world || ITEMS[k].world === KIT).map(k => { const ok = have(k), it = ITEMS[k];
-    const tip = ok ? it.name : `${it.name}: ${it.need === "forge" ? "make it at the forge" : it.need === "tomb" ? "find it in the mummy's tomb" : it.need === "rome" ? "become the Champion of Rome" : it.need === "sphinx" ? "find it in the Great Sphinx's secret room" : it.need === "sphx" ? "find the lost tomb under the Great Sphinx" : it.need === "arena" ? "win an arena fight in the Colosseum" : it.need === "pyramid" ? "win a pyramid treasure quest in Egypt" : it.need === "valley" ? "do quests at the temple in Sakura Valley" : it.need === "brew" ? "brew it at the tea kettle in Sakura Valley's temple" : it.need === "shop" ? "trade for it at the market" : it.need === "pyramid_treasure" ? "find it in a pyramid in Egypt" : it.need === "nian" ? "beat the Nian in the First Emperor's tomb in China" : it.need === "home" ? "come home to Japan through the old time gate in China" : it.need === "div" ? "beat the White Div in Samarkand" : it.need === "terra" ? "win it in the First Emperor's tomb in China" : "win it in a daily quest"}`;
+    const tip = ok ? it.name : `${it.name}: ${it.need === "forge" ? "make it at the forge" : it.need === "tomb" ? "find it in the mummy's tomb" : it.need === "rome" ? "become the Champion of Rome" : it.need === "sphinx" ? "find it in the Great Sphinx's secret room" : it.need === "sphx" ? "find the lost tomb under the Great Sphinx" : it.need === "pantheon" ? "solve the riddle in the Pantheon in Rome" : it.need === "arena" ? "win an arena fight in the Colosseum" : it.need === "pyramid" ? "win a pyramid treasure quest in Egypt" : it.need === "valley" ? "do quests at the temple in Sakura Valley" : it.need === "brew" ? "brew it at the tea kettle in Sakura Valley's temple" : it.need === "shop" ? "trade for it at the market" : it.need === "pyramid_treasure" ? "find it in a pyramid in Egypt" : it.need === "nian" ? "beat the Nian in the First Emperor's tomb in China" : it.need === "home" ? "come home to Japan through the old time gate in China" : it.need === "div" ? "beat the White Div in Samarkand" : it.need === "terra" ? "win it in the First Emperor's tomb in China" : "win it in a daily quest"}`;
     return `<div class="slot pick${ok ? "" : " locked"}" ${ok ? 'draggable="true"' : ""} data-k="${k}" data-name="${esc(tip)}">${iconHTML(k)}</div>`; }).join("");
   $("invGear").innerHTML = GEAR_ORDER.map(k => { const ok = have(k), it = ITEMS[k];
-    return `<div class="slot ${ok ? "owned" : "locked"}" data-gear="1" data-name="${esc(it.name + ": " + it.desc + (ok ? " (you have it!)" : it.need === "forge" ? " (make it at the forge)" : it.need === "tomb" ? " (find it in the mummy's tomb)" : it.need === "rome" ? " (become the Champion of Rome)" : it.need === "sphinx" ? " (find it in the Great Sphinx's secret room)" : it.need === "sphx" ? " (find the lost tomb under the Great Sphinx)" : it.need === "arena" ? " (win an arena fight in the Colosseum)" : it.need === "pyramid" ? " (win a pyramid treasure quest in Egypt)" : it.need === "valley" ? " (do quests at the temple in Sakura Valley)" : it.need === "shop" ? " (trade for it at the market)" : it.need === "pyramid_treasure" ? " (find it in a pyramid in Egypt)" : it.need === "nian" ? " (beat the Nian in the First Emperor's tomb in China)" : it.need === "home" ? " (come home to Japan through the old time gate in China)" : it.need === "div" ? " (beat the White Div in Samarkand)" : it.need === "terra" ? " (win it in the First Emperor's tomb in China)" : " (win it in a daily quest)"))}">${iconHTML(k)}</div>`; }).join("");
+    return `<div class="slot ${ok ? "owned" : "locked"}" data-gear="1" data-name="${esc(it.name + ": " + it.desc + (ok ? " (you have it!)" : it.need === "forge" ? " (make it at the forge)" : it.need === "tomb" ? " (find it in the mummy's tomb)" : it.need === "rome" ? " (become the Champion of Rome)" : it.need === "sphinx" ? " (find it in the Great Sphinx's secret room)" : it.need === "sphx" ? " (find the lost tomb under the Great Sphinx)" : it.need === "pantheon" ? " (solve the riddle in the Pantheon in Rome)" : it.need === "arena" ? " (win an arena fight in the Colosseum)" : it.need === "pyramid" ? " (win a pyramid treasure quest in Egypt)" : it.need === "valley" ? " (do quests at the temple in Sakura Valley)" : it.need === "shop" ? " (trade for it at the market)" : it.need === "pyramid_treasure" ? " (find it in a pyramid in Egypt)" : it.need === "nian" ? " (beat the Nian in the First Emperor's tomb in China)" : it.need === "home" ? " (come home to Japan through the old time gate in China)" : it.need === "div" ? " (beat the White Div in Samarkand)" : it.need === "terra" ? " (win it in the First Emperor's tomb in China)" : " (win it in a daily quest)"))}">${iconHTML(k)}</div>`; }).join("");
   $("invFossils").innerHTML = FOSSILS.map((f, i) => { const n = fossils[f.key];
     return `<div class="slot ${n ? "owned" : "locked"}" data-gear="1" data-name="${esc(n ? `${f.name}: you found ${n}` : LOOSE_FOSSILS.includes(i) ? "??? Not found yet: rare, deep in the stone and the mountain" : "??? Not found yet: only found with a fossil map quest")}"><img src="${tileCanvas[T.FOSSIL0 + i].toDataURL()}"></div>`; }).join("");
   $("invBar").innerHTML = HOTBAR.map((k, i) => slotHTML(k, i, " pick").replace('class="slot', 'draggable="true" class="slot')).join("");
@@ -7318,7 +7484,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, swapDay, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
-      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, qtypes: [...doneTypes], paintV1: paintedV1 ? 1 : 0, placed: [...placedSet], egy: egySites, shop, hawara, temple, fruitR, babq, samq, chq, prizesV3: 1, egyptV2: 1, pyrV4: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
+      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, qtypes: [...doneTypes], paintV1: paintedV1 ? 1 : 0, placed: [...placedSet], egy: egySites, romq, shop, hawara, temple, fruitR, babq, samq, chq, prizesV3: 1, egyptV2: 1, pyrV4: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && (ITEMS[k].gear || ITEMS[k].tool === "potion")), potions: Object.fromEntries(POTIONS.map(k => [k, mats[k] || 0])), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) { if (!saveWarned) { saveWarned = true; toast("⚠️ The game couldn't save: the browser's storage is full! Pause and use 💾 Export to keep a copy of your worlds.", true); } }
 }
 const POTIONS = ["potion_heal", "potion_swift", "potion_crane"];
@@ -7368,6 +7534,7 @@ function load() {
     if (WORLD === "china" && chq && !chq.fix1) { chinaFix1(); saveDirty = true; }
     if (WORLD === "egypt") { if (o.lair) lair = o.lair; else { addLair(); saveDirty = true; } } // Egypts made before the Scorpion King moved in
     if (WORLD === "rome" && !o.streetsV1) { addStreets(); saveDirty = true; }
+    romq = o.romq || null; if (WORLD === "rome" && (!romq || !romq.v)) { romeExtras(); saveDirty = true; setTimeout(() => toast("🏛️ Rome has new secrets! A <b>thermopolium</b> and a <b>mosaic workshop</b> on the road, a riddle in the <b>Pantheon</b>, and tunnels under the <b>Colosseum</b>'s arena…", true), 3000); }
     if (WORLD === "rome" && !o.spinaV2) { const C = ROME.cir; for (let x = C.x0 + 4; x <= C.x1 - 4; x++) if (world[I(x, ROME.L + 1, C.cz)] === MARBLE && world[I(x, ROME.L + 2, C.cz)] === AIR) world[I(x, ROME.L + 2, C.cz)] = MARBLE; saveDirty = true; } // the middle wall grew one block
     applyProfile();
     placedSet = new Set(o.placed || []); egySites = o.egy || []; shop = o.shop || null; hawara = o.hawara || null; MONUMENTS = null; temple = o.temple || null; fruitR = o.fruitR || [];
@@ -7534,7 +7701,7 @@ function step(dt) {
   fishT -= dt; if (fishT <= 0) { fishT = 4; if (fishes.length < 16) spawnFish(); }
   updateFish(dt);
   updateBirds(dt, night);
-  updateTomb(dt); updateSphinx(dt); updatePyrRooms(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updateChina(dt); updateChinaTomb(dt); updateSpirits(dt, night); updatePet(dt); if (pet && petFloatT > 0) { pet.g.position.y += Math.min(2.2, (25 - petFloatT) * 2, petFloatT * 1.5) + Math.sin(clock * 2) * 0.2; pet.g.rotation.z = Math.sin(clock * 1.3) * 0.25; } else if (pet) pet.g.rotation.z = 0; updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
+  updateTomb(dt); updateSphinx(dt); updateRome(dt); updatePyrRooms(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updateChina(dt); updateChinaTomb(dt); updateSpirits(dt, night); updatePet(dt); if (pet && petFloatT > 0) { pet.g.position.y += Math.min(2.2, (25 - petFloatT) * 2, petFloatT * 1.5) + Math.sin(clock * 2) * 0.2; pet.g.rotation.z = Math.sin(clock * 1.3) * 0.25; } else if (pet) pet.g.rotation.z = 0; updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
   updateCampfires(dt); updateTrader(dt); updateVillagers(dt, night);
   updateQuestObjs(dt, clock);
   // arrows
