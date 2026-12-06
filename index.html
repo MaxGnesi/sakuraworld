@@ -4947,7 +4947,7 @@ function updateSpirits(dt, night) { // timers and effects that keep going in any
   // ghuls: at twilight, outside the city, never near the lamp, not in peaceful mode
   const twi = tod > GHUL_A && tod < GHUL_B;
   if (twi && !peaceful && !player.dead && hideT <= 0 && !djinn && !zombies.some(z => z.ghul) && outCity(p.x, p.z, 12)) { ghulT -= dt; if (ghulT <= 0) { ghulT = 45 + Math.random() * 45; spawnGhul(); } }
-  if (!djinn && djinnDay !== dayNum && tod > 0.5 && tod < 0.6 && !player.dead && !zombies.some(z => z.ghul)) { djinnDay = dayNum; if (Math.random() < 0.35) placeLamp(); }
+  if (!djinn && djinnDay !== dayNum && tod > 0.5 && tod < 0.6 && !player.dead && !zombies.some(z => z.ghul)) { djinnDay = dayNum; if (Math.random() < 0.8) placeLamp(); }
   if (!djinn) return; const dj = djinn; dj.t += dt;
   if (dj.state === "lamp") { dj.glintT -= dt; dj.lamp.userData.glow.material.opacity = 0.35 + Math.sin(dj.t * 4) * 0.15;
     if (dj.glintT <= 0) { dj.glintT = 1.2 + Math.random(); burst(dj.pos.x, dj.pos.y + 0.35, dj.pos.z, 0xfff0a0, 3, 1); if (dj.pos.distanceTo(p) < 14) tone("sine", 1800, 2600, 0.12, 0.03); }
