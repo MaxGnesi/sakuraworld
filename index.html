@@ -113,7 +113,7 @@
     <b>Mouse / arrow keys</b><span>look around (arrows work while you walk)</span>
     <b>Left click</b><span>sword: hit (<b>hold</b> and let go: charged slash) · bow: shoot · shuriken: throw · pickaxe or block in hand: <b>hold</b> to break blocks</span>
     <b>Right click</b><span>place block · use doors, chests, beds, the forge and campfires</span>
-    <b>Laptop: left click only</b><span>click people, horses and pets to talk, trade, ride, pat · block in hand: quick click places, hold breaks · quick click opens doors and chests, picks fruit · <b>Shift</b> + click = right click (on a horse the click only fights)</span>
+    <b>Laptop: left click only</b><span>click people, horses and pets to talk, trade, ride, pat · block in hand: quick click places, hold breaks · quick click opens doors and chests, picks fruit · <b>Shift</b> + click = right click · it all works from a horse too (enemies are always hit first)</span>
     <b>+ / −</b><span>zoom in or out a little (or pinch on a touchpad)</span>
     <b>Right click a horse</b><span>climb on and tame it (wild horses throw you off at first: keep trying!) · <b>Shift</b> get off</span>
     <b>1 – 9 / wheel</b><span>choose tool or block</span>
@@ -4364,7 +4364,7 @@ function primary() {
 // ---------- one-button clicks (laptops): the left click does the right thing for what you look at and hold ----------
 const USABLE = new Set([FORGE, STALL, KETTLE, OFFERING, BELL, TORO, TORO_LIT, SCREW, ROSETTA, PAPERVAT, SEXTANT, CAMPFIRE, CHEST, TREASURE, BED]);
 function smartKind() { // "now": use it at once (people, animals), "tap": a quick click uses or places, holding breaks; null: hit / mine / shoot as usual
-  if (player.dead || riding) return null; // on a horse the left click only fights or shoots, as always
+  if (player.dead) return null; // works on a horse too: trade, talk and pick fruit from the saddle (enemies still come first)
   const o = eye(), d = lookDir(), it = item(), hit = raycastBlock(o, d, 6), ht = hit && hit.t <= 5.5 ? hit.t : 99;
   const zt = targetZombie(o, d, (it.reach || 3.4) + 1); if (zt && zt.t < ht) return null; // an enemy in front of you: always fight
   if (cat) { const cx = cat.pos.x - o.x, cz = cat.pos.z - o.z, t = cx * d.x + cz * d.z + (cat.pos.y + 0.4 - o.y) * d.y;

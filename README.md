@@ -37,7 +37,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - With a **block in your hand**, a quick click **places** it. **Hold** the click a moment to **break** a block instead.
 - A quick click on a **door, chest, bed, forge, fruit, kettle or paper vat** uses it. Hold to break it.
 - With a **sword, bow or pickaxe**, the click hits, shoots or mines as usual. An enemy in front of you always gets hit first.
-- **On a horse**, the left click only fights or shoots, and `Shift` gets you off as before.
+- **On a horse** it all works too: trade, talk, open doors and pick fruit from the saddle. Enemies are always hit first, and `Shift` gets you off as before.
 - **`Shift` + left click** always does what the right click does.
 
 **Jump on the wrong controller button?** Some controllers number their buttons differently. Pause the game, choose **🎮 Choose jump button** and press the button you want: it swaps places with A, the normal jump button.
