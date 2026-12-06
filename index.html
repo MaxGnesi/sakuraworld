@@ -38,6 +38,10 @@
   #boss { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(420px, 60vw); text-align: center; font-weight: 700; text-shadow: 0 1px 3px #000; }
   #boss > div { height: 12px; margin-top: 3px; background: rgba(0,0,0,.5); border: 2px solid #f2c440; border-radius: 7px; overflow: hidden; }
   #boss > div > div { height: 100%; background: linear-gradient(#ff6a5a, #c0201a); transition: width .15s; }
+  #victory { position: absolute; left: 50%; top: 9%; transform: translateX(-50%) scale(.3); opacity: 0; pointer-events: none; text-align: center; z-index: 30; transition: transform .5s cubic-bezier(.2,1.6,.4,1), opacity .5s; }
+  #victory.on { transform: translateX(-50%) scale(1); opacity: 1; }
+  #victory b { display: block; font-size: 64px; font-weight: 900; letter-spacing: 4px; color: #ffd54a; text-shadow: 0 0 18px #ff9a20, 3px 3px 0 #8a4a00, -2px -2px 0 #fff3b0; }
+  #victory span { display: inline-block; margin-top: 4px; padding: 4px 14px; font-size: 20px; font-weight: 800; color: #fff; background: rgba(0,0,0,.55); border-radius: 10px; }
   #toast { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); padding: 8px 18px; background: rgba(0,0,0,.6); border-radius: 10px; font-size: 18px; font-weight: 700; opacity: 0; transition: opacity .3s; text-align: center; max-width: 70vw; }
   #toast.big { font-size: 26px; color: #ffe08a; border: 2px solid #ffd54a; }
   #flurry { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(80,160,255,.5)); opacity: 0; }
@@ -271,9 +275,10 @@ const PAINT0 = 102; // six Egyptian wall paintings: 102..107 (Eye of Horus, ankh
 const SCREW = 108; // the Archimedes screw of the great canal
 const TILE_BLUE = 109, DOME = 110, MAJOLICA = 111, KUFIC = 112, MELON = 113, GRAPE = 114, MULBERRY = 115, CARPET = 116, SUZANI = 117, PAPERVAT = 118, SEXTANT = 119, SACK = 120, SPICE = 121, GRAIN = 122, SILKBOLT = 123;
 const KARST = 124, PADDY = 125, BAMBOO = 126, BAMBOO_LEAVES = 127, ROOF_GREY = 128, ROOF_GOLD = 129, WALLBRICK = 130, PORCELAIN = 131, REDLANTERN = 132, PLASTER = 133, STEAMER = 134, KILN = 135, POTWHEEL = 136, KAOLIN = 137; // Ming China // Samarkand: turquoise tiles, dome tiles, star mosaic, kufic brick, melons, vines, mulberry, carpets, embroidery, the paper vat, the observatory arc
+const PORTCULLIS = 138, CHN_DOOR = 139, ICE_DOOR = 140; // Rome: the iron portcullis of the Colosseum gates · China: a red lacquered door with golden studs
 const isPaint = b => b >= PAINT0 && b < PAINT0 + 6; // Sakura Valley: fruit, the tea kettle, the offering box, the temple bell, raked zen sand, stone lanterns // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
 let tomb = null; // the mummy's tomb: a labyrinth deep in the mountain
-const TRANSP = { [BAMBOO]: 1, [BAMBOO_LEAVES]: 1, [GRAPE]: 1, [MULBERRY]: 1, [ROSE]: 1, [LILY]: 1, [IRIS]: 1, [JASMINE]: 1, [PEACH]: 1, [MIKAN]: 1, [BERRY]: 1, [TEA]: 1, [PAPYRUS]: 1, [CAMPFIRE]: 1, [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
+const TRANSP = { [PORTCULLIS]: 1, [BAMBOO]: 1, [BAMBOO_LEAVES]: 1, [GRAPE]: 1, [MULBERRY]: 1, [ROSE]: 1, [LILY]: 1, [IRIS]: 1, [JASMINE]: 1, [PEACH]: 1, [MIKAN]: 1, [BERRY]: 1, [TEA]: 1, [PAPYRUS]: 1, [CAMPFIRE]: 1, [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
 const LEAFY = { [BAMBOO_LEAVES]: 1, [GRAPE]: 1, [MULBERRY]: 1, [ROSE]: 1, [LILY]: 1, [IRIS]: 1, [JASMINE]: 1, [PEACH]: 1, [MIKAN]: 1, [BERRY]: 1, [TEA]: 1, [PAPYRUS]: 1, [LEAVES]: 1, [BLOSSOM]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
 const isLog = b => b === LOG || b === CHERRY || b === BIRCH || b === PINE || b === PALM;
 const isDoor = b => b >= DOOR_A && b <= DOOR_BO;
@@ -976,7 +981,7 @@ function genSamarkand(seed) {
     for (const [x, z] of [[cx - 7, cz], [cx + 7, cz], [cx, cz + 7], [cx - 4, cz - 5], [cx + 4, cz - 5]]) { let y = L + 3; if (!get0(x, y, z)) { let k = 0; while (k < 4 && !get0(x + Math.sign(x - cx), y, z + Math.sign(z - cz))) { k++; } set(x + Math.sign(x - cx), y, z + Math.sign(z - cz), LAMP); } }
     for (let y = L + 1; y <= L + 5; y++) { set(cx - 2, y, tz - 1, GRANITE); set(cx + 2, y, tz - 1, GRANITE); } for (let x = cx - 2; x <= cx + 2; x++) set(x, L + 5, tz - 1, GRANITE);
     set(cx - 2, L + 6, tz - 1, SNOW); set(cx + 2, L + 6, tz - 1, SNOW);
-    for (let x = cx - 1; x <= cx + 1; x++) for (let y = L + 1; y <= L + 4; y++) { set(x, y, tz, GATE_SEAL); seal.push([x, y, tz]); } }
+    for (let x = cx - 1; x <= cx + 1; x++) for (let y = L + 1; y <= L + 4; y++) { set(x, y, tz, ICE_DOOR); seal.push([x, y, tz]); } }
   addFossils();
   buildPortal(41, 48, "rome", 0); buildPortal(55, 48, "china", PORTAL_NEED.china); // back to Rome, and (one day) on to China
   samq = { div: { cx: DV.cx, cz: DV.cz, tz: DV.tz, seal, sealed: true }, master: [60.5, L + 1, 70.5] };
@@ -1834,6 +1839,8 @@ function updateVillagers(dt, night) {
     else if (v.kind === "star") { m.arms[1].rotation.x = -2.7 + Math.sin(clock * 0.7 + v.phase) * 0.15; m.arms[1].rotation.z = Math.sin(clock * 0.5) * 0.2; m.head.rotation.x = -0.5; }
     else if (v.kind === "stand" || v.kind === "sit" || v.kind === "soak") m.body.position.y = Math.sin(clock * 1.5 + v.phase) * 0.012; // breathing
     if (v.kind !== "walk" && d < 6) m.head.rotation.y = Math.max(-1, Math.min(1, Math.atan2(dx, dz) - v.yaw)); else if (v.kind !== "walk") m.head.rotation.y *= 0.95;
+    if (heroT > clock && !v.cheered && d < 14) { v.cheered = true; v.cheerT = 4; sayV(v, HERO_LINES[Math.floor(Math.random() * HERO_LINES.length)].replace("{b}", heroName), 4); }
+    if (v.cheerT > 0 && v.role !== "gardener") { v.cheerT -= dt; m.arms[0].rotation.x = m.arms[1].rotation.x = -2.9; m.body.position.y = v.cheerT > 0 ? Math.abs(Math.sin(clock * 9 + v.phase)) * 0.35 : 0; } // hooray!
     m.g.position.copy(v.pos); m.g.rotation.y = v.yaw;
   }
   for (const c of crowds) { if (!c.geometry.boundingSphere) c.geometry.computeBoundingSphere(); const b = c.geometry.boundingSphere.center;
@@ -2028,7 +2035,7 @@ function updatePortals(dt) {
   if (!on.opened) { const B = PORTAL_BOSS[on.to], bossOk = !B || B[1]();
     toast(`🔒 The portal to ${dest.icon} ${dest.name} opens after ${on.need} quests in this world (you have done ${questsDone})${B ? ` and once you've defeated ${B[0]} ${B[2]}${bossOk ? " ✅" : ""}` : ""}. Keep going!`, true); return; }
   if (TRY) { toast("🧪 Practice mode: the time gate is awake! In the real game it takes you home to Japan.", true); return; }
-  if (on.home) localStorage.setItem("sakuraworld_homecoming", "1"); toast(on.home ? "🌸 Through the old time gate… HOME to Japan!" : `🌀 Off to ${dest.icon} ${dest.name}!`, true); travel(on.to);
+  if (on.home) localStorage.setItem("sakuraworld_homecoming", "1"); toast(on.home ? "🌸 Through the old time gate… HOME to Japan!" : `🌀 Off to ${dest.icon} ${dest.name}!`, true); travel(on.home ? "valley" : on.to);
 }
 function addGraniteShell() {
   const top = []; // top ground height per column (trees and water don't count)
@@ -2136,7 +2143,7 @@ const jit = (R, c, v) => c.map(k => Math.max(0, Math.min(255, k + (R() - 0.5) * 
 const T = { GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, LOG_SIDE: 4, LOG_TOP: 5, LEAVES: 6, PLANKS: 7, GLASS: 8, SAND: 9, BEDROCK: 10, BRICK: 11, COBBLE: 12, BLOSSOM: 13, CHERRY_SIDE: 14, CHERRY_TOP: 15, PETAL_TOP: 16, PETAL_SIDE: 17, DOOR_LOW: 18, DOOR_UP: 19,
   WATER: 20, COAL_ORE: 21, IRON_ORE: 22, GOLD_ORE: 23, DIAMOND_ORE: 24, FORGE_FRONT: 25, FORGE_SIDE: 26, FORGE_TOP: 27, CHEST_FRONT: 28, CHEST_SIDE: 29, CHEST_TOP: 30, TREASURE_FRONT: 31, TREASURE_SIDE: 32,
   BED_TOP: 33, BED_SIDE: 34, BIRCH_SIDE: 35, BIRCH_TOP: 36, BIRCH_LEAVES: 37, PINE_SIDE: 38, PINE_TOP: 39, PINE_LEAVES: 40, MAPLE: 41, IRON_BLOCK: 42, GOLD_BLOCK: 43, DIAMOND_BLOCK: 44, RAINBOW: 45, CRYSTAL: 46, SNOW_TOP: 47, SNOW_SIDE: 48, GRANITE: 49, TOMB_BRICK: 50, TOMB_GLYPH: 51, LAMP: 52, FOSSIL0: 53,
-  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87, PEACH: 88, MIKAN: 89, BERRY: 90, TEA: 91, KETTLE: 92, OFFERING: 93, BELL: 94, RAKED: 95, TORO: 96, TORO_LIT: 97, ROSE: 98, LILY: 99, IRIS: 100, JASMINE: 101, PAINT0: 102, SCREW: 108, TILE_BLUE: 109, DOME: 110, MAJOLICA: 111, KUFIC: 112, MELON_SIDE: 113, MELON_TOP: 114, GRAPE: 115, MULBERRY: 116, CARPET: 117, SUZANI: 118, VAT_SIDE: 119, VAT_TOP: 120, SEXTANT: 121, SACK_SIDE: 122, SACK_TOP: 123, SPICE_TOP: 124, GRAIN_TOP: 125, SILK_SIDE: 126, SILK_TOP: 127, KARST: 128, PADDY: 129, BAMBOO: 130, BAMBOO_TOP: 131, BAMBOO_LEAVES: 132, ROOF_GREY: 133, ROOF_GOLD: 134, WALLBRICK: 135, PORCELAIN: 136, REDLANTERN: 137, PLASTER: 138, STEAMER: 139, KILN: 140, POTWHEEL: 141, KAOLIN: 142 };
+  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87, PEACH: 88, MIKAN: 89, BERRY: 90, TEA: 91, KETTLE: 92, OFFERING: 93, BELL: 94, RAKED: 95, TORO: 96, TORO_LIT: 97, ROSE: 98, LILY: 99, IRIS: 100, JASMINE: 101, PAINT0: 102, SCREW: 108, TILE_BLUE: 109, DOME: 110, MAJOLICA: 111, KUFIC: 112, MELON_SIDE: 113, MELON_TOP: 114, GRAPE: 115, MULBERRY: 116, CARPET: 117, SUZANI: 118, VAT_SIDE: 119, VAT_TOP: 120, SEXTANT: 121, SACK_SIDE: 122, SACK_TOP: 123, SPICE_TOP: 124, GRAIN_TOP: 125, SILK_SIDE: 126, SILK_TOP: 127, KARST: 128, PADDY: 129, BAMBOO: 130, BAMBOO_TOP: 131, BAMBOO_LEAVES: 132, ROOF_GREY: 133, ROOF_GOLD: 134, WALLBRICK: 135, PORCELAIN: 136, REDLANTERN: 137, PLASTER: 138, STEAMER: 139, KILN: 140, POTWHEEL: 141, KAOLIN: 142, PORTCULLIS: 143, CHN_DOOR: 144, ICE_DOOR: 145 };
 const doorWood = (x, y, R) => jit(R, x % 5 === 0 ? [120, 84, 46] : [158, 116, 66], 14);
 const stoneCol = (R) => R() < 0.12 ? jit(R, [100, 100, 104], 14) : jit(R, [128, 128, 130], 18);
 const ringTop = (bark, a, b) => (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7 ? bark : jit(R, Math.floor(d) % 3 === 0 ? a : b, 12); };
@@ -2319,6 +2326,13 @@ paint(T.STEAMER, (x, y, R) => y % 5 === 0 ? jit(R, [140, 96, 50], 10) : (x === 0
 paint(T.KILN, (x, y, R) => { const d = Math.hypot(x - 7.5, (y - 11) * 0.9); if (y > 4 && d < 5.5) return d < 3 ? [255, 220, 120] : jit(R, [250, 120, 30], 30);
   const off = Math.floor(y / 4) % 2 ? 4 : 0; return y % 4 === 3 || (x + off) % 8 === 7 ? jit(R, [90, 60, 50], 8) : jit(R, [160, 80, 60], 16); }, 172); // the fire mouth of the dragon kiln
 paint(T.POTWHEEL, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d < 3 ? jit(R, [236, 232, 222], 8) : d < 7.2 ? ((Math.floor((Math.atan2(y - 7.5, x - 7.5) + 4) * 8 / Math.PI)) % 2 ? jit(R, [150, 100, 56], 10) : jit(R, [170, 118, 66], 10)) : jit(R, [96, 64, 36], 10); }, 173);
+paint(T.PORTCULLIS, (x, y, R) => { const vb = x % 5 === 1 || x % 5 === 2, hb = y % 6 === 2 || y % 6 === 3; if (!vb && !hb) return [0, 0, 0, 0]; // iron bars you can see through
+  if (vb && hb) return [150, 150, 160]; return vb && x % 5 === 1 ? jit(R, [104, 106, 116], 8) : jit(R, [58, 60, 68], 6); }, 175);
+paint(T.CHN_DOOR, (x, y, R) => { if (x === 0 || y === 0 || x === 15 || y === 15) return [96, 16, 12]; // the frame
+  const sx = [3, 7, 11].some(c => x === c || x === c + 1), sy = [3, 7, 11].some(c => y === c || y === c + 1); if (sx && sy) return [3, 7, 11].includes(x) && [3, 7, 11].includes(y) ? [255, 232, 140] : jit(R, [226, 176, 50], 10); // golden door studs
+  return jit(R, [178, 30, 24], 10); }, 176);
+paint(T.ICE_DOOR, (x, y, R) => { if (x === 0 || y === 0 || x === 15 || y === 15) return [140, 196, 236]; // a wall of magic ice
+  const crack = Math.abs(x - y * 0.7 - 3) < 0.6 || Math.abs(x + y * 0.5 - 13) < 0.5 || (y === 10 && x > 6 && x < 12); return crack ? [250, 254, 255] : jit(R, (x + y) % 7 === 0 ? [226, 244, 252] : [170, 214, 240], 10); }, 177);
 paint(T.KAOLIN, (x, y, R) => R() < 0.08 ? jit(R, [206, 202, 194], 8) : jit(R, [244, 242, 236], 8), 174); // white porcelain clay
 paint(T.SCREW, (x, y, R) => ((x + y) % 6 < 2) ? jit(R, [96, 64, 34], 10) : jit(R, [168, 124, 70], 14), 130); // wood wound in a spiral
 paint(T.TORO_LIT, (x, y, R) => (x > 3 && x < 12 && y > 3 && y < 12) ? jit(R, [255, 196, 90], 30) : jit(R, [150, 146, 136], 14), 109);
@@ -2354,7 +2368,7 @@ function tileFor(b, f) { // faces: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z
     case FENCE: case GATE_X: case GATE_Z: case GATE_XO: case GATE_ZO: return T.PLANKS;
     case SANDSTONE: return tb ? T.SANDSTONE_TOP : T.SANDSTONE_SIDE;
     case PALM: return tb ? T.PALM_TOP : T.PALM_SIDE;
-    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case SCREW: return T.SCREW; case TILE_BLUE: return T.TILE_BLUE; case DOME: return T.DOME; case MAJOLICA: return T.MAJOLICA; case KUFIC: return T.KUFIC; case MELON: return tb ? T.MELON_TOP : T.MELON_SIDE; case SACK: return tb ? T.SACK_TOP : T.SACK_SIDE; case SPICE: return tb ? T.SPICE_TOP : T.SACK_SIDE; case GRAIN: return tb ? T.GRAIN_TOP : T.SACK_SIDE; case SILKBOLT: return tb ? T.SILK_TOP : T.SILK_SIDE; case KARST: return T.KARST; case PADDY: return f === 2 ? T.DIRT : tb ? T.PADDY : T.DIRT; case BAMBOO: return tb ? T.BAMBOO_TOP : T.BAMBOO; case BAMBOO_LEAVES: return T.BAMBOO_LEAVES; case ROOF_GREY: return T.ROOF_GREY; case ROOF_GOLD: return T.ROOF_GOLD; case WALLBRICK: return T.WALLBRICK; case PORCELAIN: return T.PORCELAIN; case REDLANTERN: return tb ? T.ROOF_GOLD : T.REDLANTERN; case PLASTER: return T.PLASTER; case STEAMER: return T.STEAMER; case KILN: return T.KILN; case POTWHEEL: return T.POTWHEEL; case KAOLIN: return T.KAOLIN; case GRAPE: return T.GRAPE; case MULBERRY: return T.MULBERRY; case CARPET: return T.CARPET; case SUZANI: return T.SUZANI; case PAPERVAT: return f === 3 ? T.VAT_TOP : T.VAT_SIDE; case SEXTANT: return T.SEXTANT; case ROSE: return T.ROSE; case 102: case 103: case 104: case 105: case 106: case 107: return T.PAINT0 + b - PAINT0; case LILY: return T.LILY; case IRIS: return T.IRIS; case JASMINE: return T.JASMINE; case PEACH: return T.PEACH; case MIKAN: return T.MIKAN; case BERRY: return T.BERRY; case TEA: return T.TEA; case KETTLE: return T.KETTLE; case OFFERING: return T.OFFERING; case BELL: return T.BELL; case RAKED: return f === 3 ? T.RAKED : T.SAND; case TORO: return tb ? T.STONE : T.TORO; case TORO_LIT: return tb ? T.STONE : T.TORO_LIT; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
+    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case SCREW: return T.SCREW; case TILE_BLUE: return T.TILE_BLUE; case DOME: return T.DOME; case MAJOLICA: return T.MAJOLICA; case KUFIC: return T.KUFIC; case MELON: return tb ? T.MELON_TOP : T.MELON_SIDE; case SACK: return tb ? T.SACK_TOP : T.SACK_SIDE; case SPICE: return tb ? T.SPICE_TOP : T.SACK_SIDE; case GRAIN: return tb ? T.GRAIN_TOP : T.SACK_SIDE; case SILKBOLT: return tb ? T.SILK_TOP : T.SILK_SIDE; case KARST: return T.KARST; case PADDY: return f === 2 ? T.DIRT : tb ? T.PADDY : T.DIRT; case BAMBOO: return tb ? T.BAMBOO_TOP : T.BAMBOO; case BAMBOO_LEAVES: return T.BAMBOO_LEAVES; case ROOF_GREY: return T.ROOF_GREY; case ROOF_GOLD: return T.ROOF_GOLD; case WALLBRICK: return T.WALLBRICK; case PORCELAIN: return T.PORCELAIN; case REDLANTERN: return tb ? T.ROOF_GOLD : T.REDLANTERN; case PLASTER: return T.PLASTER; case STEAMER: return T.STEAMER; case KILN: return T.KILN; case POTWHEEL: return T.POTWHEEL; case KAOLIN: return T.KAOLIN; case PORTCULLIS: return T.PORTCULLIS; case CHN_DOOR: return T.CHN_DOOR; case ICE_DOOR: return T.ICE_DOOR; case GRAPE: return T.GRAPE; case MULBERRY: return T.MULBERRY; case CARPET: return T.CARPET; case SUZANI: return T.SUZANI; case PAPERVAT: return f === 3 ? T.VAT_TOP : T.VAT_SIDE; case SEXTANT: return T.SEXTANT; case ROSE: return T.ROSE; case 102: case 103: case 104: case 105: case 106: case 107: return T.PAINT0 + b - PAINT0; case LILY: return T.LILY; case IRIS: return T.IRIS; case JASMINE: return T.JASMINE; case PEACH: return T.PEACH; case MIKAN: return T.MIKAN; case BERRY: return T.BERRY; case TEA: return T.TEA; case KETTLE: return T.KETTLE; case OFFERING: return T.OFFERING; case BELL: return T.BELL; case RAKED: return f === 3 ? T.RAKED : T.SAND; case TORO: return tb ? T.STONE : T.TORO; case TORO_LIT: return tb ? T.STONE : T.TORO_LIT; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
     case DIRT: return T.DIRT; case STONE: return T.STONE; case LEAVES: return T.LEAVES; case PLANKS: return T.PLANKS;
     case GLASS: return T.GLASS; case SAND: return T.SAND; case BEDROCK: return T.BEDROCK; case BRICK: return T.BRICK; case COBBLE: return T.COBBLE;
     case WATER: return T.WATER; case COAL_ORE: return T.COAL_ORE; case IRON_ORE: return T.IRON_ORE; case GOLD_ORE: return T.GOLD_ORE; case DIAMOND_ORE: return T.DIAMOND_ORE;
@@ -2413,7 +2427,7 @@ function buildChunk(cx, cz) {
   const pushUV = (o, t, u, v) => { const tu = (t % AT) / AT, tv = Math.floor(t / AT) / AT, e = 0.0005; o.u.push(tu + e + u * (1 / AT - 2 * e), 1 - (tv + e + (1 - v) * (1 / AT - 2 * e))); };
   for (let y = 0; y < H; y++) for (let z = cz * CH; z < cz * CH + CH; z++) for (let x = cx * CH; x < cx * CH + CH; x++) {
     const b = get(x, y, z); if (!b) continue;
-    const o = b === WATER ? A.w : b === GLASS ? A.g : (b === CRYSTAL || b === LAMP || b === LANTERN || b === REDLANTERN || b === PORTAL || b === CANOPIC || b === CAMPFIRE || b === TORO_LIT) ? A.e : A.s;
+    const o = b === WATER ? A.w : b === GLASS ? A.g : (b === CRYSTAL || b === LAMP || b === LANTERN || b === REDLANTERN || b === PORTAL || b === CANOPIC || b === CAMPFIRE || b === TORO_LIT || b === ICE_DOOR) ? A.e : A.s;
     if (SHAPE[b]) { // doors, stairs, beds, fences: draw each box, texture cut to the box size
       const dt = isDoor(b) ? (isDoor(get(x, y - 1, z)) ? T.DOOR_UP : T.DOOR_LOW) : -1;
       for (const q of shapeOf(b, x, y, z)) for (let f = 0; f < 6; f++) {
@@ -2847,10 +2861,13 @@ function removeZombie(zb) { scene.remove(zb.mesh.g); zb.mesh.g.traverse(o => { i
 function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and thrown things, "marduk" for the Bow of Marduk
   if (zb.ghul) { hurtGhul(zb, dmg, dir); return; }
   if (zb.terra || zb.boss === "nian") { dmg = chnHurt(zb, dmg, src); if (dmg <= 0) return; }
+  if ((zb.boss === "scorpion" || zb.baby) && lair && !inLair(player.pos)) { tone("sine", 300, 200, 0.15, 0.1); bossTip("🦂 Sand swallows anything from outside his lair. Face the Scorpion King inside!"); return; }
+  if (zb.boss === "whitediv" && !inDivCave(player.pos)) { tone("sine", 300, 200, 0.15, 0.1); bossTip("👹 His freezing mist swallows anything from outside the cave. Face him inside!"); return; }
   if (zb.boss === "whitediv" && zb.sleep) { wakeDiv(zb, false); return; }
   if (zb.boss === "whitediv" && zb.honour) dmg *= 1.5;
   if (zb.boss === "whitediv" && !(zb.lit > 0)) { tone("sine", 300, 200, 0.15, 0.1); burst(zb.pos.x, zb.pos.y + 2.2, zb.pos.z, 0xffffff, 10, 2);
     bossTip(!isNoon() ? `👹 Your weapon passes through white mist! He is at full strength: his mist comes back fast. ☀️ Old Ulad, Rustam's guide, says divs are drowsy around NOON (noon in ${fmt(noonIn())}).` : unlocked.has("starlamp") ? "👹 Your weapon passes through white mist! Hold Ulugh Beg's 🏮 Star Lantern and click: in the light of the stars, the Div can't hide." : "👹 Your weapon passes through white mist! The Div hides in magic fog… Ulugh Beg's astronomers say the light of the stars shows what is hidden. A star night at the observatory (a quest) could help!"); return; }
+  if (zb.boss === "whitediv" && zb.lit > 0) { zb.taken = (zb.taken || 0) + dmg; if (zb.taken >= 30) { zb.lit = 0; zb.taken = 0; burst(zb.pos.x, zb.pos.y + 2.5, zb.pos.z, 0xffffff, 30, 4); bossTip("👹 He pulls the freezing mist back around him! Light the Star Lantern again."); } }
   if (zb.boss === "dragon" && !onZigTop(player.pos)) { tone("sine", 300, 200, 0.15, 0.1); bossTip("🐉 The dragon's magic turns away anything from below. Face it up on the roof of the ziggurat!"); return; }
   if ((zb.boss === "elephant" || zb.boss === "centurion") && !inArena(player.pos)) { tone("sine", 200, 120, 0.3, 0.12); bossTip("🏛️ Fight in the sand of the arena! The crowd boos… hits from outside don't count."); return; }
   if (zb.boss === "dragon" && src) { const f = new THREE.Vector3(Math.sin(zb.mesh.g.rotation.y), 0, Math.cos(zb.mesh.g.rotation.y)), mouth = zb.open && dir && f.dot(dir) < -0.2;
@@ -2880,7 +2897,7 @@ function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and t
   zb.hp -= dmg * (peaceful ? 2 : 1) * ((zb.boss || zb.pharaoh) && unlocked.has("kusanagi") ? 1.5 : 1); zb.hurtT = 0.25; { const kb = zb.terra || zb.boss === "nian" || zb.boss === "dragon" ? 0.12 : 1; zb.vel.x += dir.x * 6 * kb; zb.vel.z += dir.z * 6 * kb; zb.vel.y = 4 * kb; } SFX.hit(); // heavy clay statues hardly budge
   if (zb.hp <= 0) { kills++; burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, zb.lion ? 0xd6a04a : zb.arena ? 0xc8963a : zb.mummy ? 0xd9cfae : 0x5c9a48, 16, 4); SFX.die(); removeZombie(zb); if (!zb.boss) questEvent(zb.arena ? "arena" : "kill");
     if (zb.boss) bossDown(zb);
-    if (zb.pharaoh && tomb) { tomb.pharaohDown = true; saveDirty = true; SFX.fanfare(); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xf2c440, 30, 5); toast("👑 The Pharaoh is defeated! Now open his treasure chest.", true); } }
+    if (zb.pharaoh && tomb) { tomb.pharaohDown = true; saveDirty = true; celebrate("the Pharaoh"); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xf2c440, 30, 5); toast("👑 The Pharaoh is defeated! Now open his treasure chest.", true); } }
 }
 const waves = [];
 function shockwave(zb) { // a golden ring rolls out along the floor: jump over it!
@@ -2902,7 +2919,7 @@ function textSprite(text, w, col) { const c = document.createElement("canvas"); 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(w, w / 2, 1); return sp; }
 function bossTip(msg) { if (bossTipT <= 0) { bossTipT = 4; toast(msg); } }
 function spawnBoss(kind, x, y, z) {
-  const S = { whitediv: { hp: 60, hw: 1.0, h: 4.4 }, scorpion: { hp: 125, hw: 1.2, h: 2.0 }, elephant: { hp: 115, hw: 1.1, h: 3.3 }, centurion: { hp: 170, hw: 0.45, h: 2.6 }, dragon: { hp: 300, hw: 1.0, h: 3.0 } }[kind];
+  const S = { whitediv: { hp: 180, hw: 1.0, h: 4.4 }, scorpion: { hp: 125, hw: 1.2, h: 2.0 }, elephant: { hp: 115, hw: 1.1, h: 3.3 }, centurion: { hp: 170, hw: 0.45, h: 2.6 }, dragon: { hp: 300, hw: 1.0, h: 3.0 } }[kind];
   const zb = { pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(), hw: S.hw, h: S.h, hp: S.hp, maxHp: S.hp, atkT: 1, phase: 0, hurtT: 0, burn: 0, groanT: 2, boss: kind, arena: kind === "elephant" || kind === "centurion", fireT: 4,
     state: kind === "elephant" ? "aim" : "walk", st: 1.5, spitT: 3, raiseT: 4, summonT: 8, shieldDown: 0, mesh: makeZombieMesh(kind) };
   zombies.push(zb); burst(x, y + 1.5, z, 0xffd54a, 20, 4); return zb;
@@ -3064,11 +3081,27 @@ function updateBoss(zb, dt) {
     else { m.g.rotation.x = 0; m.eye.color.setHex(0xff3a2a);
       if (hard && !lit && zb.hp < zb.maxHp) zb.hp = Math.min(zb.maxHp, zb.hp + dt * 0.4); // in his mist he slowly heals
       if (hard) bossTip(`👹 The White Div is at FULL strength! ☀️ Divs get drowsy around noon: noon in ${fmt(noonIn())} (see the clock).`); }
+    const stage = zb.hp / zb.maxHp < 0.3 ? 3 : zb.hp / zb.maxHp < 0.65 ? 2 : 1; zb.stage = zb.stage || 1; zb.smashT = (zb.smashT ?? 2) - dt; zb.iceT = (zb.iceT ?? 3) - dt; zb.breathT = (zb.breathT ?? 6) - dt;
+    if (!zb.sleep && stage > zb.stage) { zb.stage = stage; SFX.fanfare(); noiseBurst(1.2, 0.5, 300);
+      toast(stage === 2 ? "👹 <b>The Div roars!</b> The whole cave shakes… icicles crack off the ceiling: watch for the blue circles!" : "👹 <b>Frost fury!</b> His breath freezes the air. Faster, angrier, and he stamps twice!", true); }
     if (zb.sleep) {}
-    else if (zb.state === "walk") { want = dist > 2.4 ? (lit ? (hard ? 1.8 : 1.2) : (hard ? 3.0 : 2.3)) : 0; melee(3.0, hard ? 4 : 3, hard ? 1.0 : 1.4);
+    else if (zb.state === "walk") { want = dist > 2.4 ? (lit ? (hard ? 1.8 : 1.2) : (hard ? 3.0 : 2.3)) * (stage === 3 ? 1.25 : 1) : 0;
+      if (zb.smashT <= 0 && dist < 3.4) { zb.state = "smash"; zb.st = stage === 3 ? 0.55 : 0.7; tone("sawtooth", 110, 240, 0.6, 0.18); }
+      else if (stage >= 2 && zb.iceT <= 0) { zb.iceT = stage === 3 ? 3.5 : 5; divIcicles(stage === 3 ? 6 : 4); }
+      else if (stage === 3 && zb.breathT <= 0 && dist < 9) { zb.state = "inhale"; zb.st = 0.6; tone("sine", 200, 600, 0.6, 0.12); }
       if (zb.stompT <= 0 && dist < 7) { zb.stompT = hard ? 4.5 + Math.random() * 1.5 : 8 + Math.random() * 3; shockwave(zb); noiseBurst(0.5, 0.4, 150); bossTip("👹 The White Div stamps the ground: jump over the ring!"); }
       else if (zb.throwT <= 0 && dist > 4.5 && dist < 18) { zb.state = "lift"; zb.st = hard ? 0.6 : 0.9; tone("sawtooth", 120, 200, 0.6, 0.2); } }
-    else if (zb.state === "lift" && zb.st <= 0) { zb.state = "walk"; zb.throwT = hard ? 1.8 + Math.random() * 1.2 : (lit ? 5 : 3.5) + Math.random() * 2; throwRock(zb); }
+    else if (zb.state === "smash") { want = 0; m.armL.rotation.x = m.armR.rotation.x = -2.9; // both fists high… then SMASH
+      if (zb.st <= 0) { zb.state = "walk"; zb.smashT = stage === 3 ? 1.8 : 2.6; noiseBurst(0.3, 0.7, 150); burst(zb.pos.x + Math.sin(m.g.rotation.y) * 2, zb.pos.y + 0.3, zb.pos.z + Math.cos(m.g.rotation.y) * 2, 0xdce6f4, 30, 5);
+        if (alive && dist < 3.6 && Math.abs(p.y - zb.pos.y) < 2 && Math.cos(face - m.g.rotation.y) > 0) { hurtPlayer(5, fx * 2.5, fz * 2.5); bossTip("👹 When he lifts BOTH fists, get out of reach: the smash is coming!"); }
+        if (stage === 3 && !zb.twice) { zb.twice = true; shockwave(zb); } else zb.twice = false; } }
+    else if (zb.state === "inhale") { want = 0; if (zb.st <= 0) { zb.state = "breath"; zb.st = 1.6; zb.fdx = fx; zb.fdz = fz; zb.tick = 0; noiseBurst(1.6, 0.25, 2500); } }
+    else if (zb.state === "breath") { want = 0; const a = Math.atan2(zb.fdx, zb.fdz); let d = Math.atan2(fx, fz) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); const na = a + Math.max(-dt * 0.8, Math.min(dt * 0.8, d)); zb.fdx = Math.sin(na); zb.fdz = Math.cos(na); face = na;
+      for (let k = 0; k < 3; k++) { const t = 1.5 + Math.random() * 7, sd = (Math.random() - 0.5) * t * 0.7; burst(zb.pos.x + zb.fdx * t + zb.fdz * sd, zb.pos.y + 3.6 - t * 0.3, zb.pos.z + zb.fdz * t - zb.fdx * sd, Math.random() < 0.5 ? 0xffffff : 0x9ad8ff, 2, 1); }
+      const rx = p.x - zb.pos.x, rz = p.z - zb.pos.z, along = rx * zb.fdx + rz * zb.fdz, side = Math.abs(rx * zb.fdz - rz * zb.fdx); zb.tick -= dt;
+      if (alive && along > 0.5 && along < 9 && side < 0.6 + along * 0.4 && zb.tick <= 0) { zb.tick = 0.5; hurtPlayer(2, zb.fdx, zb.fdz); player.frostT = 1.5; bossTip("❄️ Freezing breath! It slows you down. When he breathes in, run to the side."); }
+      if (zb.st <= 0) { zb.state = "walk"; zb.breathT = 6 + Math.random() * 2; } }
+    else if (zb.state === "lift" && zb.st <= 0) { zb.state = "walk"; if (zb.stage >= 2) { setTimeout(() => throwRock(zb, -0.35), 150); setTimeout(() => throwRock(zb, 0.35), 300); } zb.throwT = hard ? 1.8 + Math.random() * 1.2 : (lit ? 5 : 3.5) + Math.random() * 2; throwRock(zb); }
     for (const mt of m.mats) mt.opacity = lit ? 1 : (zb.sleep ? 0.7 : 0.5) + Math.sin(clock * 3) * 0.08;
     if (Math.random() < dt * (zb.sleep ? 4 : 10)) burst(zb.pos.x + (Math.random() - 0.5) * 2.2, zb.pos.y + Math.random() * 4, zb.pos.z + (Math.random() - 0.5) * 2.2, lit ? 0x9ad8ff : 0xffffff, 1, 0.8);
     if (samq && samq.div) { const c = samq.div, ex = zb.pos.x - c.cx - 0.5, ez = zb.pos.z - c.cz - 0.5, dd = Math.hypot(ex, ez); if (dd > 7) { zb.pos.x = c.cx + 0.5 + ex / dd * 7; zb.pos.z = c.cz + 0.5 + ez / dd * 7; } } }
@@ -3120,26 +3153,48 @@ function updateBoss(zb, dt) {
   zb.hurtT -= dt; const red = zb.hurtT > 0 ? 0.6 : 0, white = zb.hurtT > 0.17 ? 0.9 : 0;
   for (const mt of m.mats) if (mt !== m.belly) mt.emissive.setRGB(Math.max(red, white), white, white);
 }
+// ---------- Victory celebrations: a banner, a tune, fireworks, and cheering villagers ----------
+let heroT = -1, heroName = "";
+const HERO_LINES = ["🎉 Hooray! You beat {b}!", "🙌 We saw the fireworks! You beat {b}!", "⭐ Our hero! {b} is gone!", "🎊 Everyone's talking about you! You beat {b}!", "👏 Bravo! Tell us how you beat {b}!"];
+function victoryTune() { [[523, 0], [659, 150], [784, 300], [1047, 450], [784, 700], [1047, 850]].forEach(([f, t], i) => setTimeout(() => { tone("triangle", f, f, i === 5 ? 0.9 : 0.22, 0.13); tone("square", f / 2, f / 2, i === 5 ? 0.9 : 0.22, 0.03); }, t)); }
+function rocket(x, y, z) { // a firework: a sparkling trail shoots up, then BANG, a ball of colour
+  const h = 9 + Math.random() * 7, cols = [0xffd54a, 0xff5aa8, 0x5ad0ff, 0x9aff5a, 0xff4a2a, 0xb070ff, 0xffffff], c1 = cols[Math.floor(Math.random() * cols.length)], c2 = cols[Math.floor(Math.random() * cols.length)];
+  tone("sine", 300, 1400, 0.6, 0.03); for (let k = 0; k < 7; k++) setTimeout(() => burst(x, y + h * k / 7, z, 0xffe0a0, 2, 0.6), k * 85);
+  setTimeout(() => { burst(x, y + h, z, c1, 26, 9); burst(x, y + h, z, c2, 12, 5); noiseBurst(0.25, 0.35, 1300 + Math.random() * 800); }, 620); }
+function fireworks(x, y, z, n = 30, every = 330, R = 12) { for (let i = 0; i < n; i++) setTimeout(() => { const a = Math.random() * 6.28, r = 3 + Math.random() * R; rocket(x + Math.cos(a) * r, y, z + Math.sin(a) * r); }, i * every); }
+function celebrate(name, sub) { // every great foe beaten: VICTORY!
+  let v = $("victory"); if (!v) { v = document.createElement("div"); v.id = "victory"; ($("toast").parentNode || document.body).appendChild(v); }
+  v.innerHTML = `<b>🏆 VICTORY! 🏆</b><span>${sub || `You beat ${name}!`}</span>`; requestAnimationFrame(() => v.classList.add("on")); clearTimeout(v.t); v.t = setTimeout(() => v.classList.remove("on"), 5000);
+  victoryTune(); fireworks(player.pos.x, player.pos.y + 1, player.pos.z);
+  heroT = clock + 300; heroName = name; for (const vl of villagers) vl.cheered = false; } // for a while, everyone you meet cheers
+function romeParty() { // the crowd goes wild, the Emperor gives thumbs up, and roses rain on the sand
+  const c = ROME.col; for (let k = 0; k < 6; k++) setTimeout(crowdCheer, k * 1300);
+  for (let k = 0; k < 40; k++) setTimeout(() => { const a = Math.random() * 6.28, r = Math.random(); burst(c.cx + Math.cos(a) * c.ai * r, ROME.L + 9 + Math.random() * 3, c.cz + Math.sin(a) * c.bi * r, Math.random() < 0.6 ? 0xd01a3a : 0xff8ab0, 4, 0.8); }, k * 200);
+  setTimeout(() => toast("👍 <b>The Emperor gives thumbs UP!</b> The whole Colosseum chants your name, and roses rain down on the sand!", true), 6500); }
 function bossDown(zb) {
   SFX.fanfare(); for (let i = 0; i < 5; i++) setTimeout(() => burst(zb.pos.x, zb.pos.y + 2, zb.pos.z, [0xffd54a, 0xff5aa8, 0x5ad0ff][i % 3], 24, 5), i * 200);
-  if (zb.boss === "scorpion") { bosses.scorpion = true; mats.diamond += 5; mats.gold += 5; saveDirty = true; clearHazards(); dropRing(zb); for (const b of zombies.filter(z => z.baby)) { burst(b.pos.x, b.pos.y, b.pos.z, 0xe0c890, 8, 2); removeZombie(b); }
+  if (zb.boss !== "elephant") celebrate({ scorpion: "the Scorpion King", dragon: "Marduk's dragon", whitediv: "the White Div", nian: "the Nian", centurion: "the Iron Centurion" }[zb.boss] || "a great foe");
+  if (zb.boss === "centurion") romeParty();
+  if (zb.boss === "scorpion") { lairGate(false); bosses.scorpion = true; mats.diamond += 5; mats.gold += 5; saveDirty = true; clearHazards(); dropRing(zb); for (const b of zombies.filter(z => z.baby)) { burst(b.pos.x, b.pos.y, b.pos.z, 0xe0c890, 8, 2); removeZombie(b); }
     toast(`🦂 The Scorpion King is defeated! +5 💎 +5 🪙<br>${questsDone >= PORTAL_NEED.babylon ? "The portal to Babylon is waking up!" : `The portal to Babylon opens after ${PORTAL_NEED.babylon} quests in Egypt (you have ${questsDone}).`}`, true); }
   if (zb.boss === "dragon") { bosses.dragon = true; mats.diamond += 5; mats.gold += 5; unlock("tablet"); player.hp = maxHp(); saveDirty = true; clearDragonFire(); zigGate(false);
     toast(`🐉 Marduk's dragon is defeated! You win the 📜 Tablet of Destinies (5 extra hearts), +5 💎 +5 🪙<br>${questsDone >= PORTAL_NEED.rome ? "The portal to Ancient Rome is waking up!" : `The portal to Rome opens after ${PORTAL_NEED.rome} quests in Babylon (you have ${questsDone}).`}`, true); }
-  if (zb.boss === "whitediv") { bosses.div = true; mats.diamond += 5; mats.gold += 5; mats.potion_heal += 3; unlock("potion_heal"); unlock("tigercloak"); player.hp = maxHp(); saveDirty = true; for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); }
+  if (zb.boss === "whitediv") { divGate(false); updateIcicles(99); bosses.div = true; mats.diamond += 5; mats.gold += 5; mats.potion_heal += 3; unlock("potion_heal"); unlock("tigercloak"); player.hp = maxHp(); saveDirty = true; for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); }
     toast(`👹 The White Div is defeated! Just like the hero Rustam in the Persian Book of Kings, you win the 🐯 <b>Tiger-skin cloak</b> (5 extra hearts), +5 💎 +5 🪙, and 3 💖 healing potions${zb.honour ? " · 🦁 a hero's victory!" : ""}<br>${WORLDS.china ? (questsDone >= PORTAL_NEED.china ? "The portal to China is waking up!" : `The portal to China opens after ${PORTAL_NEED.china} quests in Samarkand (you have ${questsDone}).`) : "The way on to China opens soon: the gate-builders are hard at work!"}`, true); }
   if (zb.boss === "nian") nianDown(zb);
   if (zb.boss === "elephant") { toast("🐘 The war elephant is down! But here comes its master… the IRON CENTURION!", true); setTimeout(() => { if (bossFight) { bossFight = "centurion"; spawnBoss("centurion", ROME.col.cx + ROME.col.ai - 3 + 0.5, ROME.L + 1, ROME.col.cz + 0.5); } }, 2500); }
   if (zb.boss === "centurion") { bosses.centurion = true; bossFight = null; arenaGate(false); clearShots(); crowdCheer(); mats.diamond += 5; saveDirty = true; for (const f of zombies.filter(z => z.arena && !z.boss)) { f.hp = 0.001; hurtZombie(f, 1, lookDir(), true); }
     if (questsDone >= CHAMPION && !unlocked.has("laurel")) setTimeout(finale, 3000); else toast(`🏛️ The Iron Centurion is beaten! +5 💎<br>Win ${CHAMPION - questsDone} more quests in Rome to become the Champion.`, true); }
 }
+function lairGate(shut) { for (const [x, y, z] of lair.seal) { const b = get(x, y, z); if (shut ? b === AIR : b === SEAL) setB(x, y, z, shut ? SEAL : AIR); } if (shut) { noiseBurst(0.6, 0.6, 200); tone("square", 70, 40, 0.5, 0.25); } }
 function updateLair(dt) { // Egypt: the door opens after enough quests; inside waits the Scorpion King
   if (WORLD !== "egypt" || !lair) return;
   if (lair.sealed && questsDone >= LAIR_NEED) { lair.sealed = false; saveDirty = true; for (const [x, y, z] of lair.seal) setB(x, y, z, AIR); SFX.fanfare();
     toast("🦂 Deep under the great pyramid, a sealed door has crashed open… The Scorpion King is waiting! (Steps down on the south side.)", true); }
   const sc = zombies.find(z => z.boss === "scorpion");
-  if (sc && (player.dead || Math.hypot(player.pos.x - lair.cx, player.pos.z - lair.cz) > 26)) { dropRing(sc); removeZombie(sc); for (const b of zombies.filter(z => z.baby)) removeZombie(b); clearHazards(); return; }
-  if (!sc && !bosses.scorpion && !lair.sealed && inLair(player.pos) && !player.dead) { spawnBoss("scorpion", lair.cx + 0.5, lair.y + 1, lair.z0 + 3.5); SFX.fanfare();
+  if (sc && (player.dead || Math.hypot(player.pos.x - lair.cx, player.pos.z - lair.cz) > 26)) { dropRing(sc); removeZombie(sc); for (const b of zombies.filter(z => z.baby)) removeZombie(b); clearHazards(); lairGate(false); return; }
+  if (!sc && !lair.sealed && get(...lair.seal[0]) === SEAL) lairGate(false); // a door left shut by a reload opens again
+  if (!sc && !bosses.scorpion && !lair.sealed && inLair(player.pos) && !player.dead) { spawnBoss("scorpion", lair.cx + 0.5, lair.y + 1, lair.z0 + 3.5); SFX.fanfare(); lairGate(true); setTimeout(() => toast("🚪 BOOM! The stone door of the tomb slams shut behind you. No way out until the Scorpion King is beaten!"), 3500);
     toast("🦂 THE SCORPION KING! Its shell looks far too hard to cut… watch it closely.", true); }
 }
 // ---------- Learning by doing ----------
@@ -3399,18 +3454,20 @@ function horn() { tone("sawtooth", 220, 220, 0.9, 0.12); setTimeout(() => tone("
 function crowdCheer() { if (WORLD !== "rome") return; noiseBurst(1.4, 0.22, 900); const c = ROME.col;
   for (let k = 0; k < 8; k++) setTimeout(() => { const a = Math.random() * 6.28, r = 0.7 + Math.random() * 0.25; burst(c.cx + Math.cos(a) * c.ao * r, ROME.L + 8 + Math.random() * 4, c.cz + Math.sin(a) * c.bo * r, [0xffd54a, 0xff5aa8, 0x5ad0ff, 0x9aff5a, 0xffffff][k % 5], 20, 4); }, k * 110); }
 function arenaGateCells() { const c = ROME.col, y0 = ROME.L + 1, out = []; for (const sd of [-1, 1]) for (let w = -1; w <= 1; w++) for (let y = y0; y <= y0 + 3; y++) { out.push([c.cx + sd * c.ai, y, c.cz + w]); out.push([c.cx + w, y, c.cz + sd * c.bi]); } return out; }
-function arenaGate(shut) { let ch = false; for (const [x, y, z] of arenaGateCells()) { const b = get(x, y, z); if (shut ? b === AIR : b === GATE_SEAL) { setB(x, y, z, shut ? GATE_SEAL : AIR); ch = true; if (y === ROME.L + 2) burst(x + 0.5, y, z + 0.5, 0xf2c440, 4, 2); } }
+function arenaGate(shut) { if (shut) { const y0 = ROME.L + 1; for (let k = 0; k < 4; k++) setTimeout(() => { if (!bossFight) return; const yy = y0 + 3 - k; // the gates crash down from the top, row by row
+      for (const [x, y, z] of arenaGateCells()) if (y === yy && get(x, y, z) === AIR) { setB(x, y, z, PORTCULLIS); burst(x + 0.5, y + 0.5, z + 0.5, 0xb0b0b8, 3, 2); } noiseBurst(0.15, 0.5, 400); tone("square", 90 - k * 10, 50, 0.25, 0.2); }, k * 220); return true; }
+  let ch = false; for (const [x, y, z] of arenaGateCells()) { const b = get(x, y, z); if (shut ? b === AIR : b === GATE_SEAL || b === PORTCULLIS) { setB(x, y, z, shut ? PORTCULLIS : AIR); ch = true; if (y === ROME.L + 2) burst(x + 0.5, y, z + 0.5, 0xf2c440, 4, 2); } }
   if (ch && shut) { noiseBurst(0.6, 0.6, 200); tone("square", 70, 40, 0.5, 0.25); } return ch; }
 function updateArena(dt) {
   if (WORLD !== "rome") return;
   const c = ROME.col, foes = zombies.filter(z => z.arena);
   updateShots(dt);
-  if (player.dead || Math.hypot(player.pos.x - c.cx, player.pos.z - c.cz) > 40) { if (foes.length || bossFight) { for (const f of foes) removeZombie(f); clearNets(); clearShots(); arenaCheer = false; bossFight = null; } if (get(...arenaGateCells()[0]) === GATE_SEAL) arenaGate(false); return; }
+  if (player.dead || Math.hypot(player.pos.x - c.cx, player.pos.z - c.cz) > 40) { if (foes.length || bossFight) { for (const f of foes) removeZombie(f); clearNets(); clearShots(); arenaCheer = false; bossFight = null; } if ([GATE_SEAL, PORTCULLIS].includes(get(...arenaGateCells()[0]))) arenaGate(false); return; }
   if (bossFight) { // a cage match: no climbing out into the seats
     if (!inArena(player.pos) && Math.hypot((player.pos.x - c.cx) / (c.ao + 1), (player.pos.z - c.cz) / (c.bo + 1)) < 1) { const a = Math.atan2((player.pos.z - c.cz) / c.bi, (player.pos.x - c.cx) / c.ai);
       player.pos.set(c.cx + Math.cos(a) * c.ai * 0.8 + 0.5, ROME.L + 1.01, c.cz + Math.sin(a) * c.bi * 0.8 + 0.5); player.vel.set(0, 0, 0); noiseBurst(0.8, 0.2, 500); toast("🏛️ The guards throw you back into the sand! The crowd boos… no running away from a duel!"); }
     return; }
-  if (get(...arenaGateCells()[0]) === GATE_SEAL) arenaGate(false); // gates left shut by a reload open again
+  if ([GATE_SEAL, PORTCULLIS].includes(get(...arenaGateCells()[0]))) arenaGate(false); // gates left shut by a reload open again
   const aq = quest && quest.type === "arena" && !quest.done;
   if (!bosses.centurion && !aq && !foes.length && inArena(player.pos)) {
     if (questsDone >= CENTURION_NEED) { bossFight = "elephant"; SFX.fanfare(); spawnBoss("elephant", c.cx - c.ai + 3.5, ROME.L + 1, c.cz + 0.5); arenaGate(true); setTimeout(() => toast("🚪 CLANG! The four gates of the arena slam shut. Nobody leaves until the fight is over!"), 3500);
@@ -4165,7 +4222,7 @@ for (let i = 0; i < 6; i++) { NEED_TIER_LATE.push(PAINT0 + i); BLOCK_COL[PAINT0 
 HARD[ROSE] = HARD[LILY] = HARD[IRIS] = HARD[JASMINE] = 0.05; HARD[PEACH] = HARD[MIKAN] = HARD[BERRY] = HARD[TEA] = 0.1; HARD[RAKED] = 0.3; HARD[SANDSTONE] = 0.6; HARD[PALM] = 0.4; HARD[MARBLE] = 0.7; HARD[ROOF] = 0.5;
 const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99, [SEAL]: 99, [GATE_SEAL]: 99, [CANOPIC]: 99, [STALL]: 99, [KETTLE]: 99, [OFFERING]: 99, [BELL]: 99, [TORO]: 99, [TORO_LIT]: 99 };
 NEED_TIER[SCREW] = 99; BLOCK_COL[SCREW] = 0xa87c46; NEED_TIER[PAPERVAT] = NEED_TIER[SEXTANT] = 99; NEED_TIER[STEAMER] = NEED_TIER[KILN] = NEED_TIER[POTWHEEL] = 99; HARD[KAOLIN] = 0.3;
-Object.assign(BLOCK_COL, { [STEAMER]: 0xd8b078, [KILN]: 0xa05040, [POTWHEEL]: 0x8a5a32, [KAOLIN]: 0xf2f0ea });
+NEED_TIER[PORTCULLIS] = NEED_TIER[CHN_DOOR] = NEED_TIER[ICE_DOOR] = 99; Object.assign(BLOCK_COL, { [ICE_DOOR]: 0xa8d4f0, [PORTCULLIS]: 0x4a4c54, [CHN_DOOR]: 0xb21e18, [STEAMER]: 0xd8b078, [KILN]: 0xa05040, [POTWHEEL]: 0x8a5a32, [KAOLIN]: 0xf2f0ea });
 Object.assign(BLOCK_COL, { [KARST]: 0xb0b2aa, [PADDY]: 0x6a9ab0, [BAMBOO]: 0x82b246, [BAMBOO_LEAVES]: 0x62a03a, [ROOF_GREY]: 0x686e78, [ROOF_GOLD]: 0xf0c03c, [WALLBRICK]: 0x76746e, [PORCELAIN]: 0xe8ecf4, [REDLANTERN]: 0xe0402a, [PLASTER]: 0xeeece4, [TILE_BLUE]: 0x2a8ab0, [DOME]: 0x3cc0d0, [MAJOLICA]: 0x1c3a8a, [KUFIC]: 0xc49c6a, [MELON]: 0xd6c860, [GRAPE]: 0x6a3a7a, [MULBERRY]: 0x406a30, [CARPET]: 0xa01e2a, [SUZANI]: 0xeee2c8, [SACK]: 0xb08e5c, [SPICE]: 0xd07a30, [GRAIN]: 0xe8dcc0, [SILKBOLT]: 0xc83a5a, [PAPERVAT]: 0x8a8a8c, [SEXTANT]: 0xece8e0 });
 HARD[ROOF_GREY] = HARD[ROOF_GOLD] = 0.6; HARD[WALLBRICK] = 1.0; HARD[PLASTER] = 0.5; HARD[PORCELAIN] = 0.4; HARD[REDLANTERN] = 0.2; HARD[BAMBOO] = 0.3; HARD[BAMBOO_LEAVES] = 0.05; HARD[PADDY] = 0.3; HARD[KARST] = 1.2; HARD[TILE_BLUE] = HARD[DOME] = HARD[MAJOLICA] = 0.7; HARD[KUFIC] = 0.6; HARD[MELON] = 0.2; HARD[GRAPE] = 0.05; HARD[MULBERRY] = 0.1; HARD[CARPET] = HARD[SUZANI] = 0.2; HARD[SACK] = HARD[SPICE] = HARD[GRAIN] = HARD[SILKBOLT] = 0.2; for (const b of NEED_TIER_LATE) NEED_TIER[b] = 99; // the paintings can't be broken, like the tomb walls // granite needs an iron pickaxe; the tomb can't be broken at all
 let mining = null, lmb = false, tooHardT = 0, regrow = [];
@@ -4393,7 +4450,7 @@ function updateMoves(dt) {
   if (mirrorT > 0) { mirrorT -= dt; if (mirrorMesh) { mirrorMesh.rotation.z += dt * 3; if (mirrorT <= 0) mirrorMesh.visible = false; } }
 }
 function updateValley(dt) {
-  if (WORLD !== "valley") return; bellT -= dt;
+  if (WORLD !== "valley") return; bellT -= dt; if (temple && !temple.buddha2) bigBuddha(); // the great Buddha for every Valley, old or new
   for (let i = fruitR.length - 1; i >= 0; i--) { const f = fruitR[i]; f[4] -= dt; if (f[4] > 0) continue; const b = get(f[0], f[1], f[2]);
     if (b === LEAVES || (b === AIR && !cellHasEntity(f[0], f[1], f[2]))) setB(f[0], f[1], f[2], f[3]); fruitR.splice(i, 1); saveDirty = true; }
   if (!temple) return; const p = player.pos;
@@ -4624,7 +4681,7 @@ function useStarLamp() { if (lampCool > 0) { toast(`🏮 The Star Lantern is gat
   const p = player.pos; for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, r = Math.random() * 8; burst(p.x + Math.cos(a) * r, p.y + 0.5 + Math.random() * 3, p.z + Math.sin(a) * r, i % 2 ? 0xffffff : 0x9ad8ff, 1, 1.5); }
   let div = false; for (const z of [...zombies]) { const d = Math.hypot(z.pos.x - p.x, z.pos.z - p.z); if (d > 14) continue;
     if (z.ghul) { if (z.state === "lure") { ghulReveal(z, false); div = true; } continue; }
-    if (z.boss === "whitediv") { z.lit = 5; if (!z.sleep) z.state = "walk"; div = true; burst(z.pos.x, z.pos.y + 2.5, z.pos.z, 0x9ad8ff, 30, 4); toast("✨ Starlight! The mist melts away: hit the White Div NOW!"); }
+    if (z.boss === "whitediv") { z.lit = 5; z.taken = 0; if (!z.sleep) z.state = "walk"; div = true; burst(z.pos.x, z.pos.y + 2.5, z.pos.z, 0x9ad8ff, 30, 4); toast("✨ Starlight! The mist melts away: hit the White Div NOW!"); }
     else if (!z.boss && !z.arena && !z.pharaoh && d < 10) hurtZombie(z, 4, new THREE.Vector3((z.pos.x - p.x) / (d || 1), 0, (z.pos.z - p.z) / (d || 1)), true); }
   if (!div) toast("🏮 The lantern shines with the light of a thousand stars ✨"); }
 function makeDivMesh() { // a white giant from the old Persian stories: shaggy white fur, horns, red eyes
@@ -4639,9 +4696,23 @@ function makeDivMesh() { // a white giant from the old Persian stories: shaggy w
   const legL = limb(-0.38, 1.85, 0.5, 1.85, fur), legR = limb(0.38, 1.85, 0.5, 1.85, fur), armL = limb(-0.95, 3.25, 0.42, 1.6, fur), armR = limb(0.95, 3.25, 0.42, 1.6, fur);
   for (const a of [armL, armR]) box(0.5, 0.4, 0.5, dark, 0, -1.65, 0, a);
   scene.add(g); return { g, legL, legR, armL, armR, eye, mats: [fur, dark, horn, mouth] }; }
-function throwRock(zb) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshLambertMaterial({ color: 0xdce6f4, emissive: 0x203040 }));
-  m.position.set(zb.pos.x, zb.pos.y + 4.6, zb.pos.z); scene.add(m); const tx = player.pos.x + player.vel.x * 0.6, tz = player.pos.z + player.vel.z * 0.6, T = 1.1;
+function throwRock(zb, ang = 0) { if (!zombies.includes(zb)) return; const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshLambertMaterial({ color: 0xdce6f4, emissive: 0x203040 }));
+  m.position.set(zb.pos.x, zb.pos.y + 4.6, zb.pos.z); scene.add(m); const c = Math.cos(ang), sn = Math.sin(ang), rx = player.pos.x + player.vel.x * 0.6 - zb.pos.x, rz = player.pos.z + player.vel.z * 0.6 - zb.pos.z, tx = zb.pos.x + rx * c - rz * sn, tz = zb.pos.z + rx * sn + rz * c, T = 1.1;
   rocks.push({ m, vx: (tx - zb.pos.x) / T, vz: (tz - zb.pos.z) / T, vy: (player.pos.y - zb.pos.y - 4.6) / T + 8 * T, t: 0 }); noiseBurst(0.2, 0.3, 300); }
+const icicles = [];
+function divIcicles(n) { const dv = samq.div; noiseBurst(0.8, 0.3, 400); // icicles crack off the cave roof: a blue circle shows where each will land
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = i ? 1.5 + Math.random() * 3.5 : 0; let x = player.pos.x + Math.cos(a) * r, z = player.pos.z + Math.sin(a) * r;
+    const ex = x - dv.cx - 0.5, ez = z - dv.cz - 0.5, dd = Math.hypot(ex / 8.5, ez / 7.5); if (dd > 1) { x = dv.cx + 0.5 + ex / dd; z = dv.cz + 0.5 + ez / dd; }
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.2, 24), new THREE.MeshBasicMaterial({ color: 0x5ab0ff, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, SAM.L + 1.06, z); scene.add(m);
+    icicles.push({ m, t: 1.0 + i * 0.12 }); } }
+function updateIcicles(dt) { if (player.frostT > 0) player.frostT -= dt;
+  for (const c of [...icicles]) { c.t -= dt; c.m.material.opacity = 0.4 + 0.4 * Math.abs(Math.sin(clock * 16));
+    if (c.t <= 0) { const q = c.m.position; burst(q.x, q.y + 2.5, q.z, 0xe8f6ff, 14, 3); noiseBurst(0.15, 0.4, 3000);
+      if (!player.dead && Math.hypot(player.pos.x - q.x, player.pos.z - q.z) < 1.2 && player.pos.y < q.y + 1.5) { hurtPlayer(3, 0, 0); bossTip("🧊 An icicle! When a blue circle appears under you, step out of it."); }
+      scene.remove(c.m); c.m.geometry.dispose(); c.m.material.dispose(); icicles.splice(icicles.indexOf(c), 1); } } }
+const divDoor = () => { const dv = samq.div, out = []; for (let x = dv.cx - 1; x <= dv.cx + 1; x++) for (let y = SAM.L + 1; y <= SAM.L + 4; y++) out.push([x, y, dv.cz - 9]); return out; };
+function divGate(shut) { let ch = false; for (const c of divDoor()) { const b = get(...c); if (shut ? b === AIR : b === GATE_SEAL || b === ICE_DOOR) { setB(...c, shut ? ICE_DOOR : AIR); ch = true; } } if (ch && shut) { noiseBurst(0.6, 0.6, 200); tone("square", 70, 40, 0.5, 0.25); } }
+const inDivCave = p => WORLD === "samarkand" && samq && samq.div && Math.hypot(p.x - samq.div.cx - 0.5, p.z - samq.div.cz - 0.5) < 9.5 && p.z > samq.div.cz - 8 && p.y < SAM.L + 10; // the tunnel does not count
 function updateRocks(dt) { for (const r of [...rocks]) { r.t += dt; r.vy -= 16 * dt; const p = r.m.position; p.x += r.vx * dt; p.y += r.vy * dt; p.z += r.vz * dt; r.m.rotation.x += dt * 4; r.m.rotation.z += dt * 3;
   if (get(Math.floor(p.x), Math.floor(p.y - 0.4), Math.floor(p.z)) || r.t > 3) { burst(p.x, p.y, p.z, 0xdce6f4, 18, 3); noiseBurst(0.25, 0.4, 250);
     if (!player.dead && Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 1.8 && Math.abs(player.pos.y - p.y) < 2.2) { if (dodgeT > 0) perfectDodge(); else { hurtPlayer(3, Math.sign(r.vx) * 0.5, Math.sign(r.vz) * 0.5); bossTip("🧊 Ice boulder! When the White Div lifts his arms, run sideways or dash (Q / Y)."); } }
@@ -5130,7 +5201,7 @@ function chinaPart3() { // a great earth mound south of the town, with four hall
   for (const [a, b, c, d] of TB.rooms) { for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = F + 1; y < C; y++) w(x, y, z, AIR);
     for (let x = a + 1; x <= c; x += 4) { w(x, F + 5, b - 1, REDLANTERN); w(x, F + 5, d + 1, REDLANTERN); } for (let z = b + 2; z <= d; z += 4) { w(a - 1, F + 5, z, REDLANTERN); w(c + 1, F + 5, z, REDLANTERN); } }
   for (const [px, pz] of TB.pillars) for (let x = px; x <= px + 1; x++) for (let z = pz; z <= pz + 1; z++) for (let y = F + 1; y < C; y++) w(x, y, z, y === F + 5 && x === px && z === pz ? REDLANTERN : WALLBRICK);
-  for (const [a, c, b, d] of TB.doors) for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = F + 1; y <= F + 3; y++) w(x, y, z, GATE_SEAL);
+  for (const [a, c, b, d] of TB.doors) for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = F + 1; y <= F + 3; y++) w(x, y, z, CHN_DOOR);
   for (const [sx, sz] of TB.safe) for (let x = sx; x <= sx + 1; x++) for (let z = sz; z <= sz + 1; z++) w(x, F, z, LACQUER); // red tiles: the Nian won't step on them
   { const [px, pz] = TB.portal; for (let x = px - 1; x <= px + 1; x++) for (let z = pz - 1; z <= pz + 1; z++) w(x, F, z, PORTAL_STONE); w(px, F, pz, PORTAL_OFF); // the old time gate in the Nian's hall
     for (const x of [px - 2, px + 2]) for (let y = F + 1; y <= F + 4; y++) w(x, y, pz, PORTAL_STONE); for (let x = px - 2; x <= px + 2; x++) w(x, F + 5, pz, PORTAL_STONE); w(px, F + 6, pz, GOLD_BLOCK);
@@ -5142,7 +5213,7 @@ function chinaPart3() { // a great earth mound south of the town, with four hall
   for (let x = 78; x <= 92; x++) { w(x, F + 7, TB.gateZ - 1, ROOF_GREY); w(x, F + 7, TB.gateZ, ROOF_GREY); w(x, F + 7, TB.gateZ + 1, ROOF_GREY); w(x, F + 8, TB.gateZ, ROOF_GREY); }
   for (const x of [78, 92]) w(x, F + 8, TB.gateZ - 1, ROOF_GREY); w(85, F + 5, TB.gateZ, GOLD_BLOCK); w(85, F + 4, TB.gateZ, LACQUER); w(82, F + 4, TB.gateZ - 1, REDLANTERN); w(88, F + 4, TB.gateZ - 1, REDLANTERN);
   for (const x of [79, 91]) { for (let y = F + 1; y <= F + 2; y++) w(x, y, 92, STONE); w(x, F + 3, 92, GOLD_BLOCK); } // two stone guardians
-  for (let x = 84; x <= 86; x++) for (let y = F + 1; y <= F + 3; y++) w(x, y, TB.seal, GATE_SEAL);
+  for (let x = 84; x <= 86; x++) for (let y = F + 1; y <= F + 3; y++) w(x, y, TB.seal, CHN_DOOR);
   chq.tomb = { sealed: true, cleared: [0, 0, 0] }; chq.p3 = 1; MONUMENTS = null;
 }
 // ---- terracotta warriors: life-size clay soldiers, each one different
@@ -5344,10 +5415,10 @@ function nianDown(zb) { bosses.nian = true; mats.diamond += 5; mats.gold += 5; u
   openDoor(3); openDoor(2); for (let i = 0; i < 8; i++) setTimeout(() => burst(85.5 + (Math.random() - 0.5) * 8, TB.FY + 3 + Math.random() * 3, 126 + (Math.random() - 0.5) * 8, [0xff2a1a, 0xffd040, 0xff8a20][i % 3], 20, 5), i * 220);
   toast(`🐲 The Nian is defeated! It runs off into the mountains and will never trouble the people again. You win the 🧧 <b>Red New Year robe</b> (5 extra hearts), +5 💎 +5 🪙<br>${questsDone >= HOME_NEED ? "Look! The old time gate in this hall is waking up… the way HOME to Japan!" : `The old time gate in this hall leads home to Japan. It wakes after ${HOME_NEED} quests in China (you have ${questsDone}).`}`, true);
   setTimeout(() => toast("🧨 That's why Chinese families light firecrackers and hang red lanterns at New Year: to keep the Nian away! A secret door has opened in the north wall: the quick way out."), 11000); }
-function doorShut(i) { const [a, c, b, d] = TB.doors[i]; return get(a, TB.FY + 2, b) === GATE_SEAL; }
-function closeDoor(i) { const [a, c, b, d] = TB.doors[i]; for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) { if (get(x, y, z) !== GATE_SEAL) setB(x, y, z, GATE_SEAL); if (y === TB.FY + 2) burst(x + 0.5, y, z + 0.5, 0xf2c440, 6, 3); }
+function doorShut(i) { const [a, c, b, d] = TB.doors[i]; const k = get(a, TB.FY + 2, b); return k === GATE_SEAL || k === CHN_DOOR; }
+function closeDoor(i) { const [a, c, b, d] = TB.doors[i]; for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) { if (get(x, y, z) !== CHN_DOOR) setB(x, y, z, CHN_DOOR); if (y === TB.FY + 2) burst(x + 0.5, y, z + 0.5, 0xf2c440, 6, 3); }
   noiseBurst(0.6, 0.6, 200); tone("square", 70, 40, 0.5, 0.25); }
-function openDoor(i) { const [a, c, b, d] = TB.doors[i]; for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) if (get(x, y, z) === GATE_SEAL) { setB(x, y, z, AIR); if (y === TB.FY + 2) burst(x + 0.5, y, z + 0.5, 0xf2c440, 6, 3); }
+function openDoor(i) { const [a, c, b, d] = TB.doors[i]; for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) if (get(x, y, z) === GATE_SEAL || get(x, y, z) === CHN_DOOR) { setB(x, y, z, AIR); if (y === TB.FY + 2) burst(x + 0.5, y, z + 0.5, 0xf2c440, 6, 3); }
   noiseBurst(0.5, 0.4, 350); }
 function roomAt(x, y, z) { if (WORLD !== "china" || !chq || !chq.tomb || y < TB.FY + 0.5 || y > TB.FY + 8) return -1;
   return TB.rooms.findIndex(([a, b, c, d]) => x > a + 0.3 && x < c + 0.7 && z > b + 0.3 && z < d + 0.7); }
@@ -5376,8 +5447,25 @@ function updateChinaTomb(dt) { if (WORLD !== "china" || !chq || !chq.tomb) retur
     if (player.dead || Math.hypot(p.x - cx, p.z - cz) > 26 || p.y > TB.FY + 9) { for (const z of zombies.filter(z => z.terra || z.boss === "nian")) removeZombie(z); for (const t of [...tiles]) dropTile(t); for (const a of [...tarrows]) { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); } tarrows = []; healRedTiles(); tombFight = null; if (T.cleared[2] && doorShut(2)) openDoor(2); }
     else if (tombFight.room < 3 && !zombies.some(z => z.terra && z.room === tombFight.room)) roomCleared(tombFight.room); } }
 // ---- home at last: the grand finale in the sakura world
+function bigBuddha() { // the great golden Buddha of the Valley temple, sitting on a pink lotus (like the Daibutsu of Nara and Kamakura)
+  if (WORLD !== "valley" || !temple || temple.buddha2) return; const Ty = temple.y, ZC = temple.zc, put = (x, y, z, b) => { if (get(x, y, z) !== b) setB(x, y, z, b); };
+  for (let y = Ty + 3; y <= Ty + 6; y++) for (let x = 179; x <= 180; x++) for (let z = ZC - 2; z <= ZC + 2; z++) put(x, y, z, AIR); // the old small statue
+  for (let x = 177; x <= 180; x++) for (let z = ZC - 3; z <= ZC + 3; z++) put(x, Ty + 2, z, LACQUER);
+  for (let x = 177; x <= 180; x++) for (let z = ZC - 2; z <= ZC + 2; z++) put(x, Ty + 3, z, (Math.abs(z - ZC) === 2 || x === 177) ? BLOSSOM : GOLD_BLOCK); // lotus petals all round
+  for (let x = 178; x <= 180; x++) for (let z = ZC - 2; z <= ZC + 2; z++) put(x, Ty + 4, z, GOLD_BLOCK); // crossed legs
+  for (let y = Ty + 5; y <= Ty + 7; y++) for (let x = 179; x <= 180; x++) for (let z = ZC - 1; z <= ZC + 1; z++) put(x, y, z, GOLD_BLOCK); put(178, Ty + 5, ZC, GOLD_BLOCK); // body, hands in his lap
+  put(179, Ty + 8, ZC, GOLD_BLOCK); put(180, Ty + 8, ZC, GOLD_BLOCK); put(180, Ty + 9, ZC, GOLD_BLOCK); // head and top-knot
+  put(180, Ty + 8, ZC - 1, LANTERN); put(180, Ty + 8, ZC + 1, LANTERN); put(180, Ty + 9, ZC - 1, LANTERN); put(180, Ty + 9, ZC + 1, LANTERN); put(176, Ty + 6, ZC, AIR); put(176, Ty + 6, ZC - 3, LANTERN); put(176, Ty + 6, ZC + 3, LANTERN); // a glowing halo behind him; the hanging lantern moves aside so you can see his face
+  temple.buddha2 = true; saveDirty = true; }
 function homecoming() { if (!playing || menu) { setTimeout(homecoming, 700); return; }
   const first = !unlocked.has("dragonpearl"); unlock("dragonpearl"); player.hp = maxHp(); saveDirty = true; SFX.fanfare();
+  if (WORLD === "valley" && temple) { const Ty = temple.y, ZC = temple.zc; bigBuddha(); // home at the temple: the monks are waiting
+    if (riding) dismount(); player.pos.set(158.5, Ty + 1.01, ZC + 0.5); player.vel.set(0, 0, 0); yaw = -Math.PI / 2; pitch = 0.12;
+    let i = 0; for (const v of villagers.filter(v => v.role === "monk" || v.role === "pilgrim")) { const a = -1.2 + (i++) * 0.6; v.pos.set(161.5 + Math.cos(a) * 3, Ty + 1.01, ZC + 0.5 + Math.sin(a) * 3.2); v.target = null; v.yaw = Math.atan2(player.pos.x - v.pos.x, player.pos.z - v.pos.z); v.cheered = true; v.cheerT = 6; }
+    for (const l of temple.lanterns) if (get(...l) === TORO) setB(...l, TORO_LIT);
+    for (let k = 0; k < 3; k++) setTimeout(() => { bellT = 0; ringBell(); }, 800 + k * 2600);
+    setTimeout(() => { const v = villagers.find(v => v.role === "monk"); if (v) sayV(v, "Welcome home, traveller! The gate has brought you back to us 🙏", 6); }, 1200);
+    fireworks(172, Ty + 6, ZC, 45, 300, 14); victoryTune(); }
   let n = 0; const fw = setInterval(() => { const a = Math.random() * 6.28, r = 5 + Math.random() * 8;
     burst(player.pos.x + Math.cos(a) * r, player.pos.y + 8 + Math.random() * 6, player.pos.z + Math.sin(a) * r, [0xffb7d5, 0xffd54a, 0xff2a1a, 0x5ad0ff, 0x9aff5a, 0xffffff][n % 6], 34, 6);
     if (n % 3 === 0) { noiseBurst(0.2, 0.3, 1500); SFX.ding(); } if (++n > 60) clearInterval(fw); }, 220);
@@ -5385,7 +5473,7 @@ function homecoming() { if (!playing || menu) { setTimeout(homecoming, 700); ret
   const nb = ["scorpion", "dragon", "centurion", "div", "nian"].filter(k => bosses[k]).length + (unlocked.has("crown") ? 1 : 0);
   $("finaleH1").textContent = "🌸 HOME AGAIN 🌸"; $("finaleH2").textContent = "You walked the Silk Road through time!";
   $("finaleBody").innerHTML = `Japan → Egypt → Babylon → Rome → Samarkand → China → and home to Japan: <b>4,000 years</b> and more than <b>10,000 km</b>!<br>
-    The monks of Sakura Valley were waiting by the gate. "For a thousand years we have kept the secret of the time gate. We only teach travellers how to come back safely… and you did it!"<br>
+    The monks of Sakura Valley were waiting at their temple, with bells, lanterns and fireworks. "For a thousand years we have kept the secret of the time gate. We only teach travellers how to come back safely… and you did it!"<br>
     ${first ? "They give you the <b>🐉 Dragon Pearl</b>: 5 more hearts.<br>" : ""}<br>All your worlds are still yours, and every portal stays open. Visit them, build, and play the quests again whenever you like.<br><br>
     <span id="finaleInfo">${nw} world${nw === 1 ? "" : "s"} · ${q} quest${q === 1 ? "" : "s"} · ${nb} great foe${nb === 1 ? "" : "s"} defeated</span>`;
   $("finaleOk").textContent = "Keep playing"; setTimeout(() => openMenu("finale"), 4500); }
@@ -5437,7 +5525,7 @@ function updateChina(dt) { if (WORLD !== "china") return; const q = quest, act =
 function toHotbar(k) { if (HOTBAR.includes(k)) return; let i = -1; for (let j = HOTBAR.length - 1; j >= 0; j--) if (ITEMS[HOTBAR[j]] && ITEMS[HOTBAR[j]].block) { i = j; break; }
   if (i < 0) i = HOTBAR.length - 1; HOTBAR[i] = k; buildHotbar(); buildHeld(); saveDirty = true; }
 function updateSamarkand(dt, night) {
-  lampCool = Math.max(0, lampCool - dt); updateRocks(dt);
+  lampCool = Math.max(0, lampCool - dt); updateRocks(dt); updateIcicles(dt);
   if (WORLD !== "samarkand") return;
   for (let i = fruitR.length - 1; i >= 0; i--) { const f = fruitR[i]; f[4] -= dt; if (f[4] > 0) continue; const b = get(f[0], f[1], f[2]); // picked fruit grows back
     if (b === LEAVES || (b === AIR && !cellHasEntity(f[0], f[1], f[2]))) setB(f[0], f[1], f[2], f[3]); fruitR.splice(i, 1); saveDirty = true; }
@@ -5454,8 +5542,9 @@ function updateSamarkand(dt, night) {
   if (dv.sealed && inCave && !player.dead) { if (riding) dismount(); if (sailing) leaveJunk(); const x = dv.cx, z = dv.tz - 4; player.pos.set(x + 0.5, surfaceY(x, z) + 0.01, z + 0.5); player.vel.set(0, 0, 0); player.fallTop = null;
     SFX.hurt(); toast(`👹 A freezing wind blows you out of the cave! The White Div's magic seal breaks after ${DIV_NEED} quests in Samarkand.`, true); }
   const b = zombies.find(z => z.boss === "whitediv");
-  if (b && (player.dead || Math.hypot(p.x - dv.cx, p.z - dv.cz) > 22)) { removeZombie(b); for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); } }
-  else if (!b && !bosses.div && !dv.sealed && inCave && !player.dead) { const zb = spawnBoss("whitediv", dv.cx + 0.5, SAM.L + 1, dv.cz + 3.5); SFX.fanfare();
+  if (b && (player.dead || Math.hypot(p.x - dv.cx, p.z - dv.cz) > 22)) { removeZombie(b); for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); } updateIcicles(99); divGate(false); }
+  else if (!b && !dv.sealed && [GATE_SEAL, ICE_DOOR].includes(get(...divDoor()[0]))) divGate(false); // a door left shut by a reload opens again
+  else if (!b && !bosses.div && !dv.sealed && inCave && !player.dead) { const zb = spawnBoss("whitediv", dv.cx + 0.5, SAM.L + 1, dv.cz + 3.5); SFX.fanfare(); if (p.z < dv.cz - 7.5) { p.z = dv.cz - 7.5; player.vel.set(0, 0, 0); } divGate(true); setTimeout(() => toast("🚪 BOOM! Ice seals the cave behind you. No way out until the White Div is beaten!"), 4000);
     if (isNoon()) { zb.sleep = true; zb.state = "sleep"; zb.zzz = textSprite("Zzz", 1.6, "#cfe6ff"); zb.zzz.position.set(0.6, 5.2, 0); zb.mesh.g.add(zb.zzz);
       toast("👹 THE WHITE DIV… is fast asleep! ☀️ It's noon, and divs are drowsy at noon. 💤<br>Like the hero Rustam: <b>wake him with a click</b> (no sneak attack!) and you fight with a hero's honour: your hits count for more.", true); }
     else toast(`👹 THE WHITE DIV! The giant demon of the old Persian stories, wrapped in freezing mist… He is at FULL strength now.<br><small>☀️ Divs are drowsy around noon: come back then for a fair fight (noon in ${fmt(noonIn())}).</small>`, true); }
@@ -5515,7 +5604,7 @@ function startMining(hit) {
   const mw = !NEED_TIER[b] && magicWall(hit.x, hit.y, hit.z, b);
   if (mw) { if (tooHardT <= 0) { tooHardT = 1.5; burst(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5, 0xffe9a0, 6, 1.5); tone("sine", 900, 1300, 0.12, 0.08);
       toast(`✨ A magic protects ${mw.name}: the masterpieces of the ancient world can't be broken.${mw.fact ? `<br><i>${mw.fact}</i>` : " (Blocks you build on it yourself can.)"}`, !!mw.fact); } return; }
-  if (NEED_TIER[b] && tier < NEED_TIER[b]) { if (tooHardT <= 0) { tooHardT = 1.5; toast(b === GATE_SEAL && WORLD === "samarkand" ? `👹 A magic seal of ice. It breaks after ${DIV_NEED} quests in Samarkand (you have done ${questsDone}).` : b === GATE_SEAL ? `🐉 A golden gate with Ishtar's star. It opens after ${ZIG_NEED} quests in Babylon (you have done ${questsDone}).` : b === SEAL ? `🦂 A sealed door with a scorpion carved on it. It opens after ${LAIR_NEED} quests in Egypt (you have done ${questsDone}).` : b === PORTAL || b === PORTAL_STONE || b === PORTAL_OFF ? "🌀 Magic portal stone: it can't be broken." : NEED_TIER[b] > 9 ? "✨ Ancient magic bricks: they can't be broken. Find your way through the labyrinth!" : "🪨 Too hard! Granite needs an iron pickaxe (make one at the forge)."); tone("square", 140, 110, 0.12, 0.15); } return; }
+  if (NEED_TIER[b] && tier < NEED_TIER[b]) { if (tooHardT <= 0) { tooHardT = 1.5; toast(b === ICE_DOOR ? (samq && samq.div && samq.div.sealed ? `👹 A magic seal of ice. It breaks after ${DIV_NEED} quests in Samarkand (you have done ${questsDone}).` : "🧊 A wall of the White Div's magic ice! It melts when the fight is over.") : b === PORTCULLIS ? "🏛️ An iron portcullis! It only lifts when the fight in the arena is over." : b === CHN_DOOR ? "🚪 A heavy red door of the First Emperor's tomb, studded with gold. Win the fight and it opens by itself." : b === GATE_SEAL && WORLD === "samarkand" ? `👹 A magic seal of ice. It breaks after ${DIV_NEED} quests in Samarkand (you have done ${questsDone}).` : b === GATE_SEAL ? `🐉 A golden gate with Ishtar's star. It opens after ${ZIG_NEED} quests in Babylon (you have done ${questsDone}).` : b === SEAL ? `🦂 A sealed door with a scorpion carved on it. It opens after ${LAIR_NEED} quests in Egypt (you have done ${questsDone}).` : b === PORTAL || b === PORTAL_STONE || b === PORTAL_OFF ? "🌀 Magic portal stone: it can't be broken." : NEED_TIER[b] > 9 ? "✨ Ancient magic bricks: they can't be broken. Find your way through the labyrinth!" : "🪨 Too hard! Granite needs an iron pickaxe (make one at the forge)."); tone("square", 140, 110, 0.12, 0.15); } return; }
   if (!HARD[b] || b === TREASURE) { breakBlock(hit.x, hit.y, hit.z); cool = Math.max(cool, 0.18); return; }
   mining = { x: hit.x, y: hit.y, z: hit.z, p: 0, tickT: 0 };
 }
@@ -5683,7 +5772,7 @@ function secondary() {
   const deepWater = (x, y, z) => get(x, y, z) === WATER && y < SEA;
   const bc = { x: x + 0.5, y: y + 0.5, z: z + 0.5 }, rc = ROME && ROME.col;
   if ((tombFight && roomAt(bc.x, bc.y, bc.z) >= 0) || (WORLD === "egypt" && lair && inLair(bc) && zombies.some(zb => zb.boss === "scorpion")) || (WORLD === "babylon" && zig && zombies.some(zb => zb.boss === "dragon") && Math.abs(bc.x - zig.cx - 0.5) < 10 && Math.abs(bc.z - zig.cz - 0.5) < 10 && bc.y >= zig.top - 1)
-    || (WORLD === "rome" && bossFight && Math.hypot((bc.x - rc.cx) / (rc.ao + 1), (bc.z - rc.cz) / (rc.bo + 1)) < 1)) { toast("✨ A guardian's magic: no building in here while the fight is on!"); return; }
+    || (WORLD === "samarkand" && zombies.some(zb => zb.boss === "whitediv") && inDivCave(bc)) || (WORLD === "rome" && bossFight && Math.hypot((bc.x - rc.cx) / (rc.ao + 1), (bc.z - rc.cz) / (rc.bo + 1)) < 1)) { toast("✨ A guardian's magic: no building in here while the fight is on!"); return; }
   if (deepWater(x, y, z) || (it.door && deepWater(x, y + 1, z))) { toast("🌊 You can't fill in the lake, but you can build bridges and docks on top of the water."); return; }
   const alongZ = Math.abs(d.z) >= Math.abs(d.x);
   if (it.door) { // two blocks tall, facing the player
@@ -5713,7 +5802,7 @@ function dodge() { // a quick hop sideways or back: nothing can hit you while yo
 function perfectDodge() { // dodged just as something attacked: time slows down and your sword hits twice as hard
   flurryT = 2.2; cool = 0; dodgeCool = 0; tone("sine", 1400, 500, 0.35, 0.2); tone("triangle", 700, 1400, 0.3, 0.12);
   toast("⚡ PERFECT DODGE! Everything slows down: ATTACK NOW!"); if (bossFight) crowdCheer(); }
-const hardFight = () => !!tombFight || (WORLD === "egypt" && lair && zombies.some(z => z.boss === "scorpion") && inLair(player.pos)) || (WORLD === "babylon" && zig && zombies.some(z => z.boss === "dragon") && onZigTop(player.pos)) || (WORLD === "rome" && !!bossFight && inArena(player.pos)); // the toughest fights: hits grow with your hearts
+const hardFight = () => !!tombFight || (WORLD === "egypt" && lair && zombies.some(z => z.boss === "scorpion") && inLair(player.pos)) || (WORLD === "babylon" && zig && zombies.some(z => z.boss === "dragon") && onZigTop(player.pos)) || (WORLD === "rome" && !!bossFight && inArena(player.pos)) || (WORLD === "samarkand" && zombies.some(z => z.boss === "whitediv" && !z.sleep) && inDivCave(player.pos)); // the toughest fights: hits grow with your hearts
 const tombFloor = m => hardFight() ? Math.max(m, peaceful ? 0.25 : 0.45) : m; // armour can't make the tomb's guardians harmless
 function hurtPlayer(n, kx, kz, fall) {
   if (player.dead) return;
@@ -6399,7 +6488,7 @@ function updateHud(night) {
   $("clock").textContent = (night ? `🌙 Night ${dayNum} · sunrise in ${fmt((tod < NIGHT_END ? NIGHT_END - tod : 1 - tod + NIGHT_END) * DAY_LEN)}` : `☀️ Day ${dayNum} · ${WORLD === "samarkand" && !bosses.div && questsDone >= DIV_NEED ? (isNoon() ? `🌞 NOON: divs are drowsy (${fmt(noonLeft())})` : `noon in ${fmt(noonIn())} · ` ) : ""}${WORLD === "samarkand" && !bosses.div && questsDone >= DIV_NEED && isNoon() ? "" : `night in ${fmt(toNight)}`}`) + (night && unlocked.has("astrolabe") ? astroHint() : "");
   { const q = quest, bz = zombies.find(z => (z.pharaoh || z.boss || z.terra === "chariot") && z.pos.distanceTo(player.pos) < 30) || zombies.filter(z => z.arena).sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos))[0];
     $("boss").classList.toggle("hidden", !bz);
-    if (bz) { const name = bz.boss === "nian" ? `🐲 The Nian${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.scared > 0 ? " · 😱 TERRIFIED!" : bz.immune > 0 ? " · 😡 FURIOUS" : bz.fright ? ` · fright ${"●".repeat(bz.fright)}${"○".repeat(3 - bz.fright)}` : ""}` : bz.terra === "chariot" ? `🐎 Terracotta war chariot${bz.state === "stun" ? " · 💫 stuck!" : ""}` : bz.boss === "dragon" ? `🐉 Mušḫuššu, Marduk's dragon${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.state === "stagger" ? " · 🎯 choking!" : bz.open ? " · mouth open!" : ""}` : bz.boss === "scorpion" ? `🦂 The Scorpion King${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.under ? " · 🏜️ under the sand!" : bz.open ? " · belly open!" : ""}` : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.boss === "whitediv" ? `👹 The White Div${bz.sleep ? " · 💤 asleep" : bz.honour ? " · 🦁 hero's honour" : ""}${isNoon() ? "" : " · 😡 FULL strength"}` : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : bz.kind === "retiarius" ? "🔱 Retiarius (net-fighter)" : bz.kind === "spearman" ? "🗡 Spear fighter" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
+    if (bz) { const name = bz.boss === "nian" ? `🐲 The Nian${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.scared > 0 ? " · 😱 TERRIFIED!" : bz.immune > 0 ? " · 😡 FURIOUS" : bz.fright ? ` · fright ${"●".repeat(bz.fright)}${"○".repeat(3 - bz.fright)}` : ""}` : bz.terra === "chariot" ? `🐎 Terracotta war chariot${bz.state === "stun" ? " · 💫 stuck!" : ""}` : bz.boss === "dragon" ? `🐉 Mušḫuššu, Marduk's dragon${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.state === "stagger" ? " · 🎯 choking!" : bz.open ? " · mouth open!" : ""}` : bz.boss === "scorpion" ? `🦂 The Scorpion King${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.under ? " · 🏜️ under the sand!" : bz.open ? " · belly open!" : ""}` : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.boss === "whitediv" ? `👹 The White Div${bz.stage > 1 ? ` · phase ${bz.stage}` : ""}${bz.sleep ? " · 💤 asleep" : bz.honour ? " · 🦁 hero's honour" : ""}${isNoon() ? "" : " · 😡 FULL strength"}` : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : bz.kind === "retiarius" ? "🔱 Retiarius (net-fighter)" : bz.kind === "spearman" ? "🗡 Spear fighter" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
       if ($("boss").firstChild.textContent !== name) $("boss").firstChild.textContent = name; $("boss").lastChild.firstChild.style.width = Math.max(0, bz.hp / (bz.maxHp || 10) * 100) + "%"; } }
   $("kills").textContent = `${FOE.icon} ${kills}   ·   ${FOE.many} near: ${zombies.filter(z => !z.terra && z.boss !== "nian").length}`;
   const mh = matsHTML(); if ($("mats").innerHTML !== mh) $("mats").innerHTML = mh;
@@ -6837,7 +6926,7 @@ function step(dt) {
     if (wantSneak) { player.sneak = true; player.h = 1.5; }
     else if (player.sneak && !boxHits(player.pos.x, player.pos.y, player.pos.z, player.hw, 1.8)) { player.sneak = false; player.h = 1.8; }
     if (player.sneak || f <= 0) sprinting = false;
-    const spd = (player.sneak ? 1.6 : sprinting ? 7 : 4.6) * (wet ? 0.55 : 1) * (unlocked.has("sandals") ? 1.15 : 1) * (swiftT > 0 ? 1.35 : 1) * (tinyT > 0 ? 0.7 : 1) * (player.netT > 0 ? 0.25 : 1) * (player.pinT > 0 ? 0.45 : 1);
+    const spd = (player.sneak ? 1.6 : sprinting ? 7 : 4.6) * (wet ? 0.55 : 1) * (unlocked.has("sandals") ? 1.15 : 1) * (swiftT > 0 ? 1.35 : 1) * (tinyT > 0 ? 0.7 : 1) * (player.netT > 0 ? 0.25 : 1) * (player.pinT > 0 ? 0.45 : 1) * (player.frostT > 0 ? 0.5 : 1);
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     let mx = fx * f + rx * s, mz = fz * f + rz * s; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; } // a gently tilted stick walks slowly
     const k = Math.min(1, dt * (player.onGround || wet ? 12 : 3));
@@ -6983,7 +7072,7 @@ if (TRY) setTimeout(() => { // the practice run: the boss's lair open, the boss 
   if (TRY === "tomb" || TRY === "nian") {
     if (!chq) chq = {}; if (!chq.p3) chinaPart3(); const T = chq.tomb, F = TB.FY;
     questsDone = Math.max(questsDone, HOME_NEED); bosses.nian = false; T.sealed = false; for (let x = 84; x <= 86; x++) for (let y = F + 1; y <= F + 3; y++) setB(x, y, TB.seal, AIR); T.cleared = TRY === "nian" ? [1, 1, 1] : [0, 0, 0];
-    for (let i = 0; i < 4; i++) { const [a, c, b, d] = TB.doors[i], shut = i === 3 || !T.cleared[i]; for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = F + 1; y <= F + 3; y++) setB(x, y, z, shut ? GATE_SEAL : AIR); }
+    for (let i = 0; i < 4; i++) { const [a, c, b, d] = TB.doors[i], shut = i === 3 || !T.cleared[i]; for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = F + 1; y <= F + 3; y++) setB(x, y, z, shut ? CHN_DOOR : AIR); }
     unlock("firecracker"); toHotbar("firecracker"); mats.firecracker = Math.max(mats.firecracker, 10); mats.rocket = Math.max(mats.rocket, 20);
     msg = `${TRY === "nian" ? "the Nian is waiting through the golden door to the west" : "the tomb's gate is just south of you"}. You have 10 🧨 and 20 🚀`; }
   if (TRY === "scorpion") { questsDone = Math.max(questsDone, LAIR_NEED); bosses.scorpion = false; lair.sealed = false; open(lair.seal); unlock("sunshield");
@@ -6999,7 +7088,11 @@ if (TRY) setTimeout(() => { // the practice run: the boss's lair open, the boss 
   mats.potion_heal = Math.max(mats.potion_heal, 2); unlock("potion_heal");
   buildHotbar(); buildHeld(); practiceStart(); if (TRY === "tomb" || TRY === "nian") tod = 0.3;
   toast(`🧪 <b>Practice mode</b>: ${msg}. You have all this world's weapons (the best ones are in your hotbar) and 2 💖 healing potions. If you fall, you start here again. <b>Nothing is saved</b>: open the normal link to go back to your real worlds.`, true); }, 1200);
-if (WORLD === "sakura" && localStorage.getItem("sakuraworld_homecoming")) { localStorage.removeItem("sakuraworld_homecoming"); setTimeout(homecoming, 1500); }
+if (WORLD === "samarkand" && samq && samq.div) for (const c of samq.div.seal) if (get(...c) === GATE_SEAL) setB(...c, ICE_DOOR); // the Div's cave: a seal of ice, not Babylon's star
+if (WORLD === "china" && typeof TB !== "undefined" && TB && TB.doors) { const sw = (x, y, z) => { if (get(x, y, z) === GATE_SEAL) setB(x, y, z, CHN_DOOR); }; // the tomb's doors: red Chinese doors, not Babylon's golden seals
+  for (const [a, c, b, d] of TB.doors) for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) sw(x, y, z);
+  for (let x = 84; x <= 86; x++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) sw(x, y, TB.seal); }
+if ((WORLD === "valley" || WORLD === "sakura") && localStorage.getItem("sakuraworld_homecoming")) { localStorage.removeItem("sakuraworld_homecoming"); setTimeout(homecoming, 1500); }
 if (WORLD === "china" && fresh) setTimeout(() => toast("🏮 Welcome to Ming China! The town is just east of here: white walls, grey roofs, red lanterns. Follow the main street to the pagoda by the river. The Great Wall runs along the mountains in the north, and stone peaks rise out of the misty lake in the south.", true), 9000);
 if (WORLD === "samarkand" && fresh) setTimeout(() => toast("🕌 Welcome to Samarkand, the Pearl of the East! Follow the road east to the Registan: its bazaar is full of merchants. Blue domes everywhere: Bibi-Khanym, Gur-e-Amir, Shah-i-Zinda… Divs prowl at night!", true), 1500);
 if (WORLD === "egypt" && fresh) setTimeout(() => toast("🏜️ Welcome to Ancient Egypt! Camels roam the desert, pyramids hide treasure, and mummies walk at night. The portal home is right next to you.", true), 1500);
