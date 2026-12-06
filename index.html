@@ -5255,7 +5255,7 @@ const releaseKeys = () => { for (const k in keys) keys[k] = false; sprinting = f
 addEventListener("blur", releaseKeys); document.addEventListener("visibilitychange", () => { if (document.hidden) releaseKeys(); });
 document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement) releaseKeys(); });
 // gentle zoom: the - and + keys, or pinch on a laptop touchpad (the browser sends that as Ctrl + wheel). It only changes the view a little
-const FOV_MIN = 66, FOV_MAX = 82; // gentle: a touch closer, or a bit wider to see more around you (normal is 72)
+const FOV_MIN = 70, FOV_MAX = 82; // gentle, and mostly outwards: one small step closer, or up to five steps wider to see more around you (normal is 72)
 let fovBase = Math.max(FOV_MIN, Math.min(FOV_MAX, +localStorage.getItem("sakuraworld_fov") || 72)), zoomTipT = 0;
 function zoomBy(step) { const f = Math.max(FOV_MIN, Math.min(FOV_MAX, fovBase + step)); if (f === fovBase) return; fovBase = f; localStorage.setItem("sakuraworld_fov", f);
   const now = performance.now(); if (now > zoomTipT) { zoomTipT = now + 1500; toast(f === FOV_MIN ? "🔍 Zoomed in (as close as it goes)" : f === FOV_MAX ? "🔭 Wide view (as wide as it goes)" : f < 72 ? "🔍 A little closer" : f > 72 ? "🔭 A little wider" : "👁️ Normal view"); } }

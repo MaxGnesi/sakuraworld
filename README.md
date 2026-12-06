@@ -24,7 +24,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 | Charged slash (katana): hold, then let go | Hold left click | Hold ZR |
 | Place a block, use doors, chests, bed, forge, campfire | Right click, **or just left click** (see below), or `Shift` + left click | ZL |
 | Climb on a horse / get off | Click it / `Shift` | ZL / B |
-| Zoom in / out a little (gentle: a touch closer, or a bit wider to see more) | `+` / `-`, or pinch on a laptop touchpad | |
+| Zoom out for a wider view, or a touch closer (gentle) | `+` / `-`, or pinch on a laptop touchpad | |
 | Choose an item | `1`–`9` or the mouse wheel | L / R |
 | Empty hand (put away what you hold, so a click can't place a block) | `G`, or press the same number again | |
 | Inventory | `E` | X |
