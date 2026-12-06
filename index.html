@@ -2011,6 +2011,18 @@ function travel(to) {
 let portalT = 0, portalsSeen = false, valleyTip = false, portalCool = 5; // portalCool: after you arrive, portals ignore you for 5 s so you can walk away from the pad
 const PORTAL_NEED = { egypt: 20, babylon: 25, rome: 25, samarkand: 25, china: 25 }; // quests needed to open the portal to each world
 const PORTAL_BOSS = { egypt: ["the Pharaoh", () => unlocked.has("crown"), "in the mummy's tomb inside the mountain"], babylon: ["the Scorpion King", () => bosses.scorpion, "under the great pyramid"], rome: ["Marduk's dragon", () => bosses.dragon, "on top of the great ziggurat"], samarkand: ["the Iron Centurion", () => bosses.centurion, "in the Colosseum"], china: ["the White Div", () => bosses.div, "in his cave in the snowy mountains"], sakura: ["the Nian beast", () => bosses.nian, "in the First Emperor's tomb"] }; // ...and the boss to beat first
+// forward or back? Portals onward to a new world shine with a tall golden beam and a gold sign; portals back are calm and blue
+const portalDeco = new WeakMap();
+function signSprite(text, h, fg, bg) { const c = document.createElement("canvas"), g = c.getContext("2d"); g.font = "bold 64px system-ui, sans-serif"; const w = Math.ceil(g.measureText(text).width) + 60;
+  c.width = w; c.height = 100; g.font = "bold 64px system-ui, sans-serif"; g.fillStyle = bg; g.beginPath(); g.roundRect(4, 4, w - 8, 92, 40); g.fill(); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = fg; g.fillText(text, w / 2, 54);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(h * w / 100, h, 1); return sp; }
+const portalForward = p => p.home || (p.to !== "valley" && WORLD !== "valley" && ["sakura", "egypt", "babylon", "rome", "samarkand", "china"].indexOf(p.to) > ["sakura", "egypt", "babylon", "rome", "samarkand", "china"].indexOf(WORLD));
+function decoratePortal(p) { const W2 = WORLDS[p.to], fwd = portalForward(p), open = !!(W2 && p.opened), calm = p.to === "valley" || WORLD === "valley";
+  const label = !W2 ? "⏩ coming soon…" : p.home ? `🌸 HOME to Japan${open ? "" : " 🔒"}` : calm ? `🌸 ${W2.icon} ${W2.name}` : fwd ? `⏩ ONWARD: ${W2.icon} ${W2.name}${open ? "" : " 🔒"}` : `⏪ back to ${W2.icon} ${W2.name}`;
+  let d = portalDeco.get(p); if (d && d.label === label) return d; if (d) { scene.remove(d.sign); d.sign.material.map.dispose(); d.sign.material.dispose(); if (d.beam) { scene.remove(d.beam); d.beam.geometry.dispose(); d.beam.material.dispose(); } }
+  const sign = signSprite(label, fwd ? 1.0 : 0.7, fwd ? "#3a2400" : "#ffffff", calm ? "rgba(214,96,150,.85)" : fwd ? "rgba(255,210,74,.95)" : "rgba(60,80,120,.8)"); sign.position.set(p.x + 0.5, p.y + (fwd ? 8.2 : 7.6), p.z + 0.5); scene.add(sign);
+  let beam = null; if (fwd && open) { beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 18, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })); beam.position.set(p.x + 0.5, p.y + 9, p.z + 0.5); scene.add(beam); }
+  d = { label, sign, beam, fwd }; portalDeco.set(p, d); return d; }
 function updatePortals(dt) {
   portalT -= dt;
   const ORDER = ["sakura", "egypt", "babylon", "rome", "samarkand", "china"]; // portals onward need quests (and a boss); portals back are always open
@@ -2021,8 +2033,9 @@ function updatePortals(dt) {
       if (open && portalsSeen) { SFX.fanfare(); toast(`🌀 The magic portal has woken up! Step on its glowing pad to travel to ${WORLDS[p.to].icon} ${WORLDS[p.to].name}.`, true); } } }
   portalsSeen = true;
   for (const p of portals) { const open = WORLDS[p.to] && p.opened; // sparkles over open portals
-    const calm = p.to === "valley" || WORLD === "valley";
-    if (open && Math.random() < dt * 8 && Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 40) burst(p.x + 0.2 + Math.random() * 0.6, p.y + 1 + Math.random() * 3, p.z + 0.5, Math.random() < 0.5 ? (calm ? 0xffb7d5 : 0xffd54a) : (calm ? 0x9aff5a : 0xb060ff), 1, 0.8);
+    const calm = p.to === "valley" || WORLD === "valley", dec = decoratePortal(p), fwd = dec.fwd;
+    if (dec.beam) { dec.beam.material.opacity = 0.3 + Math.sin(clock * 2.5) * 0.08; dec.beam.rotation.y += dt * 0.6; }
+    if (open && Math.random() < dt * (fwd ? 14 : 6) && Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 40) burst(p.x + 0.2 + Math.random() * 0.6, p.y + 1 + Math.random() * (fwd ? 5 : 2.5), p.z + 0.5, calm ? (Math.random() < 0.5 ? 0xffb7d5 : 0x9aff5a) : fwd ? (Math.random() < 0.5 ? 0xffd54a : 0x9aff5a) : (Math.random() < 0.5 ? 0x8ad0ff : 0xffffff), 1, 0.8);
     if (p.to === "valley" && !valleyTip && Math.hypot(player.pos.x - p.x - 0.5, player.pos.z - p.z - 0.5) < 6) { valleyTip = true;
       toast("🏡 This cherry-blossom portal leads to <b>Sakura Valley</b>: a calm world with <b>no enemies</b>, a farmhouse and a paddock for your horses. Step on the pad!", true); } }
   const px = Math.floor(player.pos.x), py = Math.floor(player.pos.y - 0.05), pz = Math.floor(player.pos.z);

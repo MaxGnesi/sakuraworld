@@ -78,6 +78,11 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - **The mountain:** caves, birds, snow on top, and somewhere inside a **labyrinth with a mummy's tomb**. Defeat the Pharaoh to win his crown, which gives 5 extra hearts. Watch out: he raises his arms and sends a golden shockwave along the floor (jump over it!), and when he's half beaten he calls his guards. He can't be hurt at all at first: four glowing **canopic jars** in the four corners of the labyrinth hold his power, Smash them all (a guard jumps out of each). Can't find the last one? Kenji's market stall sells an expensive **🔮 Crystal of Seeing** (3 💎 + 2 gold): after that, golden beams you can see through the maze walls rise from every whole jar, and the Pharaoh's health bar names the corners (near/far, left/right, as you face in from the entrance). Even then, swords and plain arrows can't get through his thick linen wrappings, but old dry linen burns: only **🔥 fire arrows** hurt him.
 
 
+### 🌀 Which portal goes where?
+- **Onward to a new world:** a tall golden beam of light, gold-and-green sparkles, and a gold sign (for example ⏩ ONWARD: 🏮 Ming China, with a 🔒 while it's still locked).
+- **Back to an old world:** no beam, calm blue-and-white sparkles, and a small blue sign (for example ⏪ back to 🏛️ Rome).
+- Portals to Sakura Valley have a pink sign.
+
 ### 🏆 Boss fights and victories
 - **Every boss fight is a closed fight.** When it starts, a door shuts behind you in that world's own style:
   - 🏜️ Egypt: a sealed stone door
