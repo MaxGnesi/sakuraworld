@@ -7089,6 +7089,12 @@ if (TRY) setTimeout(() => { // the practice run: the boss's lair open, the boss 
   mats.potion_heal = Math.max(mats.potion_heal, 2); unlock("potion_heal");
   buildHotbar(); buildHeld(); practiceStart(); if (TRY === "tomb" || TRY === "nian") tod = 0.3;
   toast(`🧪 <b>Practice mode</b>: ${msg}. You have all this world's weapons (the best ones are in your hotbar) and 2 💖 healing potions. If you fall, you start here again. <b>Nothing is saved</b>: open the normal link to go back to your real worlds.`, true); }, 1200);
+function divMouth() { // the tunnel to the White Div's cave must open onto the track (the mountain used to block its mouth)
+  const dv = samq.div, L = SAM.L; for (let z = dv.tz - 1; z >= dv.tz - 8; z--) { let rock = false;
+    for (let x = dv.cx - 1; x <= dv.cx + 1; x++) for (let y = L + 1; y <= L + 4; y++) { const b = get(x, y, z); if (b && b !== WATER && b !== GRANITE) { setB(x, y, z, AIR); rock = true; } }
+    for (let x = dv.cx - 1; x <= dv.cx + 1; x++) if (!get(x, L, z)) setB(x, L, z, COBBLE);
+    if (!rock && z < dv.tz - 2) break; } }
+if (WORLD === "samarkand" && samq && samq.div) divMouth();
 if (WORLD === "samarkand" && samq && samq.div) for (const c of samq.div.seal) if (get(...c) === GATE_SEAL) setB(...c, ICE_DOOR); // the Div's cave: a seal of ice, not Babylon's star
 if (WORLD === "china" && typeof TB !== "undefined" && TB && TB.doors) { const sw = (x, y, z) => { if (get(x, y, z) === GATE_SEAL) setB(x, y, z, CHN_DOOR); }; // the tomb's doors: red Chinese doors, not Babylon's golden seals
   for (const [a, c, b, d] of TB.doors) for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = TB.FY + 1; y <= TB.FY + 3; y++) sw(x, y, z);
