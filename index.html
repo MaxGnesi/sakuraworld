@@ -5543,6 +5543,7 @@ function updateSamarkand(dt, night) {
     SFX.hurt(); toast(`👹 A freezing wind blows you out of the cave! The White Div's magic seal breaks after ${DIV_NEED} quests in Samarkand.`, true); }
   const b = zombies.find(z => z.boss === "whitediv");
   if (b && (player.dead || Math.hypot(p.x - dv.cx, p.z - dv.cz) > 22)) { removeZombie(b); for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); } updateIcicles(99); divGate(false); }
+  else if (b && !b.sleep && !player.dead && !inDivCave(p)) { if (riding) dismount(); p.set(dv.cx + 0.5, SAM.L + 1.01, dv.cz - 6.5); player.vel.set(0, 0, 0); player.fallTop = null; divGate(true); noiseBurst(0.8, 0.3, 600); toast("🌬️ A freezing wind pulls you back into the cave! No running from the White Div."); } // no fighting him from the tunnel
   else if (!b && !dv.sealed && [GATE_SEAL, ICE_DOOR].includes(get(...divDoor()[0]))) divGate(false); // a door left shut by a reload opens again
   else if (!b && !bosses.div && !dv.sealed && inCave && !player.dead) { const zb = spawnBoss("whitediv", dv.cx + 0.5, SAM.L + 1, dv.cz + 3.5); SFX.fanfare(); if (p.z < dv.cz - 7.5) { p.z = dv.cz - 7.5; player.vel.set(0, 0, 0); } divGate(true); setTimeout(() => toast("🚪 BOOM! Ice seals the cave behind you. No way out until the White Div is beaten!"), 4000);
     if (isNoon()) { zb.sleep = true; zb.state = "sleep"; zb.zzz = textSprite("Zzz", 1.6, "#cfe6ff"); zb.zzz.position.set(0.6, 5.2, 0); zb.mesh.g.add(zb.zzz);
