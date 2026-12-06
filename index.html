@@ -296,7 +296,7 @@ const PAINT0 = 102; // six Egyptian wall paintings: 102..107 (Eye of Horus, ankh
 const SCREW = 108; // the Archimedes screw of the great canal
 const TILE_BLUE = 109, DOME = 110, MAJOLICA = 111, KUFIC = 112, MELON = 113, GRAPE = 114, MULBERRY = 115, CARPET = 116, SUZANI = 117, PAPERVAT = 118, SEXTANT = 119, SACK = 120, SPICE = 121, GRAIN = 122, SILKBOLT = 123;
 const KARST = 124, PADDY = 125, BAMBOO = 126, BAMBOO_LEAVES = 127, ROOF_GREY = 128, ROOF_GOLD = 129, WALLBRICK = 130, PORCELAIN = 131, REDLANTERN = 132, PLASTER = 133, STEAMER = 134, KILN = 135, POTWHEEL = 136, KAOLIN = 137; // Ming China // Samarkand: turquoise tiles, dome tiles, star mosaic, kufic brick, melons, vines, mulberry, carpets, embroidery, the paper vat, the observatory arc
-const PORTCULLIS = 138, CHN_DOOR = 139, ICE_DOOR = 140, BUDDHA_GOLD = 141, LOTUS = 142, SPX0 = 143, SARCOPH = 151, NUM0 = 152; // NUM0..NUM0+4: the Pantheon's Roman numerals I V X L C // the Sphinx's secret alphabet (8 signs, 143-150) · a lost pharaoh's golden coffin // Rome: the iron portcullis of the Colosseum gates · China: a red lacquered door with golden studs
+const PORTCULLIS = 138, CHN_DOOR = 139, ICE_DOOR = 140, BUDDHA_GOLD = 141, LOTUS = 142, SPX0 = 143, SARCOPH = 151, NUM0 = 152, TARGET = 157; // NUM0..NUM0+4: the Pantheon's Roman numerals I V X L C // the Sphinx's secret alphabet (8 signs, 143-150) · a lost pharaoh's golden coffin // Rome: the iron portcullis of the Colosseum gates · China: a red lacquered door with golden studs
 const isPaint = b => b >= PAINT0 && b < PAINT0 + 6; // Sakura Valley: fruit, the tea kettle, the offering box, the temple bell, raked zen sand, stone lanterns // Babylon: mud bricks, the blue glazed bricks of the Ishtar Gate, basalt, the ziggurat's golden gate
 let tomb = null; // the mummy's tomb: a labyrinth deep in the mountain
 const TRANSP = { [PORTCULLIS]: 1, [BAMBOO]: 1, [BAMBOO_LEAVES]: 1, [GRAPE]: 1, [MULBERRY]: 1, [ROSE]: 1, [LILY]: 1, [IRIS]: 1, [JASMINE]: 1, [PEACH]: 1, [MIKAN]: 1, [BERRY]: 1, [TEA]: 1, [PAPYRUS]: 1, [CAMPFIRE]: 1, [LEAVES]: 1, [GLASS]: 1, [BLOSSOM]: 1, [WATER]: 1, [BIRCH_LEAVES]: 1, [PINE_LEAVES]: 1, [MAPLE_LEAVES]: 1, [PALM_LEAVES]: 1 };
@@ -1571,6 +1571,7 @@ function updateTrader(dt) {
 const villagers = [], crowds = [];
 const VNAMES = { sakura: ["Haruto", "Sakura", "Kenta", "Yui", "Takumi", "Hana", "Riku", "Emi"], valley: ["Hoshi", "Ren", "Aiko", "Daichi", "Yuki", "Sora", "Mei", "Kaito"], rome: ["Julia", "Gaius", "Livia", "Lucius", "Claudia", "Titus", "Flavia", "Quintus"], egypt: ["Nefer", "Ahmose", "Meret", "Tiye", "Senna", "Khai", "Iset", "Paneb"], babylon: ["Nanaya", "Ilu", "Amat", "Zakiti", "Belanu", "Ninsun", "Iddin", "Tabni"], china: ["Li Ming", "Mei", "Wang Fang", "Zhang Wei", "Xiaolan", "Chen Jie", "Lian", "Bao", "Hua", "Jun", "Ling", "Tao"], samarkand: ["Malika", "Jasur", "Nodira", "Sardor", "Zarina", "Farrukh", "Laylo", "Temur", "Madina", "Otabek", "Gulchehra", "Ulugbek"] };
 const VLINES = {
+  sensei: ["Welcome to my dojo. In kyūdō we don't hurry: breathe in, draw slowly, and let the arrow go by itself 🏹", "Stand here on the wooden floor and shoot across the garden. The targets wait in the sand bank 🎯", "A samurai once trained with the bow even more than with the sword!", "Atari! That's what we shout when an arrow hits the target."],
   samurai: ["A samurai's sword is his soul, they say. I keep mine very clean ⚔️", "I practise with a wooden bokken every morning, like you!"],
   townsfolk: ["Kenji's stall has good things, if you have iron and gold to trade 🏮", "At night the zombies come. We all go home and lock the door!"],
   monk: ["Our temple has kept the secret of the time gate for a thousand years. We prepare brave travellers for the journey ⛩️", "The gate sends you through time. We only teach you how to come back safely!", "Bring fruit to the offering box and the spirits will thank you 🙏", "Ring the great bell at sunset. Its voice carries across the whole valley 🔔", "Our tea kettle can brew potions, if you bring peaches, mikan, berries and tea leaves 🍵", "Sit on the mat in the zen garden and stay very still. A quiet mind is a strong mind 🧘"],
@@ -1621,6 +1622,7 @@ function villagerLook(role) { // clothes for each world and job
   if (role === "ulugh") return { skin, robe: 0x2a3a8a, arms: 0x2a3a8a, legs: 0x2a3a8a, skirt: 0x2a3a8a, sash: 0xf2c440, beard: 0x2a1a10, hat: "cap", capCol: 0xffffff };
   if (role === "astro") return { skin, robe: 0x1a2a6a, arms: 0x1a2a6a, legs: 0x1a2a6a, skirt: 0x1a2a6a, beard: 0xd8d8d8, hat: "cap", capCol: 0xffffff };
   if (role === "farmer_sam") return { skin, robe: 0x5a7a3a, arms: skin, legs: 0x3a3a44, beard: dark, hat: "cap", capCol: 0x1a1a1a };
+  if (role === "sensei") return { skin, robe: 0xf2eee2, arms: 0xf2eee2, legs: 0x1a1a2a, skirt: 0x1a1a2a, sash: 0x1a1a2a, hair: 0x2a2a2a };
   if (role === "samurai") return { skin, robe: 0x2a3a6a, arms: 0x2a3a6a, legs: 0x3a3a44, skirt: 0x3a3a44, sash: 0xc8a040, hat: "cap", capCol: 0x1a1210 };
   if (role === "townsfolk") { const c = pick([0xc04a6a, 0x4a7ab0, 0x6a9a4a, 0xd08a3a, 0x8a5aa0]); return { skin, robe: c, arms: c, legs: c, skirt: c, sash: pick([0xf2eee2, 0xd8a040, 0x2a2a3a]), hair: dark }; }
   if (role === "monk") return { skin, robe: 0xe08a20, arms: 0xe08a20, legs: 0x8a3010, skirt: 0x8a3010, sash: 0x8a3010 }; // a shaved head and a saffron robe
@@ -1707,6 +1709,7 @@ function makeVillagers() {
   makeVillagers2();
   if (WORLD === "sakura") { for (let i = 0; i < 3; i++) addVillager({ role: "townsfolk", kind: "walk", at: vSpot(SPAWN_X, SPAWN_Z, 12), anchor: [SPAWN_X, SPAWN_Z], r: 12 });
     addVillager({ role: "samurai", kind: "walk", at: vSpot(SPAWN_X + 6, SPAWN_Z + 6, 10), anchor: [SPAWN_X + 6, SPAWN_Z + 6], r: 10 });
+    if (sakq && sakq.dojo) { const d = sakq.dojo; addVillager({ role: "sensei", kind: "stand", at: [d.x0 + 1.5, d.y + 1, d.z0 + 1.5], yaw: Math.PI / 2 }); }
     if (shop) addVillager({ role: "townsfolk", kind: "walk", at: vSpot(shop.x, shop.z + 4, 4), anchor: [shop.x, shop.z + 4], r: 4 }); }
   if (WORLD === "valley") for (let i = 0; i < 2; i++) addVillager({ role: "townsfolk", kind: "walk", at: vSpot(SPAWN_X, SPAWN_Z, 10), anchor: [SPAWN_X, SPAWN_Z], r: 10 });
   if (WORLD === "valley" && temple) { const T0 = temple, y = T0.y + 2;
@@ -2289,6 +2292,110 @@ function updateRome(dt) { if (WORLD !== "rome" || !romq) return; const p = playe
       panSpot.visible = off <= 6; panSpot.position.set(end.x, L + 1.02, end.z); } }
 }
 function aquilaHearts() { return unlocked.has("aquila") ? 6 : 0; }
+// ---- Sakura World: a red drum bridge over the lake by the spawn, a kyūdō dojo with an archery range, and stone lanterns round the lake for the lantern festival
+let sakq = null, sakSigns = false, festLan = [], sakClose = 0;
+const SAK_NAT = new Set([AIR, GRASS, DIRT, SAND, STONE, PETALGRASS, LOG, LEAVES, BLOSSOM, CHERRY, BIRCH, BIRCH_LEAVES, PINE, PINE_LEAVES, MAPLE_LEAVES, SNOW, ...FLOWERS]);
+const sakTop = (x, z) => { let y = H - 2; while (y > 0) { const b = get(x, y, z); if (b && !LEAFY[b] && !isLog(b) && !FLOWERS.includes(b)) break; y--; } return y; };
+const sakW = (x, y, z, b) => { if (inB(x, y, z)) world[I(x, y, z)] = b; };
+function sakLake() { // the water nearest the spawn, and all the lake it belongs to
+  let st = null, bd = 1e9;
+  for (let x = SPAWN_X - 30; x <= SPAWN_X + 30; x++) for (let z = SPAWN_Z - 30; z <= SPAWN_Z + 30; z++) { const d = Math.hypot(x - SPAWN_X, z - SPAWN_Z);
+    if (d < bd && inB(x, SEA, z) && get(x, SEA, z) === WATER && (get(x, SEA + 1, z) === AIR || LEAFY[get(x, SEA + 1, z)])) { bd = d; st = [x, z]; } }
+  if (!st) return null; const seen = new Set([st[0] + "," + st[1]]), q = [st]; let sx = 0, sz = 0;
+  while (q.length && seen.size < 2500) { const [x, z] = q.pop(); sx += x; sz += z;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + "," + (z + dz); if (!seen.has(k) && get(x + dx, SEA, z + dz) === WATER && Math.hypot(x + dx - st[0], z + dz - st[1]) < 26) { seen.add(k); q.push([x + dx, z + dz]); } } }
+  const n = seen.size; if (n < 25) return null; return { cx: sx / n, cz: sz / n, n, r: Math.sqrt(n / Math.PI) }; }
+function sakBridge(lk) { // a taikobashi, the arched red "drum bridge" of Japanese gardens
+  const cx = Math.round(lk.cx), cz = Math.round(lk.cz); if (get(cx, SEA, cz) !== WATER) return null;
+  const span = (dx, dz) => { let a = 0, b = 0; while (a < 26 && get(cx - dx * (a + 1), SEA, cz - dz * (a + 1)) === WATER) a++; while (b < 26 && get(cx + dx * (b + 1), SEA, cz + dz * (b + 1)) === WATER) b++; return [a, b]; };
+  const opts = [[1, 0], [0, 1]].map(d => { const [a, b] = span(...d); return { d, a, b, n: a + b + 3 }; }).filter(o => o.n <= 26).sort((p, q) => p.n - q.n);
+  for (const o of opts) { const [dx, dz] = o.d, at = (u, v) => [cx + dx * u + dz * v, cz + dz * u + dx * v], u0 = -o.a - 1, n = o.n;
+    let ok = true; for (let u = u0 - 1; u <= u0 + n && ok; u++) for (let v = -2; v <= 2 && ok; v++) { const [x, z] = at(u, v); if (x < 2 || z < 2 || x > W - 3 || z > D - 3) { ok = false; break; }
+      for (let y = SEA - 1; y <= SEA + 8 && ok; y++) { const b = get(x, y, z); if (b !== WATER && !SAK_NAT.has(b)) ok = false; } }
+    if (!ok) continue;
+    const yA = Math.max(SEA + 1, Math.min(SEA + 4, sakTop(...at(u0, 0)))), yB = Math.max(SEA + 1, Math.min(SEA + 4, sakTop(...at(u0 + n - 1, 0)))), top = Math.max(yA, yB, SEA + 3);
+    const T = i => Math.min(yA + (i >> 1), yB + ((n - 1 - i) >> 1), top), S = []; for (let i = 0; i < n; i++) S.push(T(i));
+    const stair = {}; for (let i = 0; i + 1 < n; i++) { if (S[i + 1] === S[i] + 1) stair[i] = 0; else if (S[i] === S[i + 1] + 1) stair[i + 1] = 1; } // 0: high side towards +u
+    const sk = k => STAIR_W + (dx ? k : 2 + k);
+    for (let i = 0; i < n; i++) { const u = u0 + i, surf = S[i] + (stair[i] != null ? 1 : 0);
+      for (let v = -2; v <= 2; v++) { const [x, z] = at(u, v), g0 = sakTop(x, z); if (get(x, g0, z) !== WATER) for (let y = g0 + 1; y < S[i]; y++) sakW(x, y, z, PLANKS); // fill under the ends, on land
+        for (let y = S[i] + 1; y <= surf + 4; y++) sakW(x, y, z, AIR);
+        if (Math.abs(v) === 2) { for (let y = S[i]; y <= surf + 1; y++) sakW(x, y, z, LACQUER); // the red railings
+          if (i % 3 === 1 || i === 0 || i === n - 1) { let y = S[i] - 1; while (y > 1 && (get(x, y, z) === WATER || get(x, y, z) === AIR)) sakW(x, y--, z, LACQUER); } } // and the red legs, down to the lake bed
+        else { sakW(x, S[i], z, PLANKS); if (stair[i] != null) sakW(x, S[i] + 1, z, sk(stair[i])); } } }
+    for (const [i, k, out] of [[0, 0, -1], [n - 1, 1, 1]]) { let sf = S[i]; // off the ends: a step down onto the bank, or steps cut up into a higher bank
+      for (let st = 1; st <= 5; st++) { const u = u0 + i + out * st; let gm = 0; for (let v = -1; v <= 1; v++) gm = Math.max(gm, sakTop(...at(u, v)));
+        if (gm <= sf + 1) { if (st === 1) for (let v = -1; v <= 1; v++) { const [x, z] = at(u, v), g = sakTop(x, z); if (g === sf - 1 && SAK_NAT.has(get(x, g + 1, z))) { sakW(x, g + 1, z, sk(k)); for (let y = g + 2; y <= g + 4; y++) sakW(x, y, z, AIR); } } break; }
+        let ok2 = true; for (let v = -1; v <= 1; v++) { const [x, z] = at(u, v); for (let y = sf + 1; y <= gm + 3; y++) if (!SAK_NAT.has(get(x, y, z))) ok2 = false; } if (!ok2) break;
+        for (let v = -1; v <= 1; v++) { const [x, z] = at(u, v); sakW(x, sf, z, sakTop(x, z) >= sf ? get(x, sf, z) || DIRT : DIRT); sakW(x, sf + 1, z, sk(1 - k)); for (let y = sf + 2; y <= gm + 3; y++) sakW(x, y, z, AIR); } sf++; } }
+    const e0 = at(u0 - 1, -3), e1 = at(u0 + n, 3); return { ax: dx ? "x" : "z", c: dx ? cz : cx, x0: Math.min(e0[0], e1[0]), z0: Math.min(e0[1], e1[1]), x1: Math.max(e0[0], e1[0]), z1: Math.max(e0[1], e1[1]), mid: at(u0 + (n >> 1), 0), y: top }; }
+  return null; }
+function sakDojo(lk, br) { // a kyūdō hall (you shoot from its open side) and the range in front of it, with five targets on a sand mound
+  const away = lk ? Math.atan2(SPAWN_Z - lk.cz, SPAWN_X - lk.cx) : 0, ax = SPAWN_X + Math.cos(away) * 12, az = SPAWN_Z + Math.sin(away) * 12;
+  const LX = 18, LZ = 9, free = (x, z) => (!br || x < br.x0 - 1 || x > br.x1 + 1 || z < br.z0 - 1 || z > br.z1 + 1) && (!shop || Math.abs(x - shop.x) > 4 || Math.abs(z - shop.z) > 4)
+    && !portals.some(p => Math.abs(p.x - x) < 5 && Math.abs(p.z - z) < 5) && Math.hypot(x - SPAWN_X - 0.5, z - SPAWN_Z - 0.5) > 2.5;
+  let best = null; // the flattest free spot not too far away
+  for (let x0 = Math.round(ax - LX / 2) - 30; x0 <= Math.round(ax - LX / 2) + 30; x0++) for (let z0 = Math.round(az - LZ / 2) - 30; z0 <= Math.round(az - LZ / 2) + 30; z0++) {
+    if (x0 < 4 || z0 < 4 || x0 + LX > W - 5 || z0 + LZ > D - 5) continue; let ok = true, lo = 99, hi = 0; const tops = [];
+    for (let x = x0 - 1; x <= x0 + LX && ok; x++) for (let z = z0 - 1; z <= z0 + LZ && ok; z++) { if (!free(x, z)) { ok = false; break; } const g = sakTop(x, z), b = get(x, g, z);
+      if (b === WATER || !SAK_NAT.has(b) || g <= SEA) { ok = false; break; } lo = Math.min(lo, g); hi = Math.max(hi, g); tops.push(g);
+      for (let y = g - 2; y <= g + 8 && ok; y++) if (!SAK_NAT.has(get(x, y, z))) ok = false; if (monumentAt(x, g + 1, z)) ok = false; }
+    if (!ok || hi - lo > 6) continue; const sc = (hi - lo) * 6 + Math.hypot(x0 + LX / 2 - ax, z0 + LZ / 2 - az) / 2; if (!best || sc < best.sc) { tops.sort((p, q) => p - q); best = { sc, x0, z0, y: tops[tops.length >> 1] }; } }
+  if (!best) return null; { const { x0, z0, y } = best;
+    for (let x = x0 - 1; x <= x0 + LX; x++) for (let z = z0 - 1; z <= z0 + LZ; z++) { const g = sakTop(x, z); for (let yy = g + 1; yy < y; yy++) sakW(x, yy, z, DIRT); if (g < y) sakW(x, y, z, GRASS);
+      for (let yy = y + 1; yy <= Math.max(g, y) + 9; yy++) sakW(x, yy, z, AIR); if (g > y) sakW(x, y, z, GRASS); }
+    // the hall: x0..x0+5, open towards +x
+    for (let x = x0; x <= x0 + 5; x++) for (let z = z0; z <= z0 + 8; z++) sakW(x, y, z, x === x0 || x === x0 + 5 || z === z0 || z === z0 + 8 ? PLANKS : TATAMI);
+    for (const [x, z] of [[x0, z0], [x0, z0 + 8], [x0 + 5, z0], [x0 + 5, z0 + 8], [x0, z0 + 3], [x0, z0 + 5]]) for (let yy = y + 1; yy <= y + 3; yy++) sakW(x, yy, z, LOG);
+    for (let yy = y + 1; yy <= y + 3; yy++) { for (let z = z0 + 1; z <= z0 + 7; z++) if (z !== z0 + 3 && z !== z0 + 5 && !(z === z0 + 4 && yy < y + 3)) sakW(x0, yy, z, SHOJI);
+      for (let x = x0 + 1; x <= x0 + 4; x++) { sakW(x, yy, z0, SHOJI); sakW(x, yy, z0 + 8, SHOJI); } }
+    for (let z = z0 + 1; z <= z0 + 7; z++) sakW(x0 + 5, y + 3, z, PLANKS); // the beam over the open side
+    for (let x = x0 - 1; x <= x0 + 6; x++) for (let z = z0 - 1; z <= z0 + 9; z++) sakW(x, y + 4, z, ROOF_GREY);
+    for (let x = x0; x <= x0 + 5; x++) for (let z = z0; z <= z0 + 8; z++) sakW(x, y + 5, z, ROOF_GREY);
+    for (let x = x0 + 1; x <= x0 + 4; x++) for (let z = z0 + 1; z <= z0 + 7; z++) sakW(x, y + 6, z, ROOF_GREY);
+    for (let z = z0 + 2; z <= z0 + 6; z++) { sakW(x0 + 2, y + 7, z, ROOF_GREY); sakW(x0 + 3, y + 7, z, ROOF_GREY); }
+    sakW(x0 + 2, y + 3, z0 + 4, LANTERN);
+    // the range, a path along it, and the sand mound with the targets under a little roof
+    for (let x = x0 + 6; x <= x0 + 14; x++) sakW(x, y, z0 - 1, SAND);
+    const targets = [];
+    for (let z = z0; z <= z0 + 8; z++) { for (let yy = y + 1; yy <= y + 3; yy++) sakW(x0 + 16, yy, z, SAND); sakW(x0 + 15, y + 1, z, SAND); sakW(x0 + 17, y + 1, z, SAND);
+      if ((z - z0) % 2 === 0) { sakW(x0 + 15, y + 2, z, TARGET); targets.push([x0 + 15, y + 2, z]); } }
+    for (let z = z0 - 1; z <= z0 + 9; z++) for (let x = x0 + 15; x <= x0 + 17; x++) sakW(x, y + 4, z, ROOF_GREY);
+    for (const z of [z0 - 1, z0 + 9]) for (let yy = y + 1; yy <= y + 3; yy++) sakW(x0 + 17, yy, z, LOG);
+    return { x0, z0, y, x1: x0 + LX - 1, z1: z0 + LZ - 1, targets, line: x0 + 5 }; } }
+function sakLanterns(lk, br) { // eight stone lanterns on the shore, all round the lake
+  const out = [], gap = Math.max(4, lk.r * 0.6); for (let k = 0; k < 24 && out.length < 8; k++) { const a = (k * 7 % 24 + 0.5) / 24 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a); let wet = false;
+    for (let r = 2; r < 24; r++) { const x = Math.round(lk.cx + ca * r), z = Math.round(lk.cz + sa * r); if (!inB(x, 0, z)) break;
+      if (get(x, SEA, z) === WATER) { wet = true; continue; } if (!wet) continue;
+      const x2 = Math.round(lk.cx + ca * (r + 1)), z2 = Math.round(lk.cz + sa * (r + 1)), g = sakTop(x2, z2), b = get(x2, g, z2);
+      if (br && x2 >= br.x0 - 1 && x2 <= br.x1 + 1 && z2 >= br.z0 - 1 && z2 <= br.z1 + 1 && Math.abs((br.ax === "x" ? z2 : x2) - br.c) <= 3) break;
+      if (b === WATER || !SAK_NAT.has(b) || g < SEA || out.some(p => Math.hypot(p[0] - x2, p[2] - z2) < gap)) break; let ok = true; for (let y = g + 1; y <= g + 4; y++) if (!SAK_NAT.has(get(x2, y, z2))) ok = false; if (!ok) break;
+      sakW(x2, g + 1, z2, COBBLE); sakW(x2, g + 2, z2, TORO); sakW(x2, g + 3, z2, STONE); sakW(x2, g + 4, z2, AIR); out.push([x2, g + 2, z2]); break; } }
+  return out; }
+function sakuraExtras() { const lk = sakLake(), br = lk ? sakBridge(lk) : null, dojo = sakDojo(lk, br), lan = lk ? sakLanterns(lk, br) : [];
+  sakq = { v: 1, lake: lk && { cx: lk.cx, cz: lk.cz, r: lk.r }, bridge: br, dojo, lan }; MONUMENTS = null; saveDirty = true; }
+const isTarget = (x, y, z) => get(x, y, z) === TARGET;
+function hitTarget(x, y, z) { // an arrow thuds into a kyūdō target
+  burst(x + 0.5, y + 0.5, z + 0.5, 0xffffff, 10, 2); tone("triangle", 880, 1320, 0.15, 0.1); noiseBurst(0.06, 0.3, 1800);
+  const q = quest, d = sakq && sakq.dojo; if (!q || q.type !== "archery" || q.done || !d) return; const i = d.targets.findIndex(t => t[0] === x && t[1] === y && t[2] === z); if (i < 0) return;
+  if (player.pos.x > d.line + 1.5) { if (++sakClose >= 2 || q.n) toast("🏹 Too close! In kyūdō you shoot from the dojo floor: stand inside the hall and aim at the targets across the range."); return; }
+  q.hit = q.hit || []; if (q.hit.includes(i)) { toast(`🎯 You already hit that one. ${q.goal - q.n} to go: aim at another target!`); return; }
+  q.hit.push(i); q.n = q.hit.length; hudCache = ""; saveDirty = true; if (q.n >= q.goal) completeQuest(); else { SFX.ding(); toast(`🎯 Atari! (a hit!) ${q.n} / ${q.goal}`); } }
+function sakToro(x, y, z) { const lit = get(x, y, z) === TORO_LIT; setB(x, y, z, lit ? TORO : TORO_LIT); if (!lit) { burst(x + 0.5, y + 0.5, z + 0.5, 0xffc860, 8, 1.5); tone("sine", 500, 800, 0.15, 0.08); }
+  const q = quest; if (q && q.type === "festival" && !q.done && sakq) { const n = sakq.lan.filter(p => get(...p) === TORO_LIT).length; if (n !== q.n) { q.n = n; hudCache = ""; if (n >= q.goal) { completeQuest(); releaseLanterns(); } } } }
+function releaseLanterns() { // paper lanterns float out onto the lake
+  if (!sakq || !sakq.lake) return; const { cx, cz, r } = sakq.lake; toast("🏮 The festival begins! Paper lanterns float out onto the lake, glowing on the water…", true);
+  for (let k = 0; k < 18; k++) { let x = 0, z = 0, ok = false; for (let t = 0; t < 30 && !ok; t++) { const a = Math.random() * 6.28, d = Math.random() * r * 0.9; x = cx + Math.cos(a) * d; z = cz + Math.sin(a) * d; ok = get(Math.floor(x), SEA, Math.floor(z)) === WATER && get(Math.floor(x), SEA + 1, Math.floor(z)) === AIR; }
+    if (!ok) continue; const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.36, 0.34), new THREE.MeshBasicMaterial({ color: pick([0xffd27a, 0xffb060, 0xfff0b0, 0xff9a8a]) }));
+    body.position.y = 0.2; g.add(body); const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.42), new THREE.MeshLambertMaterial({ color: 0x5a3a20 })); g.add(base);
+    g.position.set(x, SEA + 0.92, z); scene.add(g); festLan.push({ g, vx: (Math.random() - 0.5) * 0.25, vz: (Math.random() - 0.5) * 0.25, ph: Math.random() * 6, t: 0, delay: k * 0.35 }); } }
+function updateSakura(dt) {
+  if (WORLD !== "sakura") return;
+  if (!sakSigns && sakq && sakq.dojo) { sakSigns = true; const d = sakq.dojo, s = signSprite("🏹 Kyūdō dojo", 0.9, "#fff6e0", "rgba(90,30,20,0.85)"); s.position.set(d.x0 + 3, d.y + 8.6, d.z0 + 4.5); scene.add(s); }
+  for (const f of [...festLan]) { f.t += dt; if (f.t < f.delay) { f.g.visible = false; continue; } f.g.visible = true;
+    const nx = f.g.position.x + f.vx * dt, nz = f.g.position.z + f.vz * dt; if (get(Math.floor(nx), SEA, Math.floor(nz)) === WATER) { f.g.position.x = nx; f.g.position.z = nz; } else { f.vx = -f.vx; f.vz = -f.vz; }
+    f.g.position.y = SEA + 0.92 + Math.sin(clock * 1.5 + f.ph) * 0.04; f.g.rotation.y += dt * 0.2;
+    if (f.t > 420) { scene.remove(f.g); f.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); festLan.splice(festLan.indexOf(f), 1); } } }
 let lair = null; // the Scorpion King's chamber: { x0, x1, z0, z1, y, seal: [[x, y, z]...], sealed }
 function addLair() { // a sealed chamber deep under the great pyramid, reached by steps from its south side
   const gp = pyramids.filter(p => !p.sphinx).sort((a, b) => b.half - a.half)[0]; if (!gp) return;
@@ -2308,7 +2415,7 @@ function addLair() { // a sealed chamber deep under the great pyramid, reached b
   lair = { x0, x1, z0, z1, y, seal, sealed: true, cx, cz };
 }
 const inLair = p => lair && p.x >= lair.x0 && p.x < lair.x1 + 1 && p.z >= lair.z0 && p.z < lair.z1 + 1 && p.y < lair.y + 7;
-function genWorldFor(seed) { lair = null; if (WORLD === "egypt") { genEgypt(seed); addLair(); } else if (WORLD === "rome") { romq = null; genRome(seed); addStreets(); romeExtras(); } else if (WORLD === "babylon") { genBabylon(seed); babq = { wet: 0, zod: [] }; dryGardens(rawPut); buildCanal(); } else if (WORLD === "valley") { genWorld(seed); addFarm(); valleyExtras(); } else if (WORLD === "samarkand") genSamarkand(seed); else if (WORLD === "china") { genChina(seed); chinaPart2(); chinaPart3(); chinaFix1(); } else genWorld(seed); }
+function genWorldFor(seed) { lair = null; if (WORLD === "egypt") { genEgypt(seed); addLair(); } else if (WORLD === "rome") { romq = null; genRome(seed); addStreets(); romeExtras(); } else if (WORLD === "babylon") { genBabylon(seed); babq = { wet: 0, zod: [] }; dryGardens(rawPut); buildCanal(); } else if (WORLD === "valley") { genWorld(seed); addFarm(); valleyExtras(); } else if (WORLD === "samarkand") genSamarkand(seed); else if (WORLD === "china") { genChina(seed); chinaPart2(); chinaPart3(); chinaFix1(); } else { genWorld(seed); sakq = null; } }
 function travel(to) {
   if (riding) dismount(); if (sailing) leaveJunk(); SFX.fanfare(); $("sleep").style.opacity = 1; playing = false; save();
   localStorage.setItem("sakuraworld_current", to); localStorage.setItem("sakuraworld_arrived", "1"); noSave = true; setTimeout(() => location.reload(), 1100);
@@ -2466,7 +2573,7 @@ const jit = (R, c, v) => c.map(k => Math.max(0, Math.min(255, k + (R() - 0.5) * 
 const T = { GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, LOG_SIDE: 4, LOG_TOP: 5, LEAVES: 6, PLANKS: 7, GLASS: 8, SAND: 9, BEDROCK: 10, BRICK: 11, COBBLE: 12, BLOSSOM: 13, CHERRY_SIDE: 14, CHERRY_TOP: 15, PETAL_TOP: 16, PETAL_SIDE: 17, DOOR_LOW: 18, DOOR_UP: 19,
   WATER: 20, COAL_ORE: 21, IRON_ORE: 22, GOLD_ORE: 23, DIAMOND_ORE: 24, FORGE_FRONT: 25, FORGE_SIDE: 26, FORGE_TOP: 27, CHEST_FRONT: 28, CHEST_SIDE: 29, CHEST_TOP: 30, TREASURE_FRONT: 31, TREASURE_SIDE: 32,
   BED_TOP: 33, BED_SIDE: 34, BIRCH_SIDE: 35, BIRCH_TOP: 36, BIRCH_LEAVES: 37, PINE_SIDE: 38, PINE_TOP: 39, PINE_LEAVES: 40, MAPLE: 41, IRON_BLOCK: 42, GOLD_BLOCK: 43, DIAMOND_BLOCK: 44, RAINBOW: 45, CRYSTAL: 46, SNOW_TOP: 47, SNOW_SIDE: 48, GRANITE: 49, TOMB_BRICK: 50, TOMB_GLYPH: 51, LAMP: 52, FOSSIL0: 53,
-  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87, PEACH: 88, MIKAN: 89, BERRY: 90, TEA: 91, KETTLE: 92, OFFERING: 93, BELL: 94, RAKED: 95, TORO: 96, TORO_LIT: 97, ROSE: 98, LILY: 99, IRIS: 100, JASMINE: 101, PAINT0: 102, SCREW: 108, TILE_BLUE: 109, DOME: 110, MAJOLICA: 111, KUFIC: 112, MELON_SIDE: 113, MELON_TOP: 114, GRAPE: 115, MULBERRY: 116, CARPET: 117, SUZANI: 118, VAT_SIDE: 119, VAT_TOP: 120, SEXTANT: 121, SACK_SIDE: 122, SACK_TOP: 123, SPICE_TOP: 124, GRAIN_TOP: 125, SILK_SIDE: 126, SILK_TOP: 127, KARST: 128, PADDY: 129, BAMBOO: 130, BAMBOO_TOP: 131, BAMBOO_LEAVES: 132, ROOF_GREY: 133, ROOF_GOLD: 134, WALLBRICK: 135, PORCELAIN: 136, REDLANTERN: 137, PLASTER: 138, STEAMER: 139, KILN: 140, POTWHEEL: 141, KAOLIN: 142, PORTCULLIS: 143, CHN_DOOR: 144, ICE_DOOR: 145, BUDDHA_GOLD: 146, LOTUS: 147, SPX0: 148, SARCOPH: 156, SARCOPH_TOP: 157, NUM0: 158 };
+  SANDSTONE_SIDE: 59, SANDSTONE_TOP: 60, PALM_SIDE: 61, PALM_TOP: 62, PALM_LEAVES: 63, PORTAL: 64, PORTAL_STONE: 65, PORTAL_OFF: 66, MARBLE: 67, ROOF: 68, SHOJI: 69, TATAMI: 70, LACQUER: 71, MOSAIC: 72, SEAL: 73, MUDBRICK: 74, GLAZED: 75, GLAZED_LION: 76, GLAZED_DRAGON: 77, BASALT: 78, GATE_SEAL: 79, CANOPIC: 80, CAMPFIRE_SIDE: 81, CAMPFIRE_TOP: 82, ROSETTA: 83, PAPYRUS: 84, FIELD: 85, STALL_SIDE: 86, STALL_TOP: 87, PEACH: 88, MIKAN: 89, BERRY: 90, TEA: 91, KETTLE: 92, OFFERING: 93, BELL: 94, RAKED: 95, TORO: 96, TORO_LIT: 97, ROSE: 98, LILY: 99, IRIS: 100, JASMINE: 101, PAINT0: 102, SCREW: 108, TILE_BLUE: 109, DOME: 110, MAJOLICA: 111, KUFIC: 112, MELON_SIDE: 113, MELON_TOP: 114, GRAPE: 115, MULBERRY: 116, CARPET: 117, SUZANI: 118, VAT_SIDE: 119, VAT_TOP: 120, SEXTANT: 121, SACK_SIDE: 122, SACK_TOP: 123, SPICE_TOP: 124, GRAIN_TOP: 125, SILK_SIDE: 126, SILK_TOP: 127, KARST: 128, PADDY: 129, BAMBOO: 130, BAMBOO_TOP: 131, BAMBOO_LEAVES: 132, ROOF_GREY: 133, ROOF_GOLD: 134, WALLBRICK: 135, PORCELAIN: 136, REDLANTERN: 137, PLASTER: 138, STEAMER: 139, KILN: 140, POTWHEEL: 141, KAOLIN: 142, PORTCULLIS: 143, CHN_DOOR: 144, ICE_DOOR: 145, BUDDHA_GOLD: 146, LOTUS: 147, SPX0: 148, SARCOPH: 156, SARCOPH_TOP: 157, NUM0: 158, TARGET: 163 };
 const doorWood = (x, y, R) => jit(R, x % 5 === 0 ? [120, 84, 46] : [158, 116, 66], 14);
 const stoneCol = (R) => R() < 0.12 ? jit(R, [100, 100, 104], 14) : jit(R, [128, 128, 130], 18);
 const ringTop = (bark, a, b) => (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7 ? bark : jit(R, Math.floor(d) % 3 === 0 ? a : b, 12); };
@@ -2682,6 +2789,7 @@ const NUM_SIGNS = [{ L: "I", v: 1, px: ["..###...", "...#....", "...#....", "...
   { L: "X", v: 10, px: ["#.....#.", ".#...#..", "..#.#...", "...#....", "...#....", "..#.#...", ".#...#..", "#.....#."] }, { L: "L", v: 50, px: [".#......", ".#......", ".#......", ".#......", ".#......", ".#......", ".#......", ".######."] },
   { L: "C", v: 100, px: ["..####..", ".#....#.", "#.......", "#.......", "#.......", "#.......", ".#....#.", "..####.."] }]; // carved into marble, filled with gold
 NUM_SIGNS.forEach((sg, k) => paint(T.NUM0 + k, (x, y, R) => x === 0 || y === 0 || x === 15 || y === 15 ? [186, 150, 60] : x >= 4 && x < 12 && y >= 4 && y < 12 && sg.px[y - 4][x - 4] === "#" ? [200, 150, 30] : jit(R, [236, 232, 222], 6), 210 + k));
+paint(T.TARGET, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7.6 ? jit(R, [196, 170, 110], 16) : d < 1.8 ? [200, 30, 30] : (Math.floor(d / 1.5) % 2) ? jit(R, [30, 28, 28], 6) : jit(R, [246, 244, 236], 6); }, 220); // a kyūdō target: black and white rings
 paint(T.SARCOPH, (x, y, R) => x === 0 || x === 15 || y === 0 || y === 15 ? [130, 84, 20] : y % 5 === 2 ? [30, 64, 160] : (x === 7 || x === 8) ? [180, 46, 30] : jit(R, [240, 190, 64], 10), 198); // a pharaoh's golden coffin, blue bands
 paint(T.SARCOPH_TOP, (x, y, R) => x === 0 || x === 15 || y === 0 || y === 15 ? [130, 84, 20] : (x === 7 || x === 8) ? [180, 46, 30] : (y % 4 < 2 && x % 3) ? [30, 64, 160] : jit(R, [244, 196, 70], 10), 199); // Isis' wings folded over the lid
 paint(T.LAMP, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 8); return x < 2 || x > 13 || y < 2 || y > 13 ? [110, 80, 40] : d < 3 ? [255, 250, 200] : d < 5.5 ? jit(R, [255, 170, 40], 30) : [70, 46, 22]; }, 53);
@@ -2710,7 +2818,7 @@ function tileFor(b, f) { // faces: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z
     case FENCE: case GATE_X: case GATE_Z: case GATE_XO: case GATE_ZO: return T.PLANKS;
     case SANDSTONE: return tb ? T.SANDSTONE_TOP : T.SANDSTONE_SIDE;
     case PALM: return tb ? T.PALM_TOP : T.PALM_SIDE;
-    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case SCREW: return T.SCREW; case TILE_BLUE: return T.TILE_BLUE; case DOME: return T.DOME; case MAJOLICA: return T.MAJOLICA; case KUFIC: return T.KUFIC; case MELON: return tb ? T.MELON_TOP : T.MELON_SIDE; case SACK: return tb ? T.SACK_TOP : T.SACK_SIDE; case SPICE: return tb ? T.SPICE_TOP : T.SACK_SIDE; case GRAIN: return tb ? T.GRAIN_TOP : T.SACK_SIDE; case SILKBOLT: return tb ? T.SILK_TOP : T.SILK_SIDE; case KARST: return T.KARST; case PADDY: return f === 2 ? T.DIRT : tb ? T.PADDY : T.DIRT; case BAMBOO: return tb ? T.BAMBOO_TOP : T.BAMBOO; case BAMBOO_LEAVES: return T.BAMBOO_LEAVES; case ROOF_GREY: return T.ROOF_GREY; case ROOF_GOLD: return T.ROOF_GOLD; case WALLBRICK: return T.WALLBRICK; case PORCELAIN: return T.PORCELAIN; case REDLANTERN: return tb ? T.ROOF_GOLD : T.REDLANTERN; case PLASTER: return T.PLASTER; case STEAMER: return T.STEAMER; case KILN: return T.KILN; case POTWHEEL: return T.POTWHEEL; case KAOLIN: return T.KAOLIN; case PORTCULLIS: return T.PORTCULLIS; case CHN_DOOR: return T.CHN_DOOR; case ICE_DOOR: return T.ICE_DOOR; case BUDDHA_GOLD: return T.BUDDHA_GOLD; case LOTUS: return T.LOTUS; case 143: case 144: case 145: case 146: case 147: case 148: case 149: case 150: return T.SPX0 + b - SPX0; case SARCOPH: return tb ? T.SARCOPH_TOP : T.SARCOPH; case 152: case 153: case 154: case 155: case 156: return T.NUM0 + b - NUM0; case GRAPE: return T.GRAPE; case MULBERRY: return T.MULBERRY; case CARPET: return T.CARPET; case SUZANI: return T.SUZANI; case PAPERVAT: return f === 3 ? T.VAT_TOP : T.VAT_SIDE; case SEXTANT: return T.SEXTANT; case ROSE: return T.ROSE; case 102: case 103: case 104: case 105: case 106: case 107: return T.PAINT0 + b - PAINT0; case LILY: return T.LILY; case IRIS: return T.IRIS; case JASMINE: return T.JASMINE; case PEACH: return T.PEACH; case MIKAN: return T.MIKAN; case BERRY: return T.BERRY; case TEA: return T.TEA; case KETTLE: return T.KETTLE; case OFFERING: return T.OFFERING; case BELL: return T.BELL; case RAKED: return f === 3 ? T.RAKED : T.SAND; case TORO: return tb ? T.STONE : T.TORO; case TORO_LIT: return tb ? T.STONE : T.TORO_LIT; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
+    case PALM_LEAVES: return T.PALM_LEAVES; case PORTAL: return T.PORTAL; case PORTAL_STONE: return T.PORTAL_STONE; case PORTAL_OFF: return T.PORTAL_OFF; case MARBLE: return T.MARBLE; case ROOF: return T.ROOF; case SHOJI: return T.SHOJI; case TATAMI: return T.TATAMI; case LACQUER: return T.LACQUER; case MOSAIC: return T.MOSAIC; case SEAL: return T.SEAL; case LANTERN: return T.LAMP; case MUDBRICK: return T.MUDBRICK; case GLAZED: return T.GLAZED; case GLAZED_LION: return T.GLAZED_LION; case GLAZED_DRAGON: return T.GLAZED_DRAGON; case BASALT: return T.BASALT; case GATE_SEAL: return T.GATE_SEAL; case CANOPIC: return T.CANOPIC; case CAMPFIRE: return tb ? T.CAMPFIRE_TOP : T.CAMPFIRE_SIDE; case STALL: return tb ? T.STALL_TOP : T.STALL_SIDE; case SCREW: return T.SCREW; case TILE_BLUE: return T.TILE_BLUE; case DOME: return T.DOME; case MAJOLICA: return T.MAJOLICA; case KUFIC: return T.KUFIC; case MELON: return tb ? T.MELON_TOP : T.MELON_SIDE; case SACK: return tb ? T.SACK_TOP : T.SACK_SIDE; case SPICE: return tb ? T.SPICE_TOP : T.SACK_SIDE; case GRAIN: return tb ? T.GRAIN_TOP : T.SACK_SIDE; case SILKBOLT: return tb ? T.SILK_TOP : T.SILK_SIDE; case KARST: return T.KARST; case PADDY: return f === 2 ? T.DIRT : tb ? T.PADDY : T.DIRT; case BAMBOO: return tb ? T.BAMBOO_TOP : T.BAMBOO; case BAMBOO_LEAVES: return T.BAMBOO_LEAVES; case ROOF_GREY: return T.ROOF_GREY; case ROOF_GOLD: return T.ROOF_GOLD; case WALLBRICK: return T.WALLBRICK; case PORCELAIN: return T.PORCELAIN; case REDLANTERN: return tb ? T.ROOF_GOLD : T.REDLANTERN; case PLASTER: return T.PLASTER; case STEAMER: return T.STEAMER; case KILN: return T.KILN; case POTWHEEL: return T.POTWHEEL; case KAOLIN: return T.KAOLIN; case PORTCULLIS: return T.PORTCULLIS; case CHN_DOOR: return T.CHN_DOOR; case ICE_DOOR: return T.ICE_DOOR; case BUDDHA_GOLD: return T.BUDDHA_GOLD; case LOTUS: return T.LOTUS; case 143: case 144: case 145: case 146: case 147: case 148: case 149: case 150: return T.SPX0 + b - SPX0; case SARCOPH: return tb ? T.SARCOPH_TOP : T.SARCOPH; case 152: case 153: case 154: case 155: case 156: return T.NUM0 + b - NUM0; case TARGET: return tb ? T.PLANKS : T.TARGET; case GRAPE: return T.GRAPE; case MULBERRY: return T.MULBERRY; case CARPET: return T.CARPET; case SUZANI: return T.SUZANI; case PAPERVAT: return f === 3 ? T.VAT_TOP : T.VAT_SIDE; case SEXTANT: return T.SEXTANT; case ROSE: return T.ROSE; case 102: case 103: case 104: case 105: case 106: case 107: return T.PAINT0 + b - PAINT0; case LILY: return T.LILY; case IRIS: return T.IRIS; case JASMINE: return T.JASMINE; case PEACH: return T.PEACH; case MIKAN: return T.MIKAN; case BERRY: return T.BERRY; case TEA: return T.TEA; case KETTLE: return T.KETTLE; case OFFERING: return T.OFFERING; case BELL: return T.BELL; case RAKED: return f === 3 ? T.RAKED : T.SAND; case TORO: return tb ? T.STONE : T.TORO; case TORO_LIT: return tb ? T.STONE : T.TORO_LIT; case ROSETTA: return T.ROSETTA; case PAPYRUS: return T.PAPYRUS; case FIELD: return f === 3 ? T.FIELD : T.DIRT;
     case DIRT: return T.DIRT; case STONE: return T.STONE; case LEAVES: return T.LEAVES; case PLANKS: return T.PLANKS;
     case GLASS: return T.GLASS; case SAND: return T.SAND; case BEDROCK: return T.BEDROCK; case BRICK: return T.BRICK; case COBBLE: return T.COBBLE;
     case WATER: return T.WATER; case COAL_ORE: return T.COAL_ORE; case IRON_ORE: return T.IRON_ORE; case GOLD_ORE: return T.GOLD_ORE; case DIAMOND_ORE: return T.DIAMOND_ORE;
@@ -3703,6 +3811,13 @@ const LEARN = {
     "Alexander the Great came here and called the city Marakanda 🏛️", "Sogdian merchants from Samarkand spoke many languages and traded as far as China",
     "Girih patterns are made from just a few tile shapes, repeated again and again ⭐", "Ulugh Beg measured the length of the year almost perfectly, without a telescope!",
     "A minaret is a tall tower. From the top, the call to prayer rings across the city", "Ikat silk is dyed before it's woven: that's why its patterns look blurry and dreamy 🧵"] },
+  sakura: { one: "paper crane", One: "Paper crane", many: "paper cranes", Many: "Paper cranes", icon: "🕊️", title: "🕊️ The thousand paper cranes", facts: [
+    "Samurai are warriors who serve a lord. They wear two swords, a long one and a short one. ⚔️", "In spring, people picnic under the cherry blossoms. This is called hanami, flower viewing! 🌸",
+    "Origami means \"folding paper\": from one square of paper you can fold a crane with no cuts or glue. 📄", "A legend says that if you fold a thousand paper cranes, you may be granted a wish. 🙏",
+    "An old saying claims the crane lives a thousand years, so cranes stand for long life. 🕊️", "Mount Fuji is Japan's tallest mountain. It is a volcano with a snowy top. 🗻",
+    "Himeji Castle is called the White Heron Castle, because its white walls look like a bird taking flight. 🏯", "Ninja were real spies and scouts who gathered secrets. The black suits of stories came later. 🥷",
+    "A haiku is a short poem of 5, 7 and 5 sounds, often about nature and the seasons. 🍃", "In the tea ceremony, every move is calm and careful. Whisking green tea is a way to show respect. 🍵",
+    "Red torii gates mark the way into Shinto shrines, homes of the spirits called kami. ⛩️", "Japanese uses kanji from China plus two sets of sound signs, hiragana and katakana. ✍️"] },
   china: { one: "bamboo slip", One: "Bamboo slip", many: "bamboo slips", Many: "Bamboo slips", icon: "🎋", title: "🎋 Bamboo slips of the old scholars", facts: [
     "Before paper, Chinese books were written on strips of bamboo, tied together with string 🎋", "Chinese writing has thousands of characters. Each one stands for a word or an idea, not a sound!",
     "Silk comes from silkworms. For thousands of years, China kept it a secret how silk was made 🐛", "Tea was first drunk in China. A legend says a leaf fell into the emperor's cup of hot water 🍵",
@@ -3798,6 +3913,8 @@ const QUEST_FACTS = { // one fun fact at the end of a quest, about what you just
     harvest: ["Mikan are small sweet Japanese oranges. In winter families eat them sitting round a heated table called a kotatsu 🍊"],
     fish: ["Koi are colourful carp, bred in Japan for about 200 years. Some live for more than 50 years! 🐟"],
     treasure: ["Japan's Three Sacred Treasures, a mirror, a jewel and a sword, are kept hidden in shrines. Almost nobody has ever seen them!"] },
+  sakura: { archery: ["Kyūdō means \"the way of the bow\". The Japanese bow, the yumi, is over 2 metres long: taller than the archer! 🏹", "In kyūdō the target stands 28 metres away. Archers say that shooting calmly and beautifully matters as much as hitting 🎯"],
+    festival: ["At the end of the summer festival of Obon, people float paper lanterns on rivers and lakes to say goodbye to the spirits of their ancestors. It's called tōrō nagashi 🏮", "Stone lanterns called tōrō line the paths of Japanese temples and gardens. Long ago they held oil lamps or candles 🕯️"] },
 }[WORLD] || {};
 let factN = 0; // how many trail facts you've read in this world (so they come in turn)
 function questFact(q) { const l = QUEST_FACTS[q.type]; return l ? l[(factN + q.day) % l.length] : null; }
@@ -3808,6 +3925,8 @@ function learnTex(n) { // a numbered scroll, clay tablet or coin
   if (WORLD === "egypt") { x.fillStyle = "#f0e2b0"; x.fillRect(12, 14, 40, 36); x.fillStyle = "#c8a060"; x.fillRect(6, 10, 9, 44); x.fillRect(49, 10, 9, 44);
     x.strokeStyle = "#8a6a30"; x.lineWidth = 2; x.strokeRect(6, 10, 9, 44); x.strokeRect(49, 10, 9, 44); }
   else if (WORLD === "samarkand") { x.fillStyle = "#f4ecd8"; x.fillRect(12, 6, 40, 52); x.strokeStyle = "#2a5ab0"; x.lineWidth = 3; x.strokeRect(12, 6, 40, 52); x.fillStyle = "#c8a040"; x.fillRect(16, 10, 32, 3); x.fillRect(16, 51, 32, 3); tc = "#1a3a8a"; }
+  else if (WORLD === "sakura") { const tri = (c, ...p) => { x.fillStyle = c; x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.closePath(); x.fill(); }; // an origami crane
+    tri("#f7b4c8", 6, 30, 22, 44, 32, 40); tri("#f7b4c8", 58, 18, 44, 44, 34, 40); tri("#e48aa8", 6, 30, 2, 22, 10, 30); tri("#fbd0dc", 32, 8, 20, 40, 44, 40); tri("#e48aa8", 32, 8, 32, 40, 44, 40); tri("#d87094", 20, 40, 44, 40, 32, 54); tc = "#6a1030"; }
   else if (WORLD === "rome") { x.beginPath(); x.arc(32, 32, 27, 0, 7); x.fillStyle = "#f2c440"; x.fill(); x.lineWidth = 4; x.strokeStyle = "#a67a10"; x.stroke();
     x.beginPath(); x.arc(32, 32, 19, 0, 7); x.lineWidth = 2; x.stroke(); }
   else { x.fillStyle = "#b07a4a"; x.beginPath(); x.roundRect ? x.roundRect(10, 6, 44, 52, 8) : x.rect(10, 6, 44, 52); x.fill(); x.strokeStyle = "#6a4020"; x.lineWidth = 3; x.stroke();
@@ -4788,7 +4907,7 @@ for (let i = 0; i < 6; i++) { NEED_TIER_LATE.push(PAINT0 + i); BLOCK_COL[PAINT0 
 HARD[ROSE] = HARD[LILY] = HARD[IRIS] = HARD[JASMINE] = 0.05; HARD[PEACH] = HARD[MIKAN] = HARD[BERRY] = HARD[TEA] = 0.1; HARD[RAKED] = 0.3; HARD[SANDSTONE] = 0.6; HARD[PALM] = 0.4; HARD[MARBLE] = 0.7; HARD[ROOF] = 0.5;
 const NEED_TIER = { [GRANITE]: 2, [TOMB_BRICK]: 99, [TOMB_GLYPH]: 99, [LAMP]: 99, [PORTAL]: 99, [PORTAL_STONE]: 99, [PORTAL_OFF]: 99, [SEAL]: 99, [GATE_SEAL]: 99, [CANOPIC]: 99, [STALL]: 99, [KETTLE]: 99, [OFFERING]: 99, [BELL]: 99, [TORO]: 99, [TORO_LIT]: 99 };
 NEED_TIER[SCREW] = 99; BLOCK_COL[SCREW] = 0xa87c46; NEED_TIER[PAPERVAT] = NEED_TIER[SEXTANT] = 99; NEED_TIER[STEAMER] = NEED_TIER[KILN] = NEED_TIER[POTWHEEL] = 99; HARD[KAOLIN] = 0.3;
-NEED_TIER[PORTCULLIS] = NEED_TIER[CHN_DOOR] = NEED_TIER[ICE_DOOR] = NEED_TIER[BUDDHA_GOLD] = NEED_TIER[LOTUS] = NEED_TIER[SARCOPH] = 99; for (let k = 0; k < 8; k++) { NEED_TIER[SPX0 + k] = 99; BLOCK_COL[SPX0 + k] = 0xe2cc96; } BLOCK_COL[SARCOPH] = 0xecba3c; for (let k = 0; k < 5; k++) { NEED_TIER[NUM0 + k] = 99; BLOCK_COL[NUM0 + k] = 0xeeeae2; } Object.assign(BLOCK_COL, { [BUDDHA_GOLD]: 0xf2c040, [LOTUS]: 0xf6a0c8, [ICE_DOOR]: 0xa8d4f0, [PORTCULLIS]: 0x4a4c54, [CHN_DOOR]: 0xb21e18, [STEAMER]: 0xd8b078, [KILN]: 0xa05040, [POTWHEEL]: 0x8a5a32, [KAOLIN]: 0xf2f0ea });
+NEED_TIER[PORTCULLIS] = NEED_TIER[CHN_DOOR] = NEED_TIER[ICE_DOOR] = NEED_TIER[BUDDHA_GOLD] = NEED_TIER[LOTUS] = NEED_TIER[SARCOPH] = NEED_TIER[TARGET] = 99; BLOCK_COL[TARGET] = 0xf0ece0; for (let k = 0; k < 8; k++) { NEED_TIER[SPX0 + k] = 99; BLOCK_COL[SPX0 + k] = 0xe2cc96; } BLOCK_COL[SARCOPH] = 0xecba3c; for (let k = 0; k < 5; k++) { NEED_TIER[NUM0 + k] = 99; BLOCK_COL[NUM0 + k] = 0xeeeae2; } Object.assign(BLOCK_COL, { [BUDDHA_GOLD]: 0xf2c040, [LOTUS]: 0xf6a0c8, [ICE_DOOR]: 0xa8d4f0, [PORTCULLIS]: 0x4a4c54, [CHN_DOOR]: 0xb21e18, [STEAMER]: 0xd8b078, [KILN]: 0xa05040, [POTWHEEL]: 0x8a5a32, [KAOLIN]: 0xf2f0ea });
 Object.assign(BLOCK_COL, { [KARST]: 0xb0b2aa, [PADDY]: 0x6a9ab0, [BAMBOO]: 0x82b246, [BAMBOO_LEAVES]: 0x62a03a, [ROOF_GREY]: 0x686e78, [ROOF_GOLD]: 0xf0c03c, [WALLBRICK]: 0x76746e, [PORCELAIN]: 0xe8ecf4, [REDLANTERN]: 0xe0402a, [PLASTER]: 0xeeece4, [TILE_BLUE]: 0x2a8ab0, [DOME]: 0x3cc0d0, [MAJOLICA]: 0x1c3a8a, [KUFIC]: 0xc49c6a, [MELON]: 0xd6c860, [GRAPE]: 0x6a3a7a, [MULBERRY]: 0x406a30, [CARPET]: 0xa01e2a, [SUZANI]: 0xeee2c8, [SACK]: 0xb08e5c, [SPICE]: 0xd07a30, [GRAIN]: 0xe8dcc0, [SILKBOLT]: 0xc83a5a, [PAPERVAT]: 0x8a8a8c, [SEXTANT]: 0xece8e0 });
 HARD[ROOF_GREY] = HARD[ROOF_GOLD] = 0.6; HARD[WALLBRICK] = 1.0; HARD[PLASTER] = 0.5; HARD[PORCELAIN] = 0.4; HARD[REDLANTERN] = 0.2; HARD[BAMBOO] = 0.3; HARD[BAMBOO_LEAVES] = 0.05; HARD[PADDY] = 0.3; HARD[KARST] = 1.2; HARD[TILE_BLUE] = HARD[DOME] = HARD[MAJOLICA] = 0.7; HARD[KUFIC] = 0.6; HARD[MELON] = 0.2; HARD[GRAPE] = 0.05; HARD[MULBERRY] = 0.1; HARD[CARPET] = HARD[SUZANI] = 0.2; HARD[SACK] = HARD[SPICE] = HARD[GRAIN] = HARD[SILKBOLT] = 0.2; for (const b of NEED_TIER_LATE) NEED_TIER[b] = 99; // the paintings can't be broken, like the tomb walls // granite needs an iron pickaxe; the tomb can't be broken at all
 let mining = null, lmb = false, tooHardT = 0, regrow = [];
@@ -6243,9 +6362,12 @@ function monuments() {
     ["the chorsu", 108, 47, 122, 60, null, "A chorsu is a domed market where four roads meet: 'chor-su' means 'four ways' in Persian."], ["the Tomb of Daniel", 35, 21, 51, 31, null, "Inside lies a coffin 18 metres long! The legend says it grows a little every year."],
     ["Bobur's animal pen", 131, 77, 139, 90, null, "Central Asian shepherd dogs have guarded flocks and caravans on the Silk Road for thousands of years."],
     ["the White Div's cave", 116, 106, 144, 144, null, "In the old Persian stories, the White Div lived in a cave in the mountains, until the hero Rustam came."]);
+  if (WORLD === "sakura" && sakq) { const d = sakq.dojo, b = sakq.bridge;
+    if (d) m.push(["the kyūdō dojo", d.x0 - 1, d.z0 - 1, d.x1 + 1, d.z1 + 1, null, "Kyūdō halls are open on one side. Archers shoot from the wooden floor across a garden to the targets in a sand bank."]);
+    if (b) m.push(["the red bridge", b.x0, b.z0, b.x1, b.z1, null, "An arched bridge like this is a taikobashi, a \"drum bridge\": with its reflection in the water it makes a full circle, like a drum!"]); }
   if (WORLD === "valley" && temple) m.push(["the torii path", 128, temple.zc - 3, temple.x0 - 1, temple.zc + 3, null, "At Fushimi Inari in Kyoto, about 10,000 red torii gates make tunnels up the mountain. Each one was given by a person or a company!"],
     ["the Temple of the Valley", temple.x0 - 3, temple.z0 - 3, temple.x1 + 3, temple.z1 + 3, null, "Japanese temples are built of wood without nails, the beams locked together like a puzzle. Hōryū-ji in Nara is over 1,300 years old!"]);
-  return m.map(([name, x0, z0, x1, z1, hole, fact]) => ({ name, x0, z0, x1, z1, hole, fact, y0: name === "the Labyrinth of Hawara" || (WORLD === "egypt" && (/pyramid|Pyramid|Sphinx/.test(name))) || (WORLD === "rome" && (name === "the Colosseum" || name === "the Pantheon")) || WORLD === "samarkand" || WORLD === "china" ? 0 : name === "the great canal" ? SEA - 1 : temple && name !== "the Hanging Gardens" && GROUND_MAGIC.has(name) ? Math.max(1, temple.y - 4) : L - 1, ground: GROUND_MAGIC.has(name) || WORLD === "samarkand" }));
+  return m.map(([name, x0, z0, x1, z1, hole, fact]) => ({ name, x0, z0, x1, z1, hole, fact, y0: name === "the Labyrinth of Hawara" || (WORLD === "egypt" && (/pyramid|Pyramid|Sphinx/.test(name))) || (WORLD === "rome" && (name === "the Colosseum" || name === "the Pantheon")) || WORLD === "samarkand" || WORLD === "china" ? 0 : WORLD === "sakura" && (name === "the kyūdō dojo" || name === "the red bridge") ? 1 : name === "the great canal" ? SEA - 1 : temple && name !== "the Hanging Gardens" && GROUND_MAGIC.has(name) ? Math.max(1, temple.y - 4) : L - 1, ground: GROUND_MAGIC.has(name) || WORLD === "samarkand" }));
 }
 let MONUMENTS = null;
 const GROUND_MAGIC = new Set(["the Temple of the Valley", "the torii path", "the Hanging Gardens"]); // here even the grass and earth are magic
@@ -6466,6 +6588,7 @@ function secondary() {
     if (hb === OFFERING && temple) { useOffering(); cool = 0.5; return; }
     if (hb === BELL && temple) { ringBell(); cool = 0.5; return; }
     if ((hb === TORO || hb === TORO_LIT) && temple) { toggleToro(hit.x, hit.y, hit.z); cool = 0.25; return; }
+    if ((hb === TORO || hb === TORO_LIT) && sakq && WORLD === "sakura") { sakToro(hit.x, hit.y, hit.z); cool = 0.25; return; }
     if (hb === SCREW && babq && babq.canal) { turnScrew(); cool = 0.6; return; }
     if (hb === ROSETTA) { readRosetta(); cool = 0.4; return; }
     if (hb >= SPX0 && hb < SPX0 + 8) { pressSign(hb); cool = 0.3; return; }
@@ -6593,7 +6716,7 @@ function clearQuest() {
   if (quest && (quest.type === "treasure" || quest.type === "cave") && !quest.done) { const [x, y, z] = quest.chest; if (get(x, y, z) === TREASURE) setB(x, y, z, AIR); }
 }
 let swapDay = 0;
-const SPECIAL_Q = { sakura: ["cave", "tomb"], egypt: ["pyramid"], babylon: ["water", "zodiac", "gardens", "canal"], rome: ["arena", "race", "aqueduct", "baths", "mosaic"], samarkand: ["caravan", "paper", "barter", "observatory"], china: ["dumplings", "porcelain", "kite", "compass", "junk"], valley: ["offering", "brew", "bell", "lanterns", "meditate", "harvest"] }; // each world's own quests
+const SPECIAL_Q = { sakura: ["cave", "tomb", "archery", "festival"], egypt: ["pyramid"], babylon: ["water", "zodiac", "gardens", "canal"], rome: ["arena", "race", "aqueduct", "baths", "mosaic"], samarkand: ["caravan", "paper", "barter", "observatory"], china: ["dumplings", "porcelain", "kite", "compass", "junk"], valley: ["offering", "brew", "bell", "lanterns", "meditate", "harvest"] }; // each world's own quests
 const questGoal = () => WORLD === "valley" ? 15 : WORLD === "rome" ? CHAMPION : WORLD === "sakura" ? PORTAL_NEED.egypt : WORLD === "egypt" ? PORTAL_NEED.babylon : WORLD === "samarkand" ? PORTAL_NEED.china : PORTAL_NEED.rome; // the next big step: a portal, the champion, the last sacred treasure
 let doneTypes = new Set(); // the kinds of quest you've finished in this world
 function keyQuest() { // a quest whose prize you need to beat this world's boss
@@ -6603,11 +6726,11 @@ function keyQuest() { // a quest whose prize you need to beat this world's boss
   if (WORLD === "samarkand" && !unlocked.has("starlamp") && !bosses.div) return "observatory";
   return null; }
 function questTypes() { // every kind of quest that can come up in this world right now
-  return ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful || WORLD === "valley" ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful || WORLD === "valley" ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "samarkand" ? ["caravan", "caravan", "caravan", "paper", "paper", "barter", "barter", "barter", "observatory"] : []).concat(WORLD === "china" && chq && chq.p2 ? ["dumplings", "dumplings", "porcelain", "porcelain", "kite", "kite", "compass", "compass", "junk", "junk"] : []).concat(WORLD === "babylon" ? ["gardens", "gardens", ...(babq && babq.canal && !babq.canal.done ? ["canal", "canal"] : []), ...(babq && babq.wet < 4 ? ["water", "water"] : []), ...(babq && babq.zod.length < 3 ? ["zodiac", "zodiac"] : [])] : []).concat(WORLD === "valley" && temple ? ["offering", "offering", "brew", "brew", "bell", "lanterns", "meditate", "harvest", "harvest"] : []).concat(WORLD === "rome" && romq ? [...(romq.aq && !romq.aq.done ? ["aqueduct", "aqueduct"] : []), "baths", "mosaic"] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => WORLD !== "valley" || !temple || !["tower", "floor", "mine", "birds"].includes(t)); }
+  return ["treasure", "stars", "tower", "floor", "mine", "fish", ...(peaceful || WORLD === "valley" ? [] : ["zombies"]), "cave", "summit", "birds", ...(peaceful || WORLD === "valley" ? [] : ["survive"]), "mine", "tomb", "horse", "paddock"].filter(t => t !== "tomb" || tomb).filter(t => (t !== "horse" && t !== "paddock") || horses.length).filter(t => WORLD === "sakura" || t !== "cave").filter(t => WORLD !== "babylon" || t !== "summit").concat(WORLD === "rome" ? ["arena", "arena", "arena", "race", "race"].filter(t => t !== "race" || horses.length) : []).concat(WORLD === "samarkand" ? ["caravan", "caravan", "caravan", "paper", "paper", "barter", "barter", "barter", "observatory"] : []).concat(WORLD === "china" && chq && chq.p2 ? ["dumplings", "dumplings", "porcelain", "porcelain", "kite", "kite", "compass", "compass", "junk", "junk"] : []).concat(WORLD === "babylon" ? ["gardens", "gardens", ...(babq && babq.canal && !babq.canal.done ? ["canal", "canal"] : []), ...(babq && babq.wet < 4 ? ["water", "water"] : []), ...(babq && babq.zod.length < 3 ? ["zodiac", "zodiac"] : [])] : []).concat(WORLD === "valley" && temple ? ["offering", "offering", "brew", "brew", "bell", "lanterns", "meditate", "harvest", "harvest"] : []).concat(WORLD === "sakura" && sakq ? [...(sakq.dojo ? ["archery", "archery"] : []), ...(sakq.lan && sakq.lan.length >= 4 ? ["festival", "festival"] : [])] : []).concat(WORLD === "rome" && romq ? [...(romq.aq && !romq.aq.done ? ["aqueduct", "aqueduct"] : []), "baths", "mosaic"] : []).concat(pyramids.length ? ["pyramid", "pyramid"] : []).filter(t => WORLD !== "valley" || !temple || !["tower", "floor", "mine", "birds"].includes(t)); }
 const missingSpecial = () => { const ty = questTypes(); return (SPECIAL_Q[WORLD] || []).filter(t => !doneTypes.has(t) && ty.includes(t)); }; // this world's own quests you still have to do before the portal onward
 const Q_NAMES = { cave: "🕳️ the cave", tomb: "👑 the mummy's tomb", pyramid: "🔺 a pyramid treasure", water: "💧 watering the Hanging Gardens", zodiac: "✨ the star pictures", gardens: "🌺 the Hanging Gardens", canal: "🏗️ the great canal",
   arena: "⚔️ an arena fight", race: "🏇 the chariot race", caravan: "🐪 a caravan", paper: "📜 paper making", barter: "🤝 bartering at the bazaar", observatory: "🔭 the observatory",
-  dumplings: "🥟 Grandma Wang's dumplings", porcelain: "🏺 blue-and-white porcelain", kite: "🪁 kites on the Great Wall", compass: "🧭 the south-pointing compass", junk: "🚢 the junk" };
+  dumplings: "🥟 Grandma Wang's dumplings", porcelain: "🏺 blue-and-white porcelain", kite: "🪁 kites on the Great Wall", compass: "🧭 the south-pointing compass", junk: "🚢 the junk", archery: "🏹 kyūdō archery at the dojo", festival: "🏮 the lantern festival" };
 const qTitle = t => Q_NAMES[t] || t;
 function newQuest() {
   clearQuest();
@@ -6681,6 +6804,8 @@ function newQuest() {
   if (q.type === "offering") { q.want = {}; for (const k of ["peach", "mikan", "berry", "tea"].sort(() => Math.random() - 0.5).slice(0, 2)) q.want[k] = 2 + Math.floor(Math.random() * 2); q.center = [temple.offering[0] + 0.5, temple.offering[2] + 0.5]; q.r = 6; }
   if (q.type === "brew") { q.which = pick(BREWS)[0]; q.center = [temple.kettle[0] + 0.5, temple.kettle[2] + 0.5]; q.r = 5; }
   if (q.type === "bell") { q.goal = 3; q.center = [temple.bell[0] + 0.5, temple.bell[2] + 0.5]; q.r = 5; }
+  if (q.type === "archery" && sakq && sakq.dojo) { const d = sakq.dojo; q.goal = d.targets.length; q.hit = []; sakClose = 0; q.center = [d.x0 + 9, d.z0 + 4.5]; q.r = 11; }
+  if (q.type === "festival" && sakq && sakq.lake) { for (const p of sakq.lan) if (get(...p) === TORO_LIT) setB(...p, TORO); q.goal = sakq.lan.length; q.center = [sakq.lake.cx, sakq.lake.cz]; q.r = sakq.lake.r + 5; }
   if (q.type === "lanterns") { for (const p of temple.lanterns) if (get(...p) === TORO_LIT) setB(...p, TORO); q.goal = temple.lanterns.length; q.center = [153.5, temple.zc + 0.5]; q.r = 9; }
   if (q.type === "meditate") { q.goal = 30; q.center = [temple.mat[0], temple.mat[2]]; q.r = 5; }
   if (q.type === "harvest") { q.goal = 8 + Math.floor(Math.random() * 5); q.center = [100, 120]; q.r = 34; }
@@ -6721,6 +6846,8 @@ function questText(q) {
     case "offering": return { title: "🙏 Offering for the spirits", desc: `Bring ${Object.keys(q.want).map(k => `${q.want[k]} ${FRUIT_ICON[k]} ${MAT[k].name}`).join(" and ")} to the offering box in the temple's main hall and right-click it. Fruit grows in the orchards in the south, tea in the tea garden.`, prog: Object.keys(q.want).map(k => `${FRUIT_ICON[k]} ${Math.min(mats[k], q.want[k])} / ${q.want[k]}`).join(" · ") };
     case "brew": return { title: "🍵 The monk's potion", desc: `Brew a ${ITEMS[q.which].name} at the iron kettle in the temple's tea house (right-click it). You need ${Object.entries(BREWS.find(b => b[0] === q.which)[1]).map(([k, n]) => `${n} ${FRUIT_ICON[k]}`).join(" + ")} from the orchards and the tea garden.` };
     case "bell": return { title: "🔔 The evening bell", desc: "At sunset, when the sky turns orange, ring the great bell in the temple's bell tower 3 times (right-click it).", prog: `${q.n} / ${q.goal}` };
+    case "archery": return { title: "🏹 Kyūdō: the way of the bow", desc: `Go to the kyūdō dojo near the start (the hall with the grey roof). Stand on the dojo floor and hit each of the ${q.goal} targets across the range with an arrow from your yumi.`, prog: `${q.n} / ${q.goal}` };
+    case "festival": return { title: "🏮 The lantern festival", desc: `Light all ${q.goal} stone lanterns around the lake near the start (right-click each one), and the festival begins! It's most beautiful at dusk.`, prog: `${q.n} / ${q.goal}` };
     case "lanterns": return { title: "🏮 Light the stone lanterns", desc: `The temple path is dark! Light all ${q.goal} stone lanterns along the path to the main hall (right-click each one).`, prog: `${q.n} / ${q.goal}` };
     case "meditate": return { title: "🧘 A quiet mind", desc: "Find the meditation mat in the little pavilion at the end of the zen garden (south of the main hall). Stand on it and stay completely still for 30 seconds.", prog: `${Math.floor(q.n)} / ${q.goal} s` };
     case "harvest": return { title: "🧺 Harvest time", desc: `Pick ${q.goal} fruit or tea leaves in the orchards and the tea garden in the south (right-click a peach, a mikan, a berry or a tea bush).`, prog: `${q.n} / ${q.goal}` };
@@ -7486,7 +7613,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ z: packWorld(world), tod, dayNum, kills, swapDay, p: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, hb: HOTBAR,
       mats, unl: [...unlocked], quest, chests, spawn: player.spawn, regrow, shell: 1, tomb, fossils, fossilBonus, fossilsAdded: 1, fossilsV2: 1, used, questsDone, portals, pyramids,
-      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, qtypes: [...doneTypes], paintV1: paintedV1 ? 1 : 0, placed: [...placedSet], egy: egySites, romq, shop, hawara, temple, fruitR, babq, samq, chq, prizesV3: 1, egyptV2: 1, pyrV4: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
+      spinaV2: 1, streetsV1: 1, lair, zig, facts: factN, qtypes: [...doneTypes], paintV1: paintedV1 ? 1 : 0, placed: [...placedSet], egy: egySites, romq, sakq, shop, hawara, temple, fruitR, babq, samq, chq, prizesV3: 1, egyptV2: 1, pyrV4: 1, canals: 1, flowersV1: 1, horses: horses.map(h => ({ p: [h.pos.x, h.pos.y, h.pos.z], coat: h.coat, tame: h.tame, trust: h.trust, name: h.name, home: h.home, tied: h.tied, yaw: h.yaw })) }));
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ gear: [...unlocked].filter(k => ITEMS[k] && (ITEMS[k].gear || ITEMS[k].tool === "potion")), potions: Object.fromEntries(POTIONS.map(k => [k, mats[k] || 0])), fossils, fossilBonus, blocksV1: 1, koi: koiCaught, raceBest, bosses, invV2: 1 })); saveDirty = false; } catch (_) { if (!saveWarned) { saveWarned = true; toast("⚠️ The game couldn't save: the browser's storage is full! Pause and use 💾 Export to keep a copy of your worlds.", true); } }
 }
 const POTIONS = ["potion_heal", "potion_swift", "potion_crane"];
@@ -7536,7 +7663,7 @@ function load() {
     if (WORLD === "china" && chq && !chq.fix1) { chinaFix1(); saveDirty = true; }
     if (WORLD === "egypt") { if (o.lair) lair = o.lair; else { addLair(); saveDirty = true; } } // Egypts made before the Scorpion King moved in
     if (WORLD === "rome" && !o.streetsV1) { addStreets(); saveDirty = true; }
-    romq = o.romq || null; if (WORLD === "rome" && (!romq || !romq.v)) { romeExtras(); saveDirty = true; setTimeout(() => toast("🏛️ Rome has new secrets! A <b>thermopolium</b> and a <b>mosaic workshop</b> on the road, a riddle in the <b>Pantheon</b>, and tunnels under the <b>Colosseum</b>'s arena…", true), 3000); }
+    romq = o.romq || null; sakq = o.sakq || null; if (WORLD === "rome" && (!romq || !romq.v)) { romeExtras(); saveDirty = true; setTimeout(() => toast("🏛️ Rome has new secrets! A <b>thermopolium</b> and a <b>mosaic workshop</b> on the road, a riddle in the <b>Pantheon</b>, and tunnels under the <b>Colosseum</b>'s arena…", true), 3000); }
     if (WORLD === "rome" && !o.spinaV2) { const C = ROME.cir; for (let x = C.x0 + 4; x <= C.x1 - 4; x++) if (world[I(x, ROME.L + 1, C.cz)] === MARBLE && world[I(x, ROME.L + 2, C.cz)] === AIR) world[I(x, ROME.L + 2, C.cz)] = MARBLE; saveDirty = true; } // the middle wall grew one block
     applyProfile();
     placedSet = new Set(o.placed || []); egySites = o.egy || []; shop = o.shop || null; hawara = o.hawara || null; MONUMENTS = null; temple = o.temple || null; fruitR = o.fruitR || [];
@@ -7579,7 +7706,7 @@ function newWorld() {
   for (const f of [...fishes]) removeFish(f);
   for (const h of [...horses]) removeHorse(h);
   clearQuest(); quest = null; chests = {}; player.spawn = null; regrow = [];
-  portals = []; pyramids = []; genWorldFor(Math.floor(Math.random() * 1e9)); if (!portals.length) addPortals(); if (WORLD === "sakura") addValleyPortal(); shop = null; addShop(); makeTrader(); makeVillagers(); hawara = null; if (WORLD === "egypt") addHawara(); tod = 0.08; dayNum = 1; kills = 0; respawn(); buildAll(); spawnHerd(); newQuest(); save();
+  portals = []; pyramids = []; genWorldFor(Math.floor(Math.random() * 1e9)); if (!portals.length) addPortals(); if (WORLD === "sakura") addValleyPortal(); shop = null; addShop(); if (WORLD === "sakura") sakuraExtras(); makeTrader(); makeVillagers(); hawara = null; if (WORLD === "egypt") addHawara(); tod = 0.08; dayNum = 1; kills = 0; respawn(); buildAll(); spawnHerd(); newQuest(); save();
 }
 
 // ---------- Main loop ----------
@@ -7703,7 +7830,7 @@ function step(dt) {
   fishT -= dt; if (fishT <= 0) { fishT = 4; if (fishes.length < 16) spawnFish(); }
   updateFish(dt);
   updateBirds(dt, night);
-  updateTomb(dt); updateSphinx(dt); updateRome(dt); updatePyrRooms(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updateChina(dt); updateChinaTomb(dt); updateSpirits(dt, night); updatePet(dt); if (pet && petFloatT > 0) { pet.g.position.y += Math.min(2.2, (25 - petFloatT) * 2, petFloatT * 1.5) + Math.sin(clock * 2) * 0.2; pet.g.rotation.z = Math.sin(clock * 1.3) * 0.25; } else if (pet) pet.g.rotation.z = 0; updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
+  updateTomb(dt); updateSphinx(dt); updateRome(dt); updateSakura(dt); updatePyrRooms(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updateChina(dt); updateChinaTomb(dt); updateSpirits(dt, night); updatePet(dt); if (pet && petFloatT > 0) { pet.g.position.y += Math.min(2.2, (25 - petFloatT) * 2, petFloatT * 1.5) + Math.sin(clock * 2) * 0.2; pet.g.rotation.z = Math.sin(clock * 1.3) * 0.25; } else if (pet) pet.g.rotation.z = 0; updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
   updateCampfires(dt); updateTrader(dt); updateVillagers(dt, night);
   updateQuestObjs(dt, clock);
   // arrows
@@ -7720,7 +7847,7 @@ function step(dt) {
       else if (zt) { const zp = zt.zb.pos.clone(); hurtZombie(zt.zb, a.dmg, dir, false, a.rocket ? "rocket" : a.marduk ? "marduk" : a.fire ? "fire" : "proj"); if (a.rocket) rocketBang(zp.clone().setY(zp.y + 1)); if (a.fire) zt.zb.fireT = 3; if (a.star) { a.stuck = true; a.life = 60; a.pos.set(zp.x, zp.y + 0.12, zp.z); a.m.rotation.set(-Math.PI / 2, 0, 0); } else a.life = 0; }
       else if (a.sun && raycastBlock(prev, dir, len)) { burst(prev.x, prev.y, prev.z, 0xffc040, 12, 3); a.life = 0; }
       else if (a.rocket && raycastBlock(prev, dir, len)) { rocketBang(prev); a.life = 0; }
-      else if (raycastBlock(prev, dir, len)) { a.stuck = true; a.life = a.star ? 60 : Math.min(a.life, 4); }
+      else { const rb = raycastBlock(prev, dir, len); if (rb) { a.stuck = true; a.life = a.star ? 60 : Math.min(a.life, 4); if (get(rb.x, rb.y, rb.z) === TARGET) hitTarget(rb.x, rb.y, rb.z); } }
     } else if (a.star && !player.dead && a.pos.distanceTo(eye()) < 2.2) { // walk up to a stuck shuriken to pick it up
       mats[a.ammo || "shuriken"]++; saveDirty = true; buildHotbar(); SFX.ding(); a.life = 0; }
     if (a.life <= 0) { scene.remove(a.m); if (!a.star) a.m.geometry.dispose(); if (a.sun) { a.m.material.dispose(); a.m.children[0].geometry.dispose(); a.m.children[0].material.dispose(); } arrows.splice(arrows.indexOf(a), 1); }
@@ -7846,7 +7973,8 @@ if ((WORLD === "valley" || WORLD === "sakura") && localStorage.getItem("sakurawo
 if (WORLD === "china" && fresh) setTimeout(() => toast("🏮 Welcome to Ming China! The town is just east of here: white walls, grey roofs, red lanterns. Follow the main street to the pagoda by the river. The Great Wall runs along the mountains in the north, and stone peaks rise out of the misty lake in the south.", true), 9000);
 if (WORLD === "samarkand" && fresh) setTimeout(() => toast("🕌 Welcome to Samarkand, the Pearl of the East! Follow the road east to the Registan: its bazaar is full of merchants. Blue domes everywhere: Bibi-Khanym, Gur-e-Amir, Shah-i-Zinda… Divs prowl at night!", true), 1500);
 if (WORLD === "egypt" && fresh) setTimeout(() => toast("🏜️ Welcome to Ancient Egypt! Camels roam the desert, pyramids hide treasure, and mummies walk at night. The portal home is right next to you.", true), 1500);
-if (!shop) addShop(); makeTrader(); makeVillagers();
+if (!shop) addShop(); if (WORLD === "sakura" && (!sakq || !sakq.v)) { sakuraExtras(); MONUMENTS = null; if (!fresh) setTimeout(() => toast("🌸 The sakura world has grown! A red <b>drum bridge</b> crosses the lake, a <b>kyūdō dojo</b> for archers stands nearby, and <b>stone lanterns</b> ring the shore, ready for a festival.", true), 6000); }
+makeTrader(); makeVillagers();
 if ((WORLD === "egypt" || WORLD === "sakura") && !paintedV1) { paintTombs(); paintedV1 = true; saveDirty = true; if (!fresh) setTimeout(() => toast("🎨 Painters have been at work! The walls of the tombs and pyramids now have Egyptian paintings: the Eye of Horus, the ankh, a scarab, lotus flowers, people and boats on the Nile.", true), 14000); }
 if (WORLD === "egypt" && !hawara && addHawara()) setTimeout(() => toast("🏛️ Rumours say a great labyrinth lies under the desert… Look for 🏛️ on your map (M)!", true), 9000);
 makeCat(); makePet(); makeInkRing();
