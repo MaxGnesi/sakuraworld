@@ -22,14 +22,22 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 | Crouch (you can't fall off edges) | `Shift` | Hold B (or press the right stick in) |
 | Hit, shoot, throw, hold to break (pickaxe or block in hand) | Left click | ZR |
 | Charged slash (katana): hold, then let go | Hold left click | Hold ZR |
-| Place a block, use doors, chests, bed, forge, campfire | Right click | ZL |
-| Climb on a horse / get off | Right click it / `Shift` | ZL / B |
+| Place a block, use doors, chests, bed, forge, campfire | Right click, **or just left click** (see below), or `Shift` + left click | ZL |
+| Climb on a horse / get off | Click it / `Shift` | ZL / B |
+| Zoom in / out a little | `+` / `-`, or pinch on a laptop touchpad | |
 | Choose an item | `1`–`9` or the mouse wheel | L / R |
 | Inventory | `E` | X |
 | Dodge (just as a boss attacks: ⚡ slow motion!) | `Q` | Y |
 | Map (portals, your bed, treasure circle) | `M` | D-pad up |
 | Eat a fish (cooked heals twice as much) | `F` | D-pad down |
 | Pause and controls | `H` or `Esc` | + (controls: −) |
+
+**Playing on a laptop?** You don't need the right click. The left click does the right thing for what you look at and hold:
+- Click a **villager, merchant, horse or pet** to talk, trade, ride or pat it.
+- With a **block in your hand**, a quick click **places** it. **Hold** the click a moment to **break** a block instead.
+- A quick click on a **door, chest, bed, forge, fruit, kettle or paper vat** uses it. Hold to break it.
+- With a **sword, bow or pickaxe**, the click hits, shoots or mines as usual. An enemy in front of you always gets hit first.
+- **`Shift` + left click** always does what the right click does.
 
 **Jump on the wrong controller button?** Some controllers number their buttons differently. Pause the game, choose **🎮 Choose jump button** and press the button you want: it swaps places with A, the normal jump button.
 
