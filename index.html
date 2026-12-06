@@ -216,6 +216,13 @@
   </div>
   <button class="btn" id="storyGo" style="margin-top:16px">Let's go!</button>
 </div>
+<div id="djinn" class="screen hidden">
+  <div style="max-width:600px;background:linear-gradient(#1c2a6a,#3a1a6a);color:#f4ecff;border-radius:16px;padding:18px 26px;border:3px solid #d8a83a;box-shadow:0 0 40px #4a8cff">
+    <h1 style="color:#ffd76a;font-size:28px;margin:4px 0 8px">🧞 The Djinn of the Lamp</h1>
+    <div id="djinnText" style="font-size:18px;line-height:1.5"></div>
+    <div id="djinnBtns" style="margin-top:14px;display:flex;flex-direction:column;gap:8px;align-items:center"></div>
+  </div>
+</div>
 <div id="back" class="screen hidden">
   <h1 id="backTitle"></h1>
   <h2 id="backInfo"></h2>
@@ -1499,7 +1506,10 @@ const TALK_TIPS = { // every 4th thing a villager says is a tip for the game
     "Mulberry trees grow by the paper mill on the river. Their bark makes the best paper 📃", "Mirzo the bookseller pays gold, and even diamonds, for Samarkand paper!",
     "Bobur's animal market sells puppies, kittens, a lamb and a peacock. They follow you everywhere! 🐾", "Fill your jewel box with all 10 treasures of the bazaar, and something wonderful happens… 💎",
     "The White Div hides in freezing mist, in a cave in the snowy mountains to the south. Swords pass right through him!", "Ulugh Beg's observatory catches starlight at night. A quest there gives you a Star Lantern ✨",
-    "The White Div's cave opens after 15 quests. Jump over his stamping ring, and dodge his ice boulders!", "Rustam, the caravan master at the caravanserai, always needs help carrying goods 🐫"],
+    "The White Div's cave opens after 15 quests. Jump over his stamping ring, and dodge his ice boulders!", "Rustam, the caravan master at the caravanserai, always needs help carrying goods 🐫", "Old Ulad says divs are drowsy at NOON ☀️ That's why the hero Rustam went to the White Div's cave at midday, when the demon was asleep.",
+    "Rustam was too proud to strike a sleeping enemy: he woke the White Div first, then fought him. A true hero! 🦁", "Fight the White Div any other time than noon, and he is at full strength: quick, wild, and his mist comes back fast 😱",
+    "At night, a lonely traveller with a lantern might wave at you outside the city. Careful: it could be a ghul! They steal your goods. Hit it quickly to get them back 👹",
+    "Ulugh Beg's Star Lantern shows the true face of a ghul from far away 🏮", "In the Thousand and One Nights, a djinn lives in an old brass lamp. Some grant wishes, some play tricks! 🪔"],
   sakura: ["📜 They say the gate near the start once opened in time, and a whole tomb from Egypt fell through it, deep into our mountain!",
     "📜 Japan is the far end of the Silk Road. In Nara, a treasure house 1,250 years old still keeps glass bowls from Persia.",
     "The Pharaoh mummy in the mountain tomb can't be hurt while his 4 canopic jars are whole. Smash them in the labyrinth's corners!",
@@ -2602,8 +2612,11 @@ function spawnZombie() {
 }
 function removeZombie(zb) { scene.remove(zb.mesh.g); zb.mesh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); zombies.splice(zombies.indexOf(zb), 1); }
 function hurtZombie(zb, dmg, dir, pierce, src) { // src: "proj" for arrows and thrown things, "marduk" for the Bow of Marduk
+  if (zb.ghul) { hurtGhul(zb, dmg, dir); return; }
+  if (zb.boss === "whitediv" && zb.sleep) { wakeDiv(zb, false); return; }
+  if (zb.boss === "whitediv" && zb.honour) dmg *= 1.5;
   if (zb.boss === "whitediv" && !(zb.lit > 0)) { tone("sine", 300, 200, 0.15, 0.1); burst(zb.pos.x, zb.pos.y + 2.2, zb.pos.z, 0xffffff, 10, 2);
-    bossTip(unlocked.has("starlamp") ? "👹 Your weapon passes through white mist! Hold Ulugh Beg's 🏮 Star Lantern and click: in the light of the stars, the Div can't hide." : "👹 Your weapon passes through white mist! The Div hides in magic fog… Ulugh Beg's astronomers say the light of the stars shows what is hidden. A star night at the observatory (a quest) could help!"); return; }
+    bossTip(!isNoon() ? `👹 Your weapon passes through white mist! He is at full strength: his mist comes back fast. ☀️ Old Ulad, Rustam's guide, says divs are drowsy around NOON (noon in ${fmt(noonIn())}).` : unlocked.has("starlamp") ? "👹 Your weapon passes through white mist! Hold Ulugh Beg's 🏮 Star Lantern and click: in the light of the stars, the Div can't hide." : "👹 Your weapon passes through white mist! The Div hides in magic fog… Ulugh Beg's astronomers say the light of the stars shows what is hidden. A star night at the observatory (a quest) could help!"); return; }
   if (zb.boss === "dragon") { if (!src) { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.5, zb.pos.z, 0xfff2a0, 8, 3); bossTip("🐉 Clang! Blades bounce off its golden scales… In the old story, Marduk beat a dragon with his bow."); return; }
     if (src === "marduk") dmg *= 2; }
   if (zb.pharaoh && jarsLeft()) { tone("square", 1000, 700, 0.08, 0.12); burst(zb.pos.x, zb.pos.y + 1.4, zb.pos.z, 0xf2c440, 10, 3);
@@ -2634,6 +2647,12 @@ function updateWaves(dt) {
     if (w.r > 9) { scene.remove(w.m); w.m.geometry.dispose(); w.m.material.dispose(); waves.splice(waves.indexOf(w), 1); } } }
 const puddles = [], spits = [];
 let bossFight = null, bossTipT = 0;
+const NOON_A = 0.31 - 150 / DAY_LEN, NOON_B = 0.31 + 150 / DAY_LEN; // "around noon": 5 minutes (2½ before and after the sun is highest), so it's easy to catch
+const isNoon = () => tod >= NOON_A && tod < NOON_B;
+const noonIn = () => (tod < NOON_A ? NOON_A - tod : 1 - tod + NOON_A) * DAY_LEN, noonLeft = () => (NOON_B - tod) * DAY_LEN;
+function textSprite(text, w, col) { const c = document.createElement("canvas"); c.width = 256; c.height = 128; const g = c.getContext("2d");
+  g.font = "bold 80px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 10; g.strokeStyle = "#1a2440"; g.strokeText(text, 128, 66); g.fillStyle = col || "#ffffff"; g.fillText(text, 128, 66);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(w, w / 2, 1); return sp; }
 function bossTip(msg) { if (bossTipT <= 0) { bossTipT = 4; toast(msg); } }
 function spawnBoss(kind, x, y, z) {
   const S = { whitediv: { hp: 60, hw: 1.0, h: 4.4 }, scorpion: { hp: 50, hw: 1.2, h: 2.0 }, elephant: { hp: 40, hw: 1.1, h: 3.3 }, centurion: { hp: 40, hw: 0.45, h: 2.6 }, dragon: { hp: 60, hw: 1.0, h: 3.0 } }[kind];
@@ -2716,13 +2735,22 @@ function updateBoss(zb, dt) {
   if (zb.boss === "centurion") { want = dist > 1.6 ? 2.3 : 0; melee(1.9, 3, 1.2); zb.shieldDown -= dt; zb.summonT -= dt;
     for (const s of m.g.userData.shield) s.visible = zb.shieldDown <= 0;
     if (zb.summonT <= 0) { zb.summonT = 12; for (let k = 0; k < 2; k++) { const f = spawnArenaFoeAt("legion", zb.pos.x + (k ? 2 : -2), zb.pos.z); f.hp = f.maxHp = 6; } toast("⚔️ The Iron Centurion calls his legionaries!"); } }
-  if (zb.boss === "whitediv") { zb.lit = Math.max(0, (zb.lit || 0) - dt); zb.throwT = (zb.throwT ?? 4) - dt; zb.stompT = (zb.stompT ?? 7) - dt; const lit = zb.lit > 0;
-    if (zb.state === "walk") { want = dist > 2.4 ? (lit ? 1.2 : 2.3) : 0; melee(3.0, 3, 1.4);
-      if (zb.stompT <= 0 && dist < 7) { zb.stompT = 8 + Math.random() * 3; shockwave(zb); noiseBurst(0.5, 0.4, 150); bossTip("👹 The White Div stamps the ground: jump over the ring!"); }
-      else if (zb.throwT <= 0 && dist > 4.5 && dist < 18) { zb.state = "lift"; zb.st = 0.9; tone("sawtooth", 120, 200, 0.6, 0.2); } }
-    else if (zb.state === "lift" && zb.st <= 0) { zb.state = "walk"; zb.throwT = (lit ? 5 : 3.5) + Math.random() * 2; throwRock(zb); }
-    for (const mt of m.mats) mt.opacity = lit ? 1 : 0.5 + Math.sin(clock * 3) * 0.08;
-    if (Math.random() < dt * 10) burst(zb.pos.x + (Math.random() - 0.5) * 2.2, zb.pos.y + Math.random() * 4, zb.pos.z + (Math.random() - 0.5) * 2.2, lit ? 0x9ad8ff : 0xffffff, 1, 0.8);
+  if (zb.boss === "whitediv") { const hard = !isNoon(); // around noon a fair fight; any other time he is at full strength
+    if (hard && zb.lit > 2.5) zb.lit = 2.5; // his mist comes back fast
+    zb.lit = Math.max(0, (zb.lit || 0) - dt); zb.throwT = (zb.throwT ?? 4) - dt; zb.stompT = (zb.stompT ?? 7) - dt; const lit = zb.lit > 0;
+    if (zb.sleep) { want = 0; face = zb.sleepFace ?? (zb.sleepFace = face); zb.throwT = zb.stompT = 3; m.g.rotation.x = 0.18; m.eye.color.setHex(0x6a5a60);
+      if (zb.zzz) { zb.zzz.position.y = 5.2 + Math.sin(clock * 1.5) * 0.25; zb.zzz.material.opacity = 0.6 + Math.sin(clock * 1.5) * 0.3; }
+      if (hard) { wakeDiv(zb, false); toast("👹 Noon is over: the White Div wakes up by himself, at FULL strength!", true); } }
+    else { m.g.rotation.x = 0; m.eye.color.setHex(0xff3a2a);
+      if (hard && !lit && zb.hp < zb.maxHp) zb.hp = Math.min(zb.maxHp, zb.hp + dt * 0.4); // in his mist he slowly heals
+      if (hard) bossTip(`👹 The White Div is at FULL strength! ☀️ Divs get drowsy around noon: noon in ${fmt(noonIn())} (see the clock).`); }
+    if (zb.sleep) {}
+    else if (zb.state === "walk") { want = dist > 2.4 ? (lit ? (hard ? 1.8 : 1.2) : (hard ? 3.0 : 2.3)) : 0; melee(3.0, hard ? 4 : 3, hard ? 1.0 : 1.4);
+      if (zb.stompT <= 0 && dist < 7) { zb.stompT = hard ? 4.5 + Math.random() * 1.5 : 8 + Math.random() * 3; shockwave(zb); noiseBurst(0.5, 0.4, 150); bossTip("👹 The White Div stamps the ground: jump over the ring!"); }
+      else if (zb.throwT <= 0 && dist > 4.5 && dist < 18) { zb.state = "lift"; zb.st = hard ? 0.6 : 0.9; tone("sawtooth", 120, 200, 0.6, 0.2); } }
+    else if (zb.state === "lift" && zb.st <= 0) { zb.state = "walk"; zb.throwT = hard ? 1.8 + Math.random() * 1.2 : (lit ? 5 : 3.5) + Math.random() * 2; throwRock(zb); }
+    for (const mt of m.mats) mt.opacity = lit ? 1 : (zb.sleep ? 0.7 : 0.5) + Math.sin(clock * 3) * 0.08;
+    if (Math.random() < dt * (zb.sleep ? 4 : 10)) burst(zb.pos.x + (Math.random() - 0.5) * 2.2, zb.pos.y + Math.random() * 4, zb.pos.z + (Math.random() - 0.5) * 2.2, lit ? 0x9ad8ff : 0xffffff, 1, 0.8);
     if (samq && samq.div) { const c = samq.div, ex = zb.pos.x - c.cx - 0.5, ez = zb.pos.z - c.cz - 0.5, dd = Math.hypot(ex, ez); if (dd > 7) { zb.pos.x = c.cx + 0.5 + ex / dd * 7; zb.pos.z = c.cz + 0.5 + ez / dd * 7; } } }
   if (zb.boss === "dragon") { zb.fireT -= dt; const fast = zb.hp < zb.maxHp / 2;
     if (zb.state === "walk") { want = dist > 2.6 ? (fast ? 2.8 : 2.2) : 0; melee(3.0, 3, 1.3);
@@ -2745,6 +2773,7 @@ function updateBoss(zb, dt) {
   m.g.position.copy(zb.pos); m.g.rotation.y = face;
   m.legL.rotation.x = Math.sin(zb.phase) * 0.5; m.legR.rotation.x = -Math.sin(zb.phase) * 0.5;
   if (zb.boss === "whitediv" && zb.state === "lift") { m.armL.rotation.x = m.armR.rotation.x = -2.8; }
+  else if (zb.boss === "whitediv" && zb.sleep) { m.armL.rotation.x = m.armR.rotation.x = 0.15 + Math.sin(clock * 1.5) * 0.05; }
   else if (zb.boss !== "centurion") { m.armL.rotation.x = (zb.boss === "scorpion" ? Math.sin(clock * 4) * 0.2 : -Math.sin(zb.phase) * 0.5); m.armR.rotation.x = zb.boss === "scorpion" ? -Math.sin(clock * 4) * 0.2 : Math.sin(zb.phase) * 0.5; }
   else { m.armL.rotation.x = -0.4; m.armR.rotation.x = -Math.PI / 2 + Math.sin(zb.phase * 0.5) * 0.3; }
   zb.hurtT -= dt; const red = zb.hurtT > 0 ? 0.6 : 0, white = zb.hurtT > 0.17 ? 0.9 : 0;
@@ -2756,8 +2785,8 @@ function bossDown(zb) {
     toast(`🦂 The Scorpion King is defeated! +5 💎 +5 🪙<br>${questsDone >= PORTAL_NEED.babylon ? "The portal to Babylon is waking up!" : `The portal to Babylon opens after ${PORTAL_NEED.babylon} quests in Egypt (you have ${questsDone}).`}`, true); }
   if (zb.boss === "dragon") { bosses.dragon = true; mats.diamond += 5; mats.gold += 5; unlock("tablet"); player.hp = maxHp(); saveDirty = true;
     toast(`🐉 Marduk's dragon is defeated! You win the 📜 Tablet of Destinies (5 extra hearts), +5 💎 +5 🪙<br>${questsDone >= PORTAL_NEED.rome ? "The portal to Ancient Rome is waking up!" : `The portal to Rome opens after ${PORTAL_NEED.rome} quests in Babylon (you have ${questsDone}).`}`, true); }
-  if (zb.boss === "whitediv") { bosses.div = true; mats.diamond += 5; mats.gold += 5; unlock("tigercloak"); player.hp = maxHp(); saveDirty = true; for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); }
-    toast(`👹 The White Div is defeated! Just like the hero Rustam in the Persian Book of Kings, you win the 🐯 <b>Tiger-skin cloak</b> (5 extra hearts), +5 💎 +5 🪙<br>${WORLDS.china ? (questsDone >= PORTAL_NEED.china ? "The portal to China is waking up!" : `The portal to China opens after ${PORTAL_NEED.china} quests in Samarkand (you have ${questsDone}).`) : "The way on to China opens soon: the gate-builders are hard at work!"}`, true); }
+  if (zb.boss === "whitediv") { bosses.div = true; mats.diamond += 5; mats.gold += 5; mats.potion_heal += 3; unlock("tigercloak"); player.hp = maxHp(); saveDirty = true; for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); }
+    toast(`👹 The White Div is defeated! Just like the hero Rustam in the Persian Book of Kings, you win the 🐯 <b>Tiger-skin cloak</b> (5 extra hearts), +5 💎 +5 🪙, and 3 💖 healing potions${zb.honour ? " · 🦁 a hero's victory!" : ""}<br>${WORLDS.china ? (questsDone >= PORTAL_NEED.china ? "The portal to China is waking up!" : `The portal to China opens after ${PORTAL_NEED.china} quests in Samarkand (you have ${questsDone}).`) : "The way on to China opens soon: the gate-builders are hard at work!"}`, true); }
   if (zb.boss === "elephant") { toast("🐘 The war elephant is down! But here comes its master… the IRON CENTURION!", true); setTimeout(() => { if (bossFight) { bossFight = "centurion"; spawnBoss("centurion", ROME.col.cx + ROME.col.ai - 3 + 0.5, ROME.L + 1, ROME.col.cz + 0.5); } }, 2500); }
   if (zb.boss === "centurion") { bosses.centurion = true; bossFight = null; mats.diamond += 5; saveDirty = true; for (const f of zombies.filter(z => z.arena && !z.boss)) { f.hp = 0.001; hurtZombie(f, 1, lookDir(), true); }
     if (questsDone >= CHAMPION && !unlocked.has("laurel")) setTimeout(finale, 3000); else toast(`🏛️ The Iron Centurion is beaten! +5 💎<br>Win ${CHAMPION - questsDone} more quests in Rome to become the Champion.`, true); }
@@ -2893,12 +2922,14 @@ function updateZig(dt) { // Babylon: the golden gate at the top of the ziggurat 
 function updateZombies(dt, night) {
   const p = player.pos;
   for (const zb of [...zombies]) {
+    if (zb.ghul) { updateGhul(zb, dt); continue; }
     if (zb.boss) { updateBoss(zb, dt); continue; }
     if (!night && !zb.burn && !zb.mummy && !zb.arena) zb.burn = 2.5 + Math.random() * 1.5; // sunrise: zombies burn (mummies stay safe in their tomb)
     if (zb.fireT > 0) { zb.fireT -= dt; if (Math.random() < dt * 30) flame(zb.pos.x + (Math.random() - 0.5) * 0.6, zb.pos.y + 0.3 + Math.random() * 1.5, zb.pos.z + (Math.random() - 0.5) * 0.6, Math.random() < 0.5 ? 0xff7a10 : 0xffd040); }
     if (zb.burn) { zb.burn -= dt; if (Math.random() < dt * 20) burst(zb.pos.x, zb.pos.y + 1 + Math.random(), zb.pos.z, Math.random() < 0.5 ? 0xff8a20 : 0x444444, 1, 1.5);
       if (zb.burn <= 0) { burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, 0x333333, 14, 3); removeZombie(zb); continue; } }
-    const dx = p.x - zb.pos.x, dz = p.z - zb.pos.z, dist = Math.hypot(dx, dz) || 1, wet = inWater(zb);
+    const hid = hideT > 0 && !zb.arena && !zb.mummy, wa = zb.phase * 0.15 + zb.groanT; // the djinn's cloak of smoke: they can't see you and wander about
+    const dx = hid ? Math.cos(wa) * 50 : p.x - zb.pos.x, dz = hid ? Math.sin(wa) * 50 : p.z - zb.pos.z, dist = Math.hypot(dx, dz) || 1, wet = inWater(zb);
     const spd = (zb.spd || (zb.mummy ? (zb.pharaoh ? 1.9 : 1.6) : 2.0 + Math.min(1.2, dayNum * 0.15))) * (wet ? 0.5 : 1);
     const fx = dx / dist, fz = dz / dist;
     if (zb.lion && !player.dead) { zb.pcd = (zb.pcd ?? 0.4) - dt; zb.leapT = (zb.leapT || 0) - dt;
@@ -4177,7 +4208,8 @@ function useStarLamp() { if (lampCool > 0) { toast(`🏮 The Star Lantern is gat
   tone("sine", 900, 1800, 0.5, 0.14); setTimeout(() => tone("sine", 1200, 2400, 0.4, 0.1), 120);
   const p = player.pos; for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, r = Math.random() * 8; burst(p.x + Math.cos(a) * r, p.y + 0.5 + Math.random() * 3, p.z + Math.sin(a) * r, i % 2 ? 0xffffff : 0x9ad8ff, 1, 1.5); }
   let div = false; for (const z of [...zombies]) { const d = Math.hypot(z.pos.x - p.x, z.pos.z - p.z); if (d > 14) continue;
-    if (z.boss === "whitediv") { z.lit = 5; z.state = "walk"; div = true; burst(z.pos.x, z.pos.y + 2.5, z.pos.z, 0x9ad8ff, 30, 4); toast("✨ Starlight! The mist melts away: hit the White Div NOW!"); }
+    if (z.ghul) { if (z.state === "lure") { ghulReveal(z, false); div = true; } continue; }
+    if (z.boss === "whitediv") { z.lit = 5; if (!z.sleep) z.state = "walk"; div = true; burst(z.pos.x, z.pos.y + 2.5, z.pos.z, 0x9ad8ff, 30, 4); toast("✨ Starlight! The mist melts away: hit the White Div NOW!"); }
     else if (!z.boss && !z.arena && !z.pharaoh && d < 10) hurtZombie(z, 4, new THREE.Vector3((z.pos.x - p.x) / (d || 1), 0, (z.pos.z - p.z) / (d || 1)), true); }
   if (!div) toast("🏮 The lantern shines with the light of a thousand stars ✨"); }
 function makeDivMesh() { // a white giant from the old Persian stories: shaggy white fur, horns, red eyes
@@ -4191,7 +4223,7 @@ function makeDivMesh() { // a white giant from the old Persian stories: shaggy w
   const limb = (x, y, w, h, m) => { const p = new THREE.Group(); p.position.set(x, y, 0); box(w, h, w, m, 0, -h / 2, 0, p); g.add(p); return p; };
   const legL = limb(-0.38, 1.85, 0.5, 1.85, fur), legR = limb(0.38, 1.85, 0.5, 1.85, fur), armL = limb(-0.95, 3.25, 0.42, 1.6, fur), armR = limb(0.95, 3.25, 0.42, 1.6, fur);
   for (const a of [armL, armR]) box(0.5, 0.4, 0.5, dark, 0, -1.65, 0, a);
-  scene.add(g); return { g, legL, legR, armL, armR, mats: [fur, dark, horn, mouth] }; }
+  scene.add(g); return { g, legL, legR, armL, armR, eye, mats: [fur, dark, horn, mouth] }; }
 function throwRock(zb) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshLambertMaterial({ color: 0xdce6f4, emissive: 0x203040 }));
   m.position.set(zb.pos.x, zb.pos.y + 4.6, zb.pos.z); scene.add(m); const tx = player.pos.x + player.vel.x * 0.6, tz = player.pos.z + player.vel.z * 0.6, T = 1.1;
   rocks.push({ m, vx: (tx - zb.pos.x) / T, vz: (tz - zb.pos.z) / T, vy: (player.pos.y - zb.pos.y - 4.6) / T + 8 * T, t: 0 }); noiseBurst(0.2, 0.3, 300); }
@@ -4242,6 +4274,153 @@ function makePen() { for (const m of penPets) scene.remove(m.g); penPets.length 
   for (const sg of [shopSign("🐾 PETS 🐶🐱", sx + 0.5, SAM.L + 6, sz - 0.5, 4.2), shopSign("🐾 BOBUR'S ANIMALS", (x0 + x1 + 1) / 2, SAM.L + 4.6, (z0 + z1 + 1) / 2, 5.2)]) { scene.add(sg); marketSigns.push(sg); }
   ["dog", "kitten", "lamb", "peacock", "dog", "kitten"].forEach((k, i) => { const m = makePetMesh(k); m.kind = k; m.home = [x0 + 1.5 + (i % 3) * 1.8, SAM.L + 1, z0 + 2 + Math.floor(i / 3) * 3.5]; m.g.position.set(...m.home); m.g.rotation.y = Math.random() * 6.28; m.ph = Math.random() * 6; penPets.push(m); }); }
 function carry(v) { v.parcel = true; const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.3), VM(pick([0xc04a4a, 0xe0c070, 0x4a8a3a, 0x3a5ab0, 0xf0f0e8]))); b.position.set(0, -0.6, 0.16); v.mesh.arms[1].add(b); }
+// ---- Samarkand spirits from the old stories: ghuls at twilight outside the city, and a djinn in an old brass lamp ----
+let hideT = 0, tinyT = 0, petFloatT = 0, ghulT = 20, djinn = null, djinnDay = -1, lastRiddle = -1; const melonRain = [];
+const GHUL_A = 0.565, GHUL_B = 0.68; // twilight: the last few minutes of the day and the first of the night
+const GHUL_GOODS = ["melon", "grapes", "paper", "silk", "bark", "fish", "feather"]; // trade goods only: never weapons, gold or diamonds
+let glowTexC = null; function glowTex() { if (glowTexC) return glowTexC; const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.4, "rgba(255,255,255,0.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return glowTexC = new THREE.CanvasTexture(c); }
+const glowSprite = (col, s, op) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, transparent: true, opacity: op ?? 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.set(s, s, 1); return sp; };
+const outCity = (x, z, r) => villagers.every(v => Math.hypot(v.anchor[0] - x, v.anchor[1] - z) > r) && !monumentAt(Math.floor(x), SAM.L + 1, Math.floor(z));
+const GHUL_LOOK = { skin: 0xd8a878, robe: 0x7a6040, arms: 0x7a6040, legs: 0x4a3a28, sash: 0xa08040, beard: 0x6a5a48, hat: "cap", capCol: 0xe8e0d0 };
+function ghulMesh() { // a tired traveller with a lantern… until you come close
+  const m = villagerMesh(GHUL_LOOK), lan = new THREE.Group(), glass = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.2), new THREE.MeshBasicMaterial({ color: 0xffc850 }));
+  lan.add(glass); for (const y of [0.15, -0.15]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.05, 0.25), VM(0x3a2a18)); b.position.y = y; lan.add(b); }
+  const glow = glowSprite(0xffb040, 2.2, 0.7); lan.add(glow); lan.position.set(0, -0.72, 0.08); m.arms[0].add(lan); m.glass = glass; m.glow = glow;
+  m.eyes = []; for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.1, 0.03), new THREE.MeshBasicMaterial({ color: 0xfff040 })); e.position.set(s * 0.1, 0.27, 0.215); e.visible = false; m.head.add(e); m.eyes.push(e);
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.03), new THREE.MeshBasicMaterial({ color: 0xffffff })); f.position.set(s * 0.07, 0.07, 0.215); f.visible = false; m.head.add(f); m.eyes.push(f); }
+  const eg = glowSprite(0xfff040, 0.6, 0.7); eg.position.set(0, 0.27, 0.3); eg.visible = false; m.head.add(eg); m.eyes.push(eg);
+  scene.add(m.g); return m; }
+function spawnGhul() { const p = player.pos;
+  for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 14 + Math.random() * 8, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (!outCity(x, z, 16)) continue;
+    const s = vSpot(x, z, 1); if (!s) continue;
+    const zb = { ghul: true, pos: new THREE.Vector3(...s), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, hp: 4, maxHp: 4, state: "lure", t: 0, hurtT: 0, burn: 0, atkT: 0, phase: 0, stolen: {}, mesh: ghulMesh() };
+    zb.mesh.g.position.copy(zb.pos); zombies.push(zb); return zb; }
+  return null; }
+const goodsTxt = st => Object.entries(st).filter(([, n]) => n).map(([k, n]) => `${n} ${MAT[k].icon}`).join(" ");
+function ghulReveal(zb, steal) { if (zb.state !== "lure") return; zb.state = "flee"; zb.fleeT = steal ? 12 : 10; zb.shriekT = 0.9; const m = zb.mesh;
+  const sk = new THREE.MeshLambertMaterial({ color: 0x9ab888, emissive: 0x1a2a14 }), rags = new THREE.MeshLambertMaterial({ color: 0x6a5a44 });
+  m.g.traverse(o => { if (!o.isMesh) return; if (o.material === VM(GHUL_LOOK.skin)) o.material = sk; else if (o.material === VM(GHUL_LOOK.robe) || o.material === VM(GHUL_LOOK.sash)) o.material = rags;
+    else if (o.material === VM(GHUL_LOOK.capCol) || o.material === VM(GHUL_LOOK.beard)) o.visible = false; });
+  for (const e of m.eyes) e.visible = true; m.glass.material.color.setHex(0x3a2210); m.glow.visible = false;
+  tone("sawtooth", 1100, 300, 0.5, 0.18); noiseBurst(0.3, 0.3, 2500); burst(zb.pos.x, zb.pos.y + 1.2, zb.pos.z, 0x9aff6a, 14, 3);
+  if (!steal) { toast("🏮 Starlight shows its true face: a <b>GHUL</b>! It shrieks and runs. Catch it for a reward!"); return; }
+  const pool = () => GHUL_GOODS.filter(k => mats[k] > 0); let n = 0;
+  while (n < 3 && pool().length) { const k = pick(pool()); mats[k]--; zb.stolen[k] = (zb.stolen[k] || 0) + 1; n++; }
+  if (n) { saveDirty = true; buildHotbar(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.3), VM(0x8a6a3a)); b.position.set(0, -0.7, 0.18); m.arms[1].add(b);
+    toast(`👹 It was a <b>GHUL</b>! In the old stories they trick travellers at night… It snatched ${goodsTxt(zb.stolen)} and runs off!<br><b>Quick: hit it before it gets away!</b>`, true); }
+  else { hurtPlayer(2, (player.pos.x - zb.pos.x) / 2, (player.pos.z - zb.pos.z) / 2); toast("👹 A <b>GHUL</b>! You had no goods to steal, so it scratched you and runs off!", true); } }
+function hurtGhul(zb, dmg, dir) { if (zb.state === "lure") ghulReveal(zb, false);
+  zb.hp -= dmg; zb.vel.x += dir.x * 5; zb.vel.z += dir.z * 5; zb.vel.y = 4; SFX.hit(); burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, 0x9aff6a, 8, 3);
+  if (zb.hp > 0) return; burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, 0x555555, 24, 4); SFX.die(); removeZombie(zb);
+  for (const k in zb.stolen) mats[k] += zb.stolen[k]; mats.gold += 1; saveDirty = true; buildHotbar(); SFX.ding();
+  toast(Object.keys(zb.stolen).length ? `💨 The ghul bursts into smoke! You get back ${goodsTxt(zb.stolen)}, and find 1 🪙 it stole from someone else!` : "💨 The ghul bursts into smoke, and drops 1 🪙 it stole from some poor traveller!", true); }
+function updateGhul(zb, dt) {
+  const p = player.pos, m = zb.mesh, dx = p.x - zb.pos.x, dz = p.z - zb.pos.z, dist = Math.hypot(dx, dz) || 1; zb.t += dt;
+  let want = 0, face = Math.atan2(dx, dz), mx = 0, mz = 0;
+  if (zb.state === "lure") { m.arms[1].rotation.x = -2.8; m.arms[1].rotation.z = 0.35 + Math.sin(zb.t * 7) * 0.4; m.arms[0].rotation.x = -0.5; // waves at you with the lantern held up
+    m.glow.material.opacity = 0.55 + Math.sin(zb.t * 9) * 0.12;
+    if (dist < 3.2 && !player.dead && hideT <= 0 && Math.abs(p.y - zb.pos.y) < 2.5) ghulReveal(zb, true);
+    if (zb.t > 160 || tod < GHUL_A - 0.01 || tod > GHUL_B + 0.03 || dist > 45) { burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, 0x555555, 12, 2); removeZombie(zb); return; } }
+  else if (zb.shriekT > 0) { zb.shriekT -= dt; m.arms[0].rotation.x = m.arms[1].rotation.x = -2.4 + Math.sin(zb.t * 30) * 0.15; m.arms[1].rotation.z = 0; } // it turns on you and shrieks, claws up
+  else { zb.fleeT -= dt; want = 5.4; mx = -dx / dist; mz = -dz / dist; face = Math.atan2(mx, mz); m.arms[1].rotation.z = 0; m.arms[1].rotation.x = -0.3; m.arms[0].rotation.x = Math.sin(zb.t * 14) * 0.9;
+    if (zb.fleeT <= 0 || dist > 30) { burst(zb.pos.x, zb.pos.y + 1, zb.pos.z, 0x555555, 20, 3); removeZombie(zb);
+      toast(Object.keys(zb.stolen).length ? `💨 The ghul vanished into the dark with your ${goodsTxt(zb.stolen)}… Next time, be quicker (or carry Ulugh Beg's 🏮 Star Lantern)!` : "💨 The ghul got away."); return; } }
+  zb.vel.x += (mx * want - zb.vel.x) * Math.min(1, dt * 6); zb.vel.z += (mz * want - zb.vel.z) * Math.min(1, dt * 6);
+  if (zb.hitWall && zb.onGround) zb.vel.y = 8; zb.vel.y -= 28 * dt; moveEntity(zb, dt); if (zb.pos.y < -5) zb.pos.y = surfaceY(Math.floor(zb.pos.x), Math.floor(zb.pos.z));
+  zb.phase += dt * Math.hypot(zb.vel.x, zb.vel.z) * 3; m.g.position.copy(zb.pos); m.g.rotation.y = face; m.legs[0].rotation.x = Math.sin(zb.phase) * 0.6; m.legs[1].rotation.x = -Math.sin(zb.phase) * 0.6;
+  if (zb.state === "flee" && Math.random() < dt * 6) burst(zb.pos.x, zb.pos.y + 0.3, zb.pos.z, 0x777766, 1, 0.6); }
+// ---- the djinn: rarely, in the late afternoon, an old brass lamp lies somewhere near you. It sinks back into the sand when night falls.
+const RIDDLES = [["What has teeth, but can't bite?", "A comb", "A crocodile", "A camel"], ["What has an eye, but can't see?", "A needle", "An owl", "A cat"],
+  ["What runs, but never walks, and has a mouth, but never talks?", "A river", "A horse", "A snake"], ["What has cities, but no houses, and rivers, but no water?", "A map", "A desert", "A cloud"],
+  ["What gets wetter the more it dries?", "A towel", "The sun", "Sand"], ["The more you take, the more you leave behind. What are they?", "Footsteps", "Melons", "Coins"],
+  ["What has a neck, but no head?", "A bottle", "A giraffe", "A snake"], ["I fly without wings and cry without eyes. What am I?", "A cloud", "A bird", "A kite"],
+  ["What is full of holes, but still holds water?", "A sponge", "A basket", "A net"], ["What goes up, but never comes down?", "Your age", "A ball", "A kite"],
+  ["What can you catch, but never throw?", "A cold", "A ball", "A fish"], ["What has hands, but can't clap?", "A clock", "A monkey", "A baby"]];
+function lampMesh() { const g = new THREE.Group(), brass = new THREE.MeshLambertMaterial({ color: 0xd8a83a, emissive: 0x3a2400 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), brass); body.scale.set(1.3, 0.6, 0.9); body.position.y = 0.14; g.add(body);
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.06, 10), brass); foot.position.y = 0.03; g.add(foot);
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.06, 0.3, 8), brass); spout.rotation.z = -1.1; spout.position.set(0.32, 0.2, 0); g.add(spout);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 6, 12), brass); handle.position.set(-0.3, 0.2, 0); g.add(handle);
+  const lid = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), brass); lid.position.y = 0.27; g.add(lid);
+  const glow = glowSprite(0xffd060, 1.2, 0.45); glow.position.y = 0.2; g.add(glow); g.userData.glow = glow; return g; }
+function djinnMesh() { // a big blue djinn rising out of smoke, arms folded, with a turban and golden earrings
+  const g = new THREE.Group(), M = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || 0, transparent: true, opacity: 0.93 });
+  const skin = M(0x4a8cff, 0x10306a), vest = M(0x7a2aa8), gold = M(0xffd040, 0x503000), white = M(0xf4f0ff), dark = new THREE.MeshBasicMaterial({ color: 0x101830 });
+  const box = (w, h, d, m, x, y, z, p = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); p.add(b); return b; };
+  const tail = []; for (let i = 0; i < 5; i++) { const t = box(0.7 - i * 0.12, 0.34, 0.5 - i * 0.08, skin, 0, 1.05 - i * 0.3, 0); tail.push(t); } // a tail of smoke instead of legs
+  box(1.0, 1.0, 0.56, skin, 0, 1.75, 0); box(0.36, 0.95, 0.58, vest, -0.34, 1.75, 0); box(0.36, 0.95, 0.58, vest, 0.34, 1.75, 0); box(1.04, 0.16, 0.6, gold, 0, 1.3, 0);
+  for (const s of [-1, 1]) { box(0.3, 0.3, 0.3, skin, s * 0.62, 2.1, 0); box(0.3, 0.26, 0.7, skin, s * 0.62, 1.85, 0.3); box(0.06, 0.2, 0.32, gold, s * 0.62, 1.85, 0.2); } // big shoulders, arms folded in front
+  box(0.95, 0.24, 0.26, skin, 0, 1.72, 0.5);
+  const head = new THREE.Group(); head.position.y = 2.25; g.add(head);
+  box(0.6, 0.6, 0.56, skin, 0, 0.3, 0, head); for (const s of [-1, 1]) { box(0.12, 0.08, 0.02, new THREE.MeshBasicMaterial({ color: 0xfff6a0 }), s * 0.14, 0.38, 0.29, head); box(0.14, 0.04, 0.02, dark, s * 0.14, 0.46, 0.29, head);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 6, 10), gold); ring.position.set(s * 0.32, 0.18, 0); ring.rotation.y = Math.PI / 2; head.add(ring); }
+  box(0.26, 0.05, 0.02, dark, 0, 0.18, 0.29, head); box(0.12, 0.22, 0.1, dark, 0, -0.04, 0.24, head); // a smile and a pointed little beard
+  box(0.7, 0.32, 0.66, white, 0, 0.72, 0, head); box(0.5, 0.18, 0.5, white, 0, 0.92, 0, head); box(0.14, 0.14, 0.06, M(0xe02a4a, 0x400010), 0, 0.72, 0.34, head); box(0.06, 0.3, 0.06, gold, 0, 1.1, 0.2, head); // turban with a ruby and a plume
+  const glow = glowSprite(0x6aa8ff, 4.2, 0.35); glow.position.y = 1.6; g.add(glow);
+  scene.add(g); return { g, tail, head }; }
+const lampHit = (o, d, hit) => { if (!djinn || djinn.state !== "lamp") return null; const l = djinn.pos, t = rayBox(o, d, new THREE.Vector3(l.x - 0.45, l.y - 0.05, l.z - 0.45), new THREE.Vector3(l.x + 0.45, l.y + 0.5, l.z + 0.45));
+  return t != null && t < 6 && (!hit || hit.t >= t - 0.4) ? t : null; };
+function placeLamp() { const p = player.pos;
+  for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 8 + Math.random() * 14, s = vSpot(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, 1);
+    if (!s || get(Math.floor(s[0]), Math.floor(s[1]), Math.floor(s[2]))) continue; const m = lampMesh(); m.position.set(s[0], s[1], s[2]); m.rotation.y = Math.random() * 6.28; scene.add(m);
+    djinn = { state: "lamp", pos: new THREE.Vector3(...s), lamp: m, t: 0, glintT: 0 }; toast("🪔 Something glints in the evening sun, not far away…"); return djinn; }
+  return null; }
+function clearDjinn() { if (!djinn) return; for (const o of [djinn.lamp, djinn.fig && djinn.fig.g]) if (o) { scene.remove(o); o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); } djinn = null; }
+function rubLamp() { if (!djinn || djinn.state !== "lamp") return; if (riding) dismount();
+  djinn.state = "rise"; djinn.t = 0; djinn.fig = djinnMesh(); djinn.fig.g.position.copy(djinn.pos); djinn.fig.g.scale.setScalar(0.05);
+  tone("sine", 200, 900, 1.6, 0.14); noiseBurst(1.2, 0.2, 700); toast("🪔 You rub the old lamp… it gets warm… blue smoke pours out!");
+  let n = 0; for (const z of [...zombies]) if (!z.boss && !z.arena && !z.mummy && !z.pharaoh && z.pos.distanceTo(djinn.pos) < 30) { burst(z.pos.x, z.pos.y + 1, z.pos.z, 0x6aa8ff, 12, 2); removeZombie(z); n++; }
+  if (n) setTimeout(() => toast("💨 The djinn's smoke blows the little divs away!"), 900); }
+function djinnAsk() { let i; do i = Math.floor(Math.random() * RIDDLES.length); while (i === lastRiddle); lastRiddle = i; const [q, ok, ...bad] = RIDDLES[i];
+  $("djinnText").innerHTML = `“Ahh, three hundred years in a lamp! Thank you, little traveller. I am <b>Shahbaz, Djinn of the Lamp</b>.<br>Answer my riddle and I'll grant you a wish. Answer wrong, and… hee hee hee, I'll play a trick on you!”<br><br><b style="font-size:21px;color:#ffd76a">${q}</b>`;
+  $("djinnBtns").innerHTML = ""; for (const a of [ok, ...bad].sort(() => Math.random() - 0.5)) { const b = document.createElement("button"); b.className = "btn"; b.textContent = a; b.onclick = () => djinnAnswer(a === ok, ok); $("djinnBtns").appendChild(b); }
+  djinn.state = "ask"; openMenu("djinn"); }
+const WISHES = [["🧺 A basket of fruit", "5 melons and 5 grapes"], ["💍 A jewel for your jewel box", "a treasure of the Silk Road"], ["💖 Strength of the wind", "full hearts, and you run like the wind for 2 minutes"],
+  ["🌫️ A cloak of smoke", "divs and ghuls can't see you for 3 minutes"]];
+function djinnAnswer(right, ok) { if (!djinn || djinn.state !== "ask") return;
+  if (!right) { djinn.state = "leave"; djinn.t = 0; closeMenu(); djinnTrick(ok); return; }
+  SFX.fanfare(); $("djinnText").innerHTML = `“<b>${ok}</b>! Clever, clever! Wish for what you like:”`; $("djinnBtns").innerHTML = "";
+  WISHES.forEach(([t, d], i) => { const b = document.createElement("button"); b.className = "btn"; b.innerHTML = `${t}<br><small style="font-weight:normal">${d}</small>`; b.onclick = () => grantWish(i); $("djinnBtns").appendChild(b); }); }
+function grantWish(i) { if (!djinn || djinn.state !== "ask") return; djinn.state = "leave"; djinn.t = 0; closeMenu(); SFX.ding(); const p = player.pos; burst(p.x, p.y + 1, p.z, 0x6aa8ff, 30, 4);
+  if (i === 0) { mats.melon += 5; mats.grapes += 5; toast("🧞 “Your wish is my command!” A basket of 5 🍈 and 5 🍇 appears in your arms!", true); }
+  if (i === 1) { const left = JEWELS.filter(j => !jewels.includes(j.key)); if (left.length) giveJewel(pick(left).key); else { mats.diamond += 3; toast("🧞 Your jewel box is already full! The djinn gives you 3 💎 instead.", true); } }
+  if (i === 2) { player.hp = maxHp(); swiftT = 120; toast("🧞 “Your wish is my command!” 💖 Full hearts, and 💨 you run like the wind for 2 minutes!", true); }
+  if (i === 3) { hideT = 180; toast("🧞 “Your wish is my command!” 🌫️ A cloak of smoke wraps around you: for 3 minutes divs and ghuls can't see you!", true); }
+  saveDirty = true; buildHotbar(); }
+function djinnTrick(ok) { const p = player.pos, r = Math.random(), say = t => toast(`🧞 “Ha ha ha! Wrong! It's <b>${ok}</b>!” ${t}`, true); tone("square", 600, 1200, 0.25, 0.1); setTimeout(() => tone("square", 900, 400, 0.3, 0.1), 200);
+  if (r < 0.25 && pet) { petFloatT = 25; say(`Your ${pet.kind || "pet"} floats up like a balloon! 🎈 (It comes down in a little while.)`); }
+  else if (r < 0.5) { tinyT = 30; say("POOF! You shrink to the size of a mouse! 🐭 (For 30 seconds.)"); }
+  else if (r < 0.75) { for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshLambertMaterial({ color: i % 2 ? 0xd8c860 : 0x9ab040 })); m.scale.set(1, 0.8, 1.3);
+      m.position.set(p.x + (Math.random() - 0.5) * 8, p.y + 7 + Math.random() * 6, p.z + (Math.random() - 0.5) * 8); scene.add(m); melonRain.push({ m, vy: 0 }); }
+    mats.melon += 3; saveDirty = true; say("It's raining MELONS! 🍈🍈🍈 (You catch 3 of them.)"); }
+  else { const s = vSpot(115, 76, 34, SAM.L + 1); if (s) { if (riding) dismount(); burst(p.x, p.y + 1, p.z, 0x6aa8ff, 24, 3); player.pos.set(...s); player.vel.set(0, 0, 0); player.fallTop = null; burst(s[0], s[1] + 1, s[2], 0x6aa8ff, 24, 3); }
+    say("WHOOSH! A wind whisks you away to somewhere else in the city! 🌪️"); } }
+function updateSpirits(dt, night) { // timers and effects that keep going in any world
+  hideT = Math.max(0, hideT - dt); tinyT = Math.max(0, tinyT - dt); petFloatT = Math.max(0, petFloatT - dt);
+  if (hideT > 0 && Math.random() < dt * 8) burst(player.pos.x + (Math.random() - 0.5), player.pos.y + Math.random() * 1.6, player.pos.z + (Math.random() - 0.5), 0x9aa8c0, 1, 0.5);
+  if (hideT > 0 && hideT <= dt) toast("🌫️ The cloak of smoke fades away.");
+  for (const r of [...melonRain]) { r.vy -= 20 * dt; r.m.position.y += r.vy * dt; r.m.rotation.x += dt * 3; const q = r.m.position;
+    if (get(Math.floor(q.x), Math.floor(q.y - 0.2), Math.floor(q.z)) || r.vy < -40) { burst(q.x, q.y, q.z, 0xd8c860, 6, 2); noiseBurst(0.05, 0.2, 500); scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); melonRain.splice(melonRain.indexOf(r), 1); } }
+  if (WORLD !== "samarkand") { if (djinn) clearDjinn(); return; }
+  const p = player.pos;
+  // ghuls: at twilight, outside the city, never near the lamp, not in peaceful mode
+  const twi = tod > GHUL_A && tod < GHUL_B;
+  if (twi && !peaceful && !player.dead && hideT <= 0 && !djinn && !zombies.some(z => z.ghul) && outCity(p.x, p.z, 12)) { ghulT -= dt; if (ghulT <= 0) { ghulT = 45 + Math.random() * 45; spawnGhul(); } }
+  if (!djinn && djinnDay !== dayNum && tod > 0.5 && tod < 0.6 && !player.dead && !zombies.some(z => z.ghul)) { djinnDay = dayNum; if (Math.random() < 0.35) placeLamp(); }
+  if (!djinn) return; const dj = djinn; dj.t += dt;
+  if (dj.state === "lamp") { dj.glintT -= dt; dj.lamp.userData.glow.material.opacity = 0.35 + Math.sin(dj.t * 4) * 0.15;
+    if (dj.glintT <= 0) { dj.glintT = 1.2 + Math.random(); burst(dj.pos.x, dj.pos.y + 0.35, dj.pos.z, 0xfff0a0, 3, 1); if (dj.pos.distanceTo(p) < 14) tone("sine", 1800, 2600, 0.12, 0.03); }
+    if (tod > NIGHT_START + 0.005 || tod < 0.4) { burst(dj.pos.x, dj.pos.y + 0.2, dj.pos.z, 0xd8c890, 10, 1); clearDjinn(); } return; }
+  const f = dj.fig, ang = Math.atan2(p.x - dj.pos.x, p.z - dj.pos.z); f.g.rotation.y = ang;
+  f.tail.forEach((t, i) => { t.position.x = Math.sin(dj.t * 3 + i * 0.8) * 0.08 * i; t.rotation.y = dj.t * 2 + i; });
+  if (Math.random() < dt * 25) burst(dj.pos.x + (Math.random() - 0.5) * 0.6, dj.pos.y + 0.3 + Math.random() * 1.2 * f.g.scale.y, dj.pos.z + (Math.random() - 0.5) * 0.6, Math.random() < 0.5 ? 0x6aa8ff : 0xb08aff, 1, 1);
+  if (dj.state === "rise") { const k = Math.min(1, dj.t / 1.8); f.g.scale.setScalar(0.05 + k * 1.15); f.g.position.y = dj.pos.y + 0.2 + k * 0.4; if (k >= 1 && !player.dead) djinnAsk(); }
+  else if (dj.state === "ask") { f.g.position.y = dj.pos.y + 0.6 + Math.sin(dj.t * 2) * 0.08;
+    if (menu !== "djinn") { dj.state = "back"; dj.t = 0; toast("🧞 The djinn yawns and slips back into his lamp. Click the lamp again when you're ready for his riddle."); } }
+  else if (dj.state === "back" || dj.state === "leave") { const k = Math.max(0, 1 - dj.t / 1.4); f.g.scale.setScalar(0.05 + k * 1.15); f.g.rotation.y = ang + dj.t * 8;
+    if (k <= 0) { scene.remove(f.g); f.g.traverse(c => { if (c.geometry) c.geometry.dispose(); }); dj.fig = null;
+      if (dj.state === "back") { dj.state = "lamp"; dj.t = 0; } else { burst(dj.pos.x, dj.pos.y + 0.3, dj.pos.z, 0xffd040, 20, 3); clearDjinn(); } } } }
 function updateSamarkand(dt, night) {
   lampCool = Math.max(0, lampCool - dt); updateRocks(dt);
   if (WORLD !== "samarkand") return;
@@ -4261,8 +4440,10 @@ function updateSamarkand(dt, night) {
     SFX.hurt(); toast(`👹 A freezing wind blows you out of the cave! The White Div's magic seal breaks after ${DIV_NEED} quests in Samarkand.`, true); }
   const b = zombies.find(z => z.boss === "whitediv");
   if (b && (player.dead || Math.hypot(p.x - dv.cx, p.z - dv.cz) > 22)) { removeZombie(b); for (const r of [...rocks]) { scene.remove(r.m); rocks.splice(rocks.indexOf(r), 1); } }
-  else if (!b && !bosses.div && !dv.sealed && inCave && !player.dead) { spawnBoss("whitediv", dv.cx + 0.5, SAM.L + 1, dv.cz + 3.5); SFX.fanfare();
-    toast("👹 THE WHITE DIV! The giant demon of the old Persian stories, wrapped in freezing mist…", true); }
+  else if (!b && !bosses.div && !dv.sealed && inCave && !player.dead) { const zb = spawnBoss("whitediv", dv.cx + 0.5, SAM.L + 1, dv.cz + 3.5); SFX.fanfare();
+    if (isNoon()) { zb.sleep = true; zb.state = "sleep"; zb.zzz = textSprite("Zzz", 1.6, "#cfe6ff"); zb.zzz.position.set(0.6, 5.2, 0); zb.mesh.g.add(zb.zzz);
+      toast("👹 THE WHITE DIV… is fast asleep! ☀️ It's noon, and divs are drowsy at noon. 💤<br>Like the hero Rustam: <b>wake him with a click</b> (no sneak attack!) and you fight with a hero's honour: your hits count for more.", true); }
+    else toast(`👹 THE WHITE DIV! The giant demon of the old Persian stories, wrapped in freezing mist… He is at FULL strength now.<br><small>☀️ Divs are drowsy around noon: come back then for a fair fight (noon in ${fmt(noonIn())}).</small>`, true); }
 }
 function monuments() {
   const L = SEA + 4, m = [];
@@ -4383,6 +4564,7 @@ const USABLE = new Set([FORGE, STALL, KETTLE, OFFERING, BELL, TORO, TORO_LIT, SC
 function smartKind() { // "now": use it at once (people, animals), "tap": a quick click uses or places, holding breaks; null: hit / mine / shoot as usual
   if (player.dead) return null; // works on a horse too: trade, talk and pick fruit from the saddle (enemies still come first)
   const o = eye(), d = lookDir(), it = item(), hit = raycastBlock(o, d, 6), ht = hit && hit.t <= 5.5 ? hit.t : 99;
+  if (sleepyDiv(o, d, hit) || lampHit(o, d, hit) != null) return "now"; // the old brass lamp: rub it // the sleeping White Div: a click wakes him (honourably)
   const zt = targetZombie(o, d, (it.reach || 3.4) + 1); if (zt && zt.t < ht) return null; // an enemy in front of you: always fight
   if (cat) { const cx = cat.pos.x - o.x, cz = cat.pos.z - o.z, t = cx * d.x + cz * d.z + (cat.pos.y + 0.4 - o.y) * d.y;
     if (t > 0 && t < 4 && Math.hypot(o.x + d.x * t - cat.pos.x, o.z + d.z * t - cat.pos.z, o.y + d.y * t - cat.pos.y - 0.4) < 0.5 && ht >= t - 0.3) return "now"; }
@@ -4414,9 +4596,15 @@ function leftDown(shift) { if (shift) { secondary(); return; } // Shift + click:
   if (k === "tap") { clearTimeout(tapPending); tapPending = setTimeout(() => { tapPending = null; lmb = true; primary(); }, 230); return; } // still holding: break / mine
   lmb = true; primary(); }
 function leftUp() { if (tapPending) { clearTimeout(tapPending); tapPending = null; secondary(); } lmb = false; mining = null; }
+function sleepyDiv(o, d, hit) { const z = zombies.find(z => z.boss === "whitediv" && z.sleep); if (!z) return null; const t = rayBox(o, d, ...zBox(z)); return t != null && t < 9 && (!hit || hit.t >= t - 0.3) ? z : null; }
+function wakeDiv(z, honour) { if (!z.sleep) return; z.sleep = false; z.state = "walk"; z.honour = honour; z.atkT = 1.5; if (z.zzz) { z.mesh.g.remove(z.zzz); z.zzz.material.map.dispose(); z.zzz.material.dispose(); z.zzz = null; }
+  tone("sawtooth", 80, 160, 0.8, 0.25); noiseBurst(0.5, 0.4, 200); burst(z.pos.x, z.pos.y + 3.5, z.pos.z, honour ? 0xffd54a : 0xffffff, 24, 4);
+  toast(honour ? "🦁 You wake the White Div face to face, like a true hero! <b>Hero's honour:</b> your hits count 1½ times for this whole fight. ✨" : "👹 A sneak attack on a sleeping demon? He wakes up roaring, and that hit did nothing! (No hero's honour this time.)", true); }
 function secondary() {
   if (player.dead || cool > 0) return;
   const d = lookDir(), hit = raycastBlock(eye(), d, 6);
+  { const z = sleepyDiv(eye(), d, hit); if (z) { wakeDiv(z, true); cool = 0.5; return; } }
+  if (lampHit(eye(), d, hit) != null) { rubLamp(); cool = 0.5; return; }
   if (cat) { const e = eye(), cx = cat.pos.x - e.x, cz = cat.pos.z - e.z, t = cx * d.x + cz * d.z + (cat.pos.y + 0.4 - e.y) * d.y;
     if (t > 0 && t < 4 && Math.hypot(e.x + d.x * t - cat.pos.x, e.z + d.z * t - cat.pos.z, e.y + d.y * t - cat.pos.y - 0.4) < 0.5 && (!hit || hit.t >= t - 0.3)) { petCat(); return; } }
   if (pet && petPick(eye(), d, hit)) { patPet(); return; }
@@ -5151,10 +5339,10 @@ let hudCache = "";
 function updateHud(night) {
   $("hearts").innerHTML = Array.from({ length: maxHp() / 2 }, (_, i) => { const v = player.hp - i * 2; return `<span style="color:${v >= 1.5 ? "#ff3b4a" : v >= 0.5 ? "#ff9aa2" : "#3a3a3a"}">♥</span>`; }).join("");
   const toNight = tod < NIGHT_START ? (NIGHT_START - tod) * DAY_LEN : (1 - tod + NIGHT_START) * DAY_LEN;
-  $("clock").textContent = (night ? `🌙 Night ${dayNum} · sunrise in ${fmt((tod < NIGHT_END ? NIGHT_END - tod : 1 - tod + NIGHT_END) * DAY_LEN)}` : `☀️ Day ${dayNum} · night in ${fmt(toNight)}`) + (night && unlocked.has("astrolabe") ? astroHint() : "");
+  $("clock").textContent = (night ? `🌙 Night ${dayNum} · sunrise in ${fmt((tod < NIGHT_END ? NIGHT_END - tod : 1 - tod + NIGHT_END) * DAY_LEN)}` : `☀️ Day ${dayNum} · ${WORLD === "samarkand" && !bosses.div && questsDone >= DIV_NEED ? (isNoon() ? `🌞 NOON: divs are drowsy (${fmt(noonLeft())})` : `noon in ${fmt(noonIn())} · ` ) : ""}${WORLD === "samarkand" && !bosses.div && questsDone >= DIV_NEED && isNoon() ? "" : `night in ${fmt(toNight)}`}`) + (night && unlocked.has("astrolabe") ? astroHint() : "");
   { const q = quest, bz = zombies.find(z => (z.pharaoh || z.boss) && z.pos.distanceTo(player.pos) < 30) || zombies.filter(z => z.arena).sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos))[0];
     $("boss").classList.toggle("hidden", !bz);
-    if (bz) { const name = bz.boss === "dragon" ? "🐉 Mušḫuššu, Marduk's dragon" : bz.boss === "scorpion" ? "🦂 The Scorpion King" : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : bz.kind === "retiarius" ? "🔱 Retiarius (net-fighter)" : bz.kind === "spearman" ? "🗡 Spear fighter" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
+    if (bz) { const name = bz.boss === "dragon" ? "🐉 Mušḫuššu, Marduk's dragon" : bz.boss === "scorpion" ? "🦂 The Scorpion King" : bz.boss === "elephant" ? "🐘 The War Elephant" : bz.boss === "centurion" ? "🛡 The Iron Centurion" : bz.boss === "whitediv" ? `👹 The White Div${bz.sleep ? " · 💤 asleep" : bz.honour ? " · 🦁 hero's honour" : ""}${isNoon() ? "" : " · 😡 FULL strength"}` : bz.pharaoh ? `👑 The Pharaoh${jarsLeft() ? ` · 🏺 ${jarsLeft()} jar${jarsLeft() > 1 ? "s" : ""} left${tomb.sight ? `: ${jarWhere()} corner${jarsLeft() > 1 ? "s" : ""}` : ""}` : ""}` : (bz.lion ? "🦁 Lion" : bz.kind === "retiarius" ? "🔱 Retiarius (net-fighter)" : bz.kind === "spearman" ? "🗡 Spear fighter" : "⚔️ Gladiator") + (q && q.type === "arena" ? ` · ${q.n} / ${q.goal} defeated` : "");
       if ($("boss").firstChild.textContent !== name) $("boss").firstChild.textContent = name; $("boss").lastChild.firstChild.style.width = Math.max(0, bz.hp / (bz.maxHp || 10) * 100) + "%"; } }
   $("kills").textContent = `${FOE.icon} ${kills}   ·   ${FOE.many} near: ${zombies.length}`;
   const mh = matsHTML(); if ($("mats").innerHTML !== mh) $("mats").innerHTML = mh;
@@ -5291,7 +5479,7 @@ addEventListener("mousemove", e => { if (document.pointerLockElement !== rendere
 renderer.domElement.addEventListener("mousedown", e => { if (document.pointerLockElement !== renderer.domElement) return; if (e.button === 0) leftDown(e.shiftKey); if (e.button === 2) secondary(); });
 addEventListener("mouseup", e => { if (e.button === 0) leftUp(); });
 addEventListener("contextmenu", e => e.preventDefault());
-function show(id) { for (const s of ["title", "pause", "dead", "inv", "forge", "shop", "help", "finale", "back", "story"]) $(s).classList.toggle("hidden", s !== id); $("hud").classList.toggle("hidden", id === "title"); }
+function show(id) { for (const s of ["title", "pause", "dead", "inv", "forge", "shop", "help", "finale", "back", "story", "djinn"]) $(s).classList.toggle("hidden", s !== id); $("hud").classList.toggle("hidden", id === "title"); }
 function lock() { audio(); renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock(); }
 const STORY = {
   sakura: ["📜 The Time Gate", "Long ago, high in the mountains of old Japan, a strange gate opened <b>in time</b>. Through it fell a whole tomb from faraway Egypt, with a <b>Pharaoh mummy</b> inside, and it sank deep into the mountain. Since then the gate near the start has been asleep.<br><br>Defeat the Pharaoh, win his crown and do 20 quests: the gate will wake and carry you along the <b>Silk Road through time</b>, to the pyramids of Egypt, to Babylon and to Rome!<br><br>The monks of <b>Sakura Valley</b> (through the cherry-blossom portal) have kept the secret of the gate for a thousand years. Visit their temple: they prepare brave travellers for the journey.<br><br><small>Japan really was the far end of the Silk Road: in Nara, a treasure house 1,250 years old still keeps glass from Persia.</small>"],
@@ -5511,7 +5699,7 @@ function padStart() { audio(); if (player.dead) return; padPlay = true; playing 
 function leaveGame() { padPlay = false; playing = false; sprinting = false; lmb = false; mining = null; save(); }
 function pauseGame() { if (padPlay) { leaveGame(); showPause(); } else document.exitPointerLock && document.exitPointerLock(); }
 const deadZone = v => { const a = Math.abs(v); return a < 0.18 ? 0 : Math.sign(v) * (a - 0.18) / 0.82; };
-function visibleScreen() { return ["dead", "inv", "forge", "shop", "help", "pause", "title", "back", "finale", "story"].find(id => !$(id).classList.contains("hidden")); }
+function visibleScreen() { return ["dead", "inv", "forge", "shop", "help", "pause", "title", "back", "finale", "story", "djinn"].find(id => !$(id).classList.contains("hidden")); }
 let jumpBtn = +(localStorage.getItem("sakuraworld_jumpbtn2") || 1), pickJump = false, padRawPrev = null, padCrouch = false; // which controller button jumps (controllers number their buttons differently)
 jumpLabel();
 function pollPad(dt) {
@@ -5578,7 +5766,7 @@ function step(dt) {
     if (wantSneak) { player.sneak = true; player.h = 1.5; }
     else if (player.sneak && !boxHits(player.pos.x, player.pos.y, player.pos.z, player.hw, 1.8)) { player.sneak = false; player.h = 1.8; }
     if (player.sneak || f <= 0) sprinting = false;
-    const spd = (player.sneak ? 1.6 : sprinting ? 7 : 4.6) * (wet ? 0.55 : 1) * (unlocked.has("sandals") ? 1.15 : 1) * (swiftT > 0 ? 1.35 : 1) * (player.netT > 0 ? 0.25 : 1);
+    const spd = (player.sneak ? 1.6 : sprinting ? 7 : 4.6) * (wet ? 0.55 : 1) * (unlocked.has("sandals") ? 1.15 : 1) * (swiftT > 0 ? 1.35 : 1) * (tinyT > 0 ? 0.7 : 1) * (player.netT > 0 ? 0.25 : 1);
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     let mx = fx * f + rx * s, mz = fz * f + rz * s; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; } // a gently tilted stick walks slowly
     const k = Math.min(1, dt * (player.onGround || wet ? 12 : 3));
@@ -5587,7 +5775,7 @@ function step(dt) {
       if (keys.Space || pad.jump) player.vel.y = player.hitWall ? 6.5 : Math.min(3.2, player.vel.y + 22 * dt);
     } else if ((keys.Space || pad.jump) && player.onGround) player.vel.y = craneT > 0 ? 13 : unlocked.has("boots_spring") ? 11.4 : 8.6;
   }
-  player.eyeH += ((player.sneak ? 1.27 : 1.6) - player.eyeH) * Math.min(1, dt * 12);
+  player.eyeH += ((player.sneak ? 1.27 : 1.6) * (tinyT > 0 ? 0.4 : 1) - player.eyeH) * Math.min(1, dt * 12);
   if (wet) player.vel.y = Math.max(-2.5, player.vel.y - 8 * dt); else player.vel.y = Math.max(-30, player.vel.y - 28 * dt);
   const gliding = !wet && !player.onGround && (keys.Space || pad.jump) && player.vel.y < 0 && unlocked.has("glider") && !player.dead;
   if (gliding) player.vel.y = Math.max(player.vel.y, -2); // gliding
@@ -5605,7 +5793,7 @@ function step(dt) {
   if (!player.dead && player.hurtT <= 0 && player.hp < maxHp() && player.regenT > (unlocked.has("ankh") ? 1.5 : 3) * (unlocked.has("magatama") ? 0.6 : 1)) { player.hp = Math.min(maxHp(), player.hp + 1); player.regenT = 0; }
   // zombies
   if (night && !player.dead && !peaceful && WORLD !== "valley") { spawnT -= dt; const max = Math.min(16, 3 + dayNum * 2);
-    if (spawnT <= 0 && zombies.filter(z => !z.mummy && !z.arena).length < max) { spawnT = 3.5; spawnZombie(); } }
+    if (spawnT <= 0 && zombies.filter(z => !z.mummy && !z.arena && !z.ghul).length < max && !zombies.some(z => z.ghul)) { spawnT = 3.5; spawnZombie(); } } // a ghul hunts alone: no divs while it's about
   updateZombies(dt, night);
   updateHorses(dt);
   updatePortals(dt); updateArena(dt); updateRace(); updateCharge(dt); updateWaves(dt); updateHazards(dt); updateNets(dt); updateLair(dt); updateBaths(dt); updateZig(dt); updateBabylonQuests(dt, night); bossTipT -= dt;
@@ -5613,7 +5801,7 @@ function step(dt) {
   fishT -= dt; if (fishT <= 0) { fishT = 4; if (fishes.length < 16) spawnFish(); }
   updateFish(dt);
   updateBirds(dt, night);
-  updateTomb(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updatePet(dt); updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
+  updateTomb(dt); updateHawara(dt); updateValley(dt); updateSamarkand(dt, night); updateSpirits(dt, night); updatePet(dt); if (pet && petFloatT > 0) { pet.g.position.y += Math.min(2.2, (25 - petFloatT) * 2, petFloatT * 1.5) + Math.sin(clock * 2) * 0.2; pet.g.rotation.z = Math.sin(clock * 1.3) * 0.25; } else if (pet) pet.g.rotation.z = 0; updateMoves(dt); updateBob(dt); updateCat(dt); drawMazeMini(); drawCityMini(dt);
   updateCampfires(dt); updateTrader(dt); updateVillagers(dt, night);
   updateQuestObjs(dt, clock);
   // arrows
@@ -5718,7 +5906,7 @@ requestAnimationFrame(frame);
 window.__sw = { egyptCanals, saveNow: () => save(), dims: [W, D], held, HOTBAR, unlock, buildHeld, burst, step, renderFrame, player, zombies, fishes, setTime: t => tod = t, setLook: (y, p) => { yaw = y; pitch = p; }, spawnZombie, primary, secondary, selectSlot, keys, get, setB, surfaceY,
   get tod() { return tod; }, setPlaying: v => playing = v, show, openMenu, closeMenu, HOTBAR, toggleDoor, sel: () => sel, mats, unlocked, get quest() { return quest; }, newQuest, questEvent,
   completeQuest, toggleMap, birds, spawnBird, hitBird, caveSpot, get grown() { return grown; }, get tomb() { return tomb; }, arrows, used, wearOut, horses, mountHorse, dismount, WORLD, get portals() { return portals; }, get pyramids() { return pyramids; }, travel, setQuestsDone: n => questsDone = n, get questsDone() { return questsDone; }, penned, raycastBlock, eye, lookDir, cool: () => cool, FENCE, GATE_X, get riding() { return riding; }, spawnHerd, fossils, foundFossil, FOSSIL0, thinFossils, fossilClue, hurtZombie, inTomb, spawnMummy, addTomb, get mining() { return mining; }, setLmb: v => lmb = v, regrowMountain, get regrow() { return regrow; }, drawMap, buildMapBase, catchFish, breakBlock, useBed, chests, flush: flushChunks, renderForge, ITEMS, inWater, newDay, setQuest: q => { clearQuest(); quest = q; spawnQuestObjs(); hudCache = ""; } };
-Object.assign(window.__sw, { item, stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
+Object.assign(window.__sw, { spawnGhul, placeLamp, rubLamp, djinnAnswer, grantWish, djinnTrick, djinnState: () => djinn && djinn.state, lampPos: () => djinn && djinn.pos, isNoon, noonIn, wakeDiv, spirits: () => ({ hideT, tinyT, petFloatT }), item, stallMerchant, zoomBy, fovNow: () => fovBase, villagerAt, smartKind, leftDown, leftUp, hurtZombie, sayV, setCityMap: v => { cityMapOn = v; }, drawCityMini, magicWall, monumentAt, samq: () => samq, MERCH, jewels: () => jewels, giveJewel, getPet, petObj: () => pet, pets: () => pets, useVat, useSextant, useStarLamp, openMerchant, buyMerchant, merchantClick, samQuestTalk, makePen, penPets, rocks, monuments, bosses, showStory, drawJourney, talkLine, talkVillager, villagers, doneTypes: () => doneTypes, turnScrew, canalFilled, babq: () => babq, magicWall, setTerrace, paintTombs, temple: () => temple, valleyExtras, harvestFruit, useOffering, ringBell, toggleToro, drinkPotion, brew, grantTreasures, cloudStep, mirrorGuard, moves: () => ({ swiftT, craneT, mirrorT, mirrorCool, airJumped }), fruitR: () => fruitR, openShop, updateValley, get farm() { return farm; }, KIT, STARTER, fixHotbar, ITEMS,  bosses, spawnBoss, get lair() { return lair; }, updateLair,  spawnArenaFoe, catchFish, openTreasure, useBed, pickPrize, ROME, spawnFish, raceBest: () => raceBest, camera, lantern, koi: () => koiCaught, setLmb2: v => lmb = v, get zig() { return zig; }, updateZig, BAB, LEARN, factN: () => factN, spawnQuestObjs, questFact, get shop() { return shop; }, renderShop, SHOP, get traderMesh() { return traderMesh; }, get egySites() { return egySites; }, PYR_V2, readRosetta, monumentAt, magicWall, get placedSet() { return placedSet; }, mats, jarsLeft, smashJar, fixJars, villagers, updateVillagers, useRod, updateBob, getBob: () => bob, landFish,  hw: () => hawara, addHawara, inHawara, updateHawara, catObj: () => cat, makeCat, updateCat, petCat, drawMazeMini, SPECIAL, openTreasure,  updateTomb, jarWhere, useCampfire, eatFish, dodge, hurtPlayer, flurry: () => flurryT, CAMPFIRE, arrows, removeZombie });
 </script>
 </body>
 </html>
