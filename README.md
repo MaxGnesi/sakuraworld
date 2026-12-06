@@ -169,7 +169,7 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
 | 🏜️ Egypt | Copper khopesh, sling | Iron, gold and lapis khopesh, Spear of Horus (long reach), Golden Bow of Ra, Staff of Ra (from Khafre's maze) |
 | 🦁 Babylon | Wooden mace, Babylonian bow | Iron sickle-sword (sapara), golden mace, lapis sickle-sword, composite bow |
 | 🏛️ Rome | Rudis (wooden gladius), Roman bow | Iron gladius, gold spatha (long reach), imperial gladius, crossbow, pilum javelins (1 iron = 4, pick them up again) |
-| 🕌 Samarkand | Wooden sabre, horse archer's bow | Iron shamshir, golden ox-head mace (gurz), Damascus sabre, Timurid recurve bow |
+| 🕌 Samarkand | Wooden sabre (a curved shamshir), horse archer's bow | Iron shamshir (deeply curved Persian sabre with a gold cross-guard), golden ox-head mace (gurz), Damascus sabre, Timurid recurve bow |
 
 Each world also keeps its own buildings, animals and quest count. The pause screen shows how close you are to the next portal.
 
