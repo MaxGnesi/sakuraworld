@@ -3892,6 +3892,8 @@ function toggleCat() {
 }
 function petCat() { const c = cat; burst(c.pos.x, c.pos.y + 0.8, c.pos.z, 0xff7aa8, 10, 2); meow(); cool = 0.4;
   if (c.petT <= 0 && player.hp < maxHp()) { player.hp = Math.min(maxHp(), player.hp + 2); c.petT = 30; toast("🐱 Bastet purrs… you feel better! (+1 ♥)"); } else toast("🐱 Purrrr…"); }
+const petSwim = (c, moved) => { const w = get(Math.floor(c.pos.x), Math.floor(c.pos.y + 0.05) - 1, Math.floor(c.pos.z)) === WATER; // in the water a pet swims: only its head above the surface, paddling
+  if (w && moved > 0.5 && Math.random() < 0.15) burst(c.pos.x, c.pos.y + 0.02, c.pos.z, 0xdff4ff, 2, 0.8); return w ? -0.42 + Math.sin(clock * 3) * 0.03 : 0; };
 function updateCat(dt) {
   if (!cat) return; const c = cat, p = player.pos; c.petT -= dt; c.hop = Math.max(0, c.hop - dt);
   let foe = null, fd = 9; if (!player.dead) for (const z of zombies) { if (z.boss || z.pharaoh || z.hp <= 0) continue; const d = Math.hypot(z.pos.x - p.x, z.pos.z - p.z); if (d < fd && Math.abs(z.pos.y - p.y) < 3) { fd = d; foe = z; } }
@@ -3910,8 +3912,8 @@ function updateCat(dt) {
   if (foe && d < 1.3) { c.atkT -= dt; if (c.atkT <= 0) { c.atkT = 0.8; c.hop = 0.3; hurtZombie(foe, 2, new THREE.Vector3(dx / (d || 1), 0, dz / (d || 1)), false, "cat"); if (Math.random() < 0.4) tone("sawtooth", 500, 900, 0.12, 0.06); } }
   c.meowT -= dt; if (c.meowT <= 0) { c.meowT = 15 + Math.random() * 25; if (Math.hypot(p.x - c.pos.x, p.z - c.pos.z) < 8) meow(); }
   const moved = Math.hypot(c.g.position.x - c.pos.x, c.g.position.z - c.pos.z) / Math.max(dt, 1e-3); c.walk += Math.min(moved, 9) * dt * 2.2;
-  const sw = moved > 0.5 ? Math.sin(c.walk * 3) * 0.6 : 0; c.legs.forEach((l, i) => l.rotation.x = (i === 0 || i === 3) ? sw : -sw);
-  c.g.position.set(c.pos.x, c.pos.y + Math.sin(c.hop * 10) * 0.25 * (c.hop > 0 ? 1 : 0), c.pos.z); c.tail.rotation.y = Math.sin(clock * 2.5) * 0.45; c.head.rotation.y = moved > 0.5 ? 0 : Math.sin(clock * 0.7) * 0.4;
+  const sy = petSwim(c, moved), sw = moved > 0.5 || sy ? Math.sin(c.walk * (sy ? 6 : 3) + (sy ? clock * 8 : 0)) * 0.6 : 0; c.legs.forEach((l, i) => l.rotation.x = (i === 0 || i === 3) ? sw : -sw);
+  c.g.position.set(c.pos.x, c.pos.y + sy + Math.sin(c.hop * 10) * 0.25 * (c.hop > 0 ? 1 : 0), c.pos.z); c.tail.rotation.y = Math.sin(clock * 2.5) * 0.45; c.head.rotation.y = moved > 0.5 ? 0 : Math.sin(clock * 0.7) * 0.4;
 }
 function fixJars() { // make sure every whole jar can be walked up to (old tombs got their jars later, and one could end up inside a wall)
   const t = tomb; if (!t || !t.jars || t.pharaohDown) return 0; const y = t.y + 1, S = t.S || 25, key = (x, z) => x + "," + z;
@@ -4796,7 +4798,8 @@ function updatePet(dt) {
   const moved = Math.hypot(c.g.position.x - c.pos.x, c.g.position.z - c.pos.z) / Math.max(dt, 1e-3); c.walk += Math.min(moved, 9) * dt * 2.4;
   const sw = moved > 0.5 ? Math.sin(c.walk * 3) * 0.6 : 0; c.legs.forEach((l, i) => l.rotation.x = c.legs.length === 2 ? (i ? -sw : sw) : (i === 0 || i === 3) ? sw : -sw);
   const hopY = c.kind === "lamb" && moved > 0.5 ? Math.abs(Math.sin(c.walk * 3)) * 0.12 : 0;
-  c.g.position.set(c.pos.x, c.pos.y + hopY + (c.hop > 0 ? Math.sin(c.hop * 10) * 0.25 : 0), c.pos.z);
+  const sy = petSwim(c, moved); if (sy) c.legs.forEach((l, i) => l.rotation.x = Math.sin(clock * 12 + i * 1.6) * 0.7);
+  c.g.position.set(c.pos.x, c.pos.y + (sy || hopY) + (c.hop > 0 ? Math.sin(c.hop * 10) * 0.25 : 0), c.pos.z);
   c.head.rotation.x = c.state === "sniff" ? 0.6 + Math.sin(clock * 9) * 0.1 : 0; c.head.rotation.y = c.state === "sniff" ? Math.sin(clock * 2) * 0.5 : 0;
   if (c.kind === "dog") c.tail.rotation.y = Math.sin(clock * (c.showT > 0 || c.dash > 0 ? 22 : 8)) * 0.5; else if (c.kind !== "peacock") c.tail.rotation.y = Math.sin(clock * 2.5) * 0.4;
   if (c.fan) { const open = (moved < 0.5 && c.state !== "sniff" && Math.sin(clock * 0.4) > 0.3) || c.showT > 0; c.fanA += ((open ? 1 : 0) - c.fanA) * Math.min(1, dt * 3);
@@ -4974,7 +4977,7 @@ function makePen() { for (const m of penPets) scene.remove(m.g); penPets.length 
 function carry(v) { v.parcel = true; const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.3), VM(pick([0xc04a4a, 0xe0c070, 0x4a8a3a, 0x3a5ab0, 0xf0f0e8]))); b.position.set(0, -0.6, 0.16); v.mesh.arms[1].add(b); }
 // ---- Samarkand spirits from the old stories: ghuls at twilight outside the city, and a djinn in an old brass lamp ----
 let hideT = 0, tinyT = 0, petFloatT = 0, ghulT = 8, djinn = null, djinnDay = -1, lastRiddle = -1; const melonRain = [];
-const GHUL_A = 0.55, GHUL_B = 0.7; // twilight: the last few minutes of the day and the first of the night
+const GHUL_A = 0.55, GHUL_B = 0.96; // from dusk and all through the night
 const GHUL_GOODS = ["melon", "grapes", "paper", "silk", "bark", "fish", "feather"]; // trade goods only: never weapons, gold or diamonds
 let glowTexC = null; function glowTex() { if (glowTexC) return glowTexC; const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.4, "rgba(255,255,255,0.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return glowTexC = new THREE.CanvasTexture(c); }
@@ -5102,9 +5105,9 @@ function updateSpirits(dt, night) { // timers and effects that keep going in any
     if (get(Math.floor(q.x), Math.floor(q.y - 0.2), Math.floor(q.z)) || r.vy < -40) { burst(q.x, q.y, q.z, 0xd8c860, 6, 2); noiseBurst(0.05, 0.2, 500); scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); melonRain.splice(melonRain.indexOf(r), 1); } }
   if (WORLD !== "samarkand") { if (djinn) clearDjinn(); return; }
   const p = player.pos;
-  // ghuls: at twilight, outside the city, never near the lamp, not in peaceful mode
+  // ghuls: from dusk and all night, outside the city, never near the lamp (in peaceful mode too: they only play tricks)
   const twi = tod > GHUL_A && tod < GHUL_B;
-  if (twi && !peaceful && !player.dead && hideT <= 0 && (!djinn || (djinn.state === "lamp" && djinn.pos.distanceTo(p) > 16)) && !zombies.some(z => z.ghul) && outCity(p.x, p.z, 12)) { ghulT -= dt; if (ghulT <= 0) { ghulT = 18 + Math.random() * 14; spawnGhul(); } }
+  if (twi && !player.dead && hideT <= 0 && (!djinn || (djinn.state === "lamp" && djinn.pos.distanceTo(p) > 16)) && !zombies.some(z => z.ghul) && outCity(p.x, p.z, 12)) { ghulT -= dt; if (ghulT <= 0) { ghulT = 18 + Math.random() * 14; spawnGhul(); } }
   if (!djinn && djinnDay !== dayNum && tod > 0.5 && tod < 0.6 && !player.dead && !zombies.some(z => z.ghul)) { djinnDay = dayNum; placeLamp(); }
   if (!djinn) return; const dj = djinn; dj.t += dt;
   if (dj.state === "lamp") { dj.glintT -= dt; dj.lamp.userData.glow.material.opacity = 0.35 + Math.sin(dj.t * 4) * 0.15;
@@ -6979,7 +6982,7 @@ $("importFile").onchange = async e => {
 let peaceful = localStorage.getItem("sakuraworld_peaceful") === "1"; // night enemies off: for players who want to build and explore in peace
 function peaceLabel() { for (const b of document.querySelectorAll(".peaceBtn")) b.textContent = peaceful ? `🌙 Night ${FOE.many}: OFF (peaceful)` : `${FOE.icon} Night ${FOE.many}: ON`; }
 for (const b of document.querySelectorAll(".peaceBtn")) b.onclick = () => { peaceful = !peaceful; localStorage.setItem("sakuraworld_peaceful", peaceful ? "1" : "0"); peaceLabel();
-  if (peaceful) { for (const z of [...zombies]) if (!z.mummy && !z.arena && !z.boss && !z.terra) removeZombie(z); // the night ones vanish
+  if (peaceful) { for (const z of [...zombies]) if (!z.mummy && !z.arena && !z.boss && !z.terra && !z.ghul) removeZombie(z); // the night ones vanish (the ghuls' tricks stay)
     if (quest && !quest.done && (quest.type === "zombies" || quest.type === "survive")) { newQuest(); hudCache = ""; } }
   saveDirty = true; };
 peaceLabel();
