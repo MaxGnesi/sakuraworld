@@ -161,7 +161,16 @@ The portal onward opens after **25 quests in Babylon** and beating Marduk's drag
   - **Rustam's trick: go at noon.** In the old stories divs are drowsy at noon. Once his cave is open, the clock shows "noon in 4:12". Around noon (a 5-minute window, 2½ minutes each side) it says "🌞 NOON: divs are drowsy", and it's a fair fight. At noon he's asleep in his cave 💤. **Wake him with a click** like a true hero and you get **hero's honour**: your hits count 1½ times for the whole fight. Attack him in his sleep and he just wakes up, with no honour. Any other time he's at **full strength**: faster, harder hits, more stamping and boulders, the starlight fades after 2½ seconds, and he slowly heals in his mist. Villagers and Ulad's boss tips tell you about noon.
 - **👹 Ghuls** (from the old Arabian and Persian stories): at twilight, outside the city, a lone traveller with a lantern waves at you. Walk up and it's a ghul! It snatches up to 3 trade goods (melons, grapes, paper, silk, bark, fish or feathers, never weapons, gold or diamonds) and runs. Hit it before it vanishes to get everything back, plus 1 🪙. The 🏮 Star Lantern shows its true face from far away. No divs spawn while a ghul is about, and no ghuls in peaceful mode.
 - **🧞 The djinn of the lamp** (from the Thousand and One Nights): rarely, in the late afternoon, an old brass lamp glints somewhere near you. It sinks back into the sand at nightfall. Click it (left or right): a big blue djinn rises out of the smoke, and his smoke blows the little divs away. He asks a riddle with three answers. Get it right and pick a wish: 🧺 5 melons + 5 grapes, 💍 a jewel for your jewel box (3 💎 if it's full), 💖 full hearts + 2 minutes of running like the wind, or 🌫️ a cloak of smoke (divs and ghuls can't see you for 3 minutes). Get it wrong and he plays a harmless trick: you shrink to mouse size for 30 seconds, it rains melons, a wind whisks you elsewhere in the city, or your pet floats away like a balloon 🎈.
-- The next portal (to **Ming China**, about 1500) is coming soon. After China, the time gate finally leads home to Japan.
+- After 25 quests and the White Div, the portal leads on to **Ming China**.
+
+**🏮 Ming China** (about 1500 AD), the far end of the Silk Road. *Being built now:* the land is here, and quests, the secret chambers and the boss are coming next.
+- **A South China landscape:** steep karst peaks with pines clinging to the cliffs, a winding river into a misty lake with stone towers rising out of the water, terraced rice paddies, bamboo groves, willows and peach trees in blossom. Layers of misty mountains fade into the distance all round, like a Chinese ink painting.
+- **The Great Wall** runs along the mountain ridge in the north, with battlements, watchtowers and a gate tower with golden roof tiles at the pass.
+- **The town:** white walls, grey curved roofs, paper windows and red lanterns, a painted pailou gateway, a seven-storey pagoda by the river and an arched stone bridge.
+- **Magic, like Samarkand:** the Great Wall, the gate tower, the pagoda, the pailou, the bridge and the karst peaks can't be broken. Climb them, explore them, but you can't dig holes in them.
+- **At night: jiangshi**, the hopping ghosts of Chinese stories, in old robes and black hats with a yellow paper charm. They can't bend their knees, so they hop!
+- **Weapons:** wooden dao, iron jian (straight sword with a red tassel), golden guandao (a long glaive that reaches far), dragon jian (diamond), Ming horn bow, and the repeating crossbow (zhuge nu, a Chinese invention) that shoots bolt after bolt.
+- **Coming next:** a dumpling restaurant, a porcelain kiln, a compass and kites, building a junk boat to sail goods across the lake, and under a hill a secret army of terracotta soldiers. Each chamber gives firecrackers and rocket arrows for the final boss: the **Nian beast**, who's scared of bangs, fire and the colour red.
 
 **Going back:** when you return to a world you've played before, you can carry on or start its quests again. Your buildings stay, and an opened portal stays open.
 
@@ -226,6 +235,9 @@ Each world also keeps its own buildings, animals and quest count. The pause scre
 | ![The White Div asleep at noon](screenshots/samarkand_div_noon.png) | ![A traveller with a lantern at twilight…](screenshots/samarkand_ghul_lure.png) |
 | ![…is a ghul!](screenshots/samarkand_ghul.png) | ![The old brass lamp](screenshots/samarkand_lamp.png) |
 | ![The djinn of the lamp](screenshots/samarkand_djinn.png) | ![The djinn's riddle](screenshots/samarkand_djinn_riddle.png) |
+| ![Ming China: karst peaks rising out of the lake](screenshots/china_karst_lake.png) | ![The main street and the pagoda](screenshots/china_street.png) |
+| ![The Great Wall's gate tower](screenshots/china_wall.png) | ![The town from above, with the Great Wall](screenshots/china_overview.png) |
+| ![On the Great Wall](screenshots/china_wall_top.png) | ![A hopping jiangshi at night](screenshots/china_jiangshi.png) |
 
 ## Pictures
 
