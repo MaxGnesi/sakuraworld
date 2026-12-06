@@ -246,9 +246,10 @@ const $ = id => document.getElementById(id);
 // ---------- Worlds ----------
 // Each world has its own save. Your things (items, materials, fossils) are shared in the profile and travel with you.
 const WORLDS = { sakura: { key: "sakuraworld_v2", name: "Sakura World", icon: "🌸" }, egypt: { key: "sakuraworld_egypt", name: "Ancient Egypt", icon: "🏜️" }, babylon: { key: "sakuraworld_babylon", name: "Babylon", icon: "🦁" }, rome: { key: "sakuraworld_rome", name: "Ancient Rome", icon: "🏛️" }, samarkand: { key: "sakuraworld_samarkand", name: "Samarkand", icon: "🕌" }, china: { key: "sakuraworld_china", name: "Ming China", icon: "🏮" }, valley: { key: "sakuraworld_valley", name: "Sakura Valley", icon: "🏡" } };
-try { const m = location.search.match(/[?&]world=(\w+)/); // ?world=egypt: a grown-up shortcut to visit a world early
+const TRY = (location.search.match(/[?&]try=(tomb|nian)\b/) || [])[1] || null; // ?try=tomb or ?try=nian: a practice run of the China tomb that saves nothing
+try { const m = !TRY && location.search.match(/[?&]world=(\w+)/); // ?world=egypt: a grown-up shortcut to visit a world early
   if (m && WORLDS[m[1]]) { localStorage.setItem("sakuraworld_current", m[1]); history.replaceState(null, "", location.pathname); } } catch (_) {}
-const WORLD = WORLDS[localStorage.getItem("sakuraworld_current")] ? localStorage.getItem("sakuraworld_current") : "sakura";
+const WORLD = TRY ? "china" : WORLDS[localStorage.getItem("sakuraworld_current")] ? localStorage.getItem("sakuraworld_current") : "sakura";
 const KIT = WORLD === "valley" ? "sakura" : WORLD; // Sakura Valley (a calm side world: no enemies) uses the sakura world's weapons and prizes
 const W = WORLD === "sakura" ? 128 : 192, D = WORLD === "sakura" ? 96 : 144, H = 48, // Egypt and Rome are 1.5x wider and longer than the sakura world
    CH = 16, SEA = 7, SPAWN_X = 48, SPAWN_Z = 48;
@@ -2026,6 +2027,7 @@ function updatePortals(dt) {
   if (!dest) { toast(on.to === "china" ? "🐉 This portal leads east along the Silk Road to Ming China… the gate-builders are still at work. Coming soon!" : "🌀 This portal leads somewhere new… it's still being built. Coming soon!", true); return; }
   if (!on.opened) { const B = PORTAL_BOSS[on.to], bossOk = !B || B[1]();
     toast(`🔒 The portal to ${dest.icon} ${dest.name} opens after ${on.need} quests in this world (you have done ${questsDone})${B ? ` and once you've defeated ${B[0]} ${B[2]}${bossOk ? " ✅" : ""}` : ""}. Keep going!`, true); return; }
+  if (TRY) { toast("🧪 Practice mode: the time gate is awake! In the real game it takes you home to Japan.", true); return; }
   if (on.home) localStorage.setItem("sakuraworld_homecoming", "1"); toast(on.home ? "🌸 Through the old time gate… HOME to Japan!" : `🌀 Off to ${dest.icon} ${dest.name}!`, true); travel(on.to);
 }
 function addGraniteShell() {
@@ -5510,6 +5512,7 @@ function eatFish() {
 }
 function respawn() {
   const s = player.spawn; player.fallTop = null;
+  if (TRY) { practiceStart(); return; }
   if (s && get(s[0], s[1], s[2]) === BED) player.pos.set(s[0] + 0.5, s[1] + BED_H + 0.01, s[2] + 0.5);
   else player.pos.set(SPAWN_X + 0.5, surfaceY(SPAWN_X, SPAWN_Z) + 0.01, SPAWN_Z + 0.5);
   player.vel.set(0, 0, 0); player.hp = maxHp(); player.dead = false;
@@ -6404,7 +6407,7 @@ $("newworld").onclick = () => { const nm = WORLDS[WORLD].name; // start this wor
 if (matchMedia("(pointer: coarse)").matches) $("note").textContent = "SakuraWorld needs a keyboard and mouse: play it on a laptop or computer.";
 
 // ---------- Save / load (in this browser) ----------
-let noSave = false; // set while a loaded file takes over, so the old world isn't saved on top of it
+let noSave = !!TRY; // set while a loaded file takes over, so the old world isn't saved on top of it
 function packWorld(a) { // run-length: [count, block] pairs, then base64. A world shrinks to a small part of its size
   const out = new Uint8Array(a.length * 2); let n = 0;
   for (let i = 0; i < a.length;) { const b = a[i]; let k = 1; while (k < 255 && i + k < a.length && a[i + k] === b) k++; out[n++] = k; out[n++] = b; i += k; }
@@ -6723,9 +6726,20 @@ if (WORLD === "valley" && fresh) setTimeout(() => toast("🏡 Welcome to Sakura 
 giveBlockStock();
 if (WORLD === "rome" && fresh) setTimeout(() => toast("🏛️ Welcome to Ancient Rome! Follow the road east to the Colosseum. The Circus Maximus for horse races is south. Ghost legionaries march at night!", true), 1500);
 { const arrived = localStorage.getItem("sakuraworld_arrived"); localStorage.removeItem("sakuraworld_arrived");
-  if (showStory()) {} else if (arrived && !fresh && questsDone > 0) { // back in a world you've played before: carry on, or do its quests again
+  if (TRY) {} else if (showStory()) {} else if (arrived && !fresh && questsDone > 0) { // back in a world you've played before: carry on, or do its quests again
     $("backTitle").textContent = `Welcome back to ${WORLDS[WORLD].icon} ${WORLDS[WORLD].name}!`; $("backInfo").textContent = `You've completed ${questsDone} quests here.`; menu = "back"; show("back"); } }
 if (WORLD === "babylon" && fresh) setTimeout(() => toast("🦁 Welcome to Babylon, the greatest city of the ancient world! Follow the road to the blue Ishtar Gate. The great ziggurat waits at the end of the Processional Way. Ghost warriors roam at night!", true), 1500);
+function practiceStart() { // put the player at the start of the practice run, with full hearts and plenty of bangs
+  const F = TB.FY; player.vel.set(0, 0, 0); player.hp = maxHp(); player.dead = false; player.fallTop = null;
+  if (TRY === "tomb") { player.pos.set(85.5, F + 1.01, 89.5); yaw = Math.PI; } else { player.pos.set(97.5, F + 1.01, 126.5); yaw = Math.PI / 2; } pitch = 0;
+  for (const zb of zombies.filter(z => !z.terra && z.boss !== "nian")) removeZombie(zb); }
+if (TRY) setTimeout(() => { // the practice run: the tomb as if for the first time, or straight to the Nian
+  if (!chq) chq = {}; if (!chq.p3) chinaPart3(); const T = chq.tomb, F = TB.FY;
+  questsDone = Math.max(questsDone, HOME_NEED); bosses.nian = false; T.sealed = false; for (let x = 84; x <= 86; x++) for (let y = F + 1; y <= F + 3; y++) setB(x, y, TB.seal, AIR); T.cleared = TRY === "nian" ? [1, 1, 1] : [0, 0, 0];
+  for (let i = 0; i < 4; i++) { const [a, c, b, d] = TB.doors[i], shut = i === 3 || !T.cleared[i]; for (let x = a; x <= c; x++) for (let z = b; z <= d; z++) for (let y = F + 1; y <= F + 3; y++) setB(x, y, z, shut ? GATE_SEAL : AIR); }
+  unlock("firecracker"); toHotbar("firecracker"); mats.firecracker = Math.max(mats.firecracker, 10); mats.rocket = Math.max(mats.rocket, 20); buildHotbar(); buildHeld();
+  practiceStart(); tod = 0.3;
+  toast(`🧪 <b>Practice mode</b>: ${TRY === "nian" ? "the Nian is waiting through the golden door to the west" : "the tomb's gate is just south of you"}. You have 10 🧨 and 20 🚀. If you fall, you start here again. <b>Nothing is saved</b>: open the normal link to go back to your real worlds.`, true); }, 1200);
 if (WORLD === "sakura" && localStorage.getItem("sakuraworld_homecoming")) { localStorage.removeItem("sakuraworld_homecoming"); setTimeout(homecoming, 1500); }
 if (WORLD === "china" && fresh) setTimeout(() => toast("🏮 Welcome to Ming China! The town is just east of here: white walls, grey roofs, red lanterns. Follow the main street to the pagoda by the river. The Great Wall runs along the mountains in the north, and stone peaks rise out of the misty lake in the south.", true), 9000);
 if (WORLD === "samarkand" && fresh) setTimeout(() => toast("🕌 Welcome to Samarkand, the Pearl of the East! Follow the road east to the Registan: its bazaar is full of merchants. Blue domes everywhere: Bibi-Khanym, Gur-e-Amir, Shah-i-Zinda… Divs prowl at night!", true), 1500);
