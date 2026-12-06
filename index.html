@@ -2176,13 +2176,24 @@ function romeExtras() { // build everything new once (new worlds, and older Rome
       for (const r of ring) if (!got.includes(r) && (!best || Math.abs(r[2] - want) < Math.abs(best[2] - want))) best = r; if (best) got.push(best); }
     got.sort((p, q) => p[2] - q[2]); got.forEach(([x, z], k) => put(x, yb + 1, z, NUM0 + k)); romq.pan.signs = got.map(g => [g[0], g[1]]); }
   buildHypogeum();
-  romq.v = 1;
+  romq.v = 2;
 }
+const HYP_ST = () => { const { cx, cz } = HYP; return [...Array(5)].map((_, i) => [cx - 8, ROME.L - 1 - i, cz - 5 + i]); }; // steps down from the arena floor: off to the side, away from the four gates and where fighters come in
+function hypStairs(put) { for (const [x, y, z] of HYP_ST()) { put(x, y, z, STAIR_C + 3); for (let yy = y + 1; yy <= y + 3; yy++) put(x, yy, z, AIR); }
+  const { cx, cz, F } = HYP; put(cx - 8, F, cz, COBBLE); for (let y = F + 1; y <= F + 3; y++) put(cx - 8, y, cz, AIR); } // and a step round the corner into the tunnel
+function hypRestair() { // older Romes: fill in the first stairway (right in front of the west gate) and dig the new one
+  const { cx, cz, F } = HYP, L = ROME.L, put = (x, y, z, b) => { if (inB(x, y, z)) world[I(x, y, z)] = b; }, floor = get(cx - 11, L, cz + 1) || SAND;
+  for (let k = 1; k <= 4; k++) { const x = cx - 12 + k; for (let y = L - k; y < L; y++) put(x, y, cz, BRICK); put(x, L, cz, floor); for (let y = L + 1; y <= L + 2; y++) if (get(x, y, cz) === AIR) put(x, y, cz, AIR); }
+  put(cx - 7, F, cz, COBBLE); for (let y = F + 1; y <= F + 3; y++) put(cx - 7, y, cz, AIR); put(cx - 7, L, cz, floor); for (let y = F + 4; y < L; y++) put(cx - 7, y, cz, BRICK);
+  hypStairs(put); }
+let hypSealed = false;
+function hypSeal(on) { if (on === hypSealed) return; hypSealed = on; // a wooden hatch closes over the stairway while a fight is on in the arena
+  for (const [x, y, z] of HYP_ST()) if (y + 1 <= ROME.L && y + 3 >= ROME.L) setB(x, ROME.L, z, on ? PLANKS : AIR); }
 function buildHypogeum() { // the tunnels and cages under the arena, where animals and gladiators waited, with lifts and trapdoors up into the arena
   const { cx, cz, F } = HYP, L = ROME.L, put = (x, y, z, b) => { if (inB(x, y, z)) world[I(x, y, z)] = b; };
   for (let x = cx - 12; x <= cx + 10; x++) for (let z = cz - 5; z <= cz + 5; z++) for (let y = F - 1; y <= L - 1; y++) put(x, y, z, (x + y + z) % 5 === 0 ? STONE : BRICK);
   for (let x = cx - 7; x <= cx + 9; x++) for (let z = cz - 1; z <= cz + 1; z++) { put(x, F, z, COBBLE); for (let y = F + 1; y <= F + 3; y++) put(x, y, z, AIR); } // the main tunnel
-  for (let k = 1; k <= 5; k++) { const x = cx - 12 + k; put(x, L - k, cz, STAIR_C + 1); for (let y = L - k + 1; y <= L - k + 3; y++) put(x, y, cz, AIR); } // steps down from the arena floor
+  hypStairs(put);
   const cages = [cx - 5, cx - 2, cx + 1, cx + 4, cx + 7]; romq.hyp = romq.hyp || { looted: false };
   for (const x of cages) for (const s of [-1, 1]) { const open = x === cx + 7 && s === 1;
     for (let i = x; i <= x + 1; i++) { for (const dz of [3, 4]) { put(i, F, cz + s * dz, SAND); for (let y = F + 1; y <= F + 3; y++) put(i, y, cz + s * dz, AIR); }
@@ -2272,6 +2283,7 @@ const aqFilled = () => romq.aq.gaps.filter(x => { for (let i = x; i <= x + 1; i+
 function aqRepair() { for (const x of romq.aq.gaps) for (let i = x; i <= x + 1; i++) { for (let z = AQ.z0; z <= AQ.z1; z++) setB(i, AQ.y, z, BRICK); setB(i, AQ.y + 1, AQ.z0, BRICK); setB(i, AQ.y + 1, AQ.z1, BRICK); for (let z = AQ.z0 + 1; z <= AQ.z1 - 1; z++) setB(i, AQ.y + 1, z, WATER); }
   romq.aq.done = true; romq.aq.gaps = []; saveDirty = true; }
 function updateRome(dt) { if (WORLD !== "rome" || !romq) return; const p = player.pos, L = ROME.L;
+  hypSeal(zombies.some(z => z.arena || z.boss === "elephant" || z.boss === "centurion"));
   if (!romeSigns) romeSignsMake();
   if (romq.aq.gaps.length && Math.random() < dt * 6) { const x = pick(romq.aq.gaps); burst(x + 1, AQ.y - 1, AQ.z0 + 2, 0x6ab8f0, 2, 1.5); } // water drips out of the holes
   if (romq.aq.done && Math.hypot(p.x - 94, p.z - 46) < 40 && Math.random() < dt * 12) burst(94.5, L + 5, 46.5, 0x8ad0ff, 2, 2.5); // the fountain spouts, fed by the aqueduct
@@ -2378,7 +2390,7 @@ const isTarget = (x, y, z) => get(x, y, z) === TARGET;
 function hitTarget(x, y, z) { // an arrow thuds into a kyūdō target
   burst(x + 0.5, y + 0.5, z + 0.5, 0xffffff, 10, 2); tone("triangle", 880, 1320, 0.15, 0.1); noiseBurst(0.06, 0.3, 1800);
   const q = quest, d = sakq && sakq.dojo; if (!q || q.type !== "archery" || q.done || !d) return; const i = d.targets.findIndex(t => t[0] === x && t[1] === y && t[2] === z); if (i < 0) return;
-  if (player.pos.x > d.line + 1.5) { if (++sakClose >= 2 || q.n) toast("🏹 Too close! In kyūdō you shoot from the dojo floor: stand inside the hall and aim at the targets across the range."); return; }
+  if (player.pos.x > d.line + 1.5) { toast("🏹 Too close! In kyūdō you shoot from the dojo floor: stand inside the hall and aim at the targets across the range."); return; }
   q.hit = q.hit || []; if (q.hit.includes(i)) { toast(`🎯 You already hit that one. ${q.goal - q.n} to go: aim at another target!`); return; }
   q.hit.push(i); q.n = q.hit.length; hudCache = ""; saveDirty = true; if (q.n >= q.goal) completeQuest(); else { SFX.ding(); toast(`🎯 Atari! (a hit!) ${q.n} / ${q.goal}`); } }
 function sakToro(x, y, z) { const lit = get(x, y, z) === TORO_LIT; setB(x, y, z, lit ? TORO : TORO_LIT); if (!lit) { burst(x + 0.5, y + 0.5, z + 0.5, 0xffc860, 8, 1.5); tone("sine", 500, 800, 0.15, 0.08); }
@@ -4048,7 +4060,7 @@ function updateCharge(dt) { // hold the attack button with a katana, then let go
   }
   if (heldBlade) heldBlade.emissive.setHex(it.key === "sword_sakura" ? 0x662244 : it.key === "sword_crystal" ? 0x301050 : it.key === "khopesh" ? 0x553a00 : 0);
   chargeT = 0; chargeReady = false; }
-const inArena = p => WORLD === "rome" && Math.hypot((p.x - ROME.col.cx) / (ROME.col.ai + 0.5), (p.z - ROME.col.cz) / (ROME.col.bi + 0.5)) < 1 && p.y < ROME.L + 4;
+const inArena = p => WORLD === "rome" && Math.hypot((p.x - ROME.col.cx) / (ROME.col.ai + 0.5), (p.z - ROME.col.cz) / (ROME.col.bi + 0.5)) < 1 && p.y < ROME.L + 4 && p.y > ROME.L + 0.4;
 function spawnArenaFoe(kind, px, pz) {
   const c = ROME.col, side = player.pos.x > c.cx ? -1 : 1, x = px ?? c.cx + side * (c.ai - 2) + 0.5, z = pz ?? c.cz + 0.5, lion = kind === "lion", netter = kind === "retiarius", hp = lion ? 14 : netter ? 8 : 10;
   zombies.push({ pos: new THREE.Vector3(x, ROME.L + 1, z), vel: new THREE.Vector3(), hw: lion ? 0.45 : 0.3, h: lion ? 1.4 : 1.9, hp, maxHp: hp, spd: lion ? 3.4 : netter ? 3.4 : kind === "spearman" ? 2.9 : 2.6, dmg: lion || kind === "spearman" ? 3 : 2,
@@ -6387,6 +6399,7 @@ function startMining(hit) {
   const b = world[I(hit.x, hit.y, hit.z)], it = item(), tier = it.tool === "pick" && !worn(it) ? it.tier : 0;
   if (b === BEDROCK) return;
   if (b === GOLD_BLOCK && portals.some(p => p.x === hit.x && p.z === hit.z && p.y + 6 === hit.y)) { if (tooHardT <= 0) { tooHardT = 1.5; toast("🌀 Magic portal stone: it can't be broken."); } return; }
+  if (WORLD === "rome" && romq && (isFurnace(hit.x, hit.y, hit.z) || mosAt(hit.x, hit.y, hit.z) || isPopina(hit.x, hit.y, hit.z) || (hypSealed && b === PLANKS && HYP_ST().some(([x, , z]) => x === hit.x && z === hit.z)))) { if (tooHardT <= 0) { tooHardT = 1.5; toast("✨ This one can't be broken: Rome needs it! (A quick click uses it.)"); } return; }
   const mw = !NEED_TIER[b] && magicWall(hit.x, hit.y, hit.z, b);
   if (mw) { if (tooHardT <= 0) { tooHardT = 1.5; burst(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5, 0xffe9a0, 6, 1.5); tone("sine", 900, 1300, 0.12, 0.08);
       toast(`✨ A magic protects ${mw.name}: the masterpieces of the ancient world can't be broken.${mw.fact ? `<br><i>${mw.fact}</i>` : " (Blocks you build on it yourself can.)"}`, !!mw.fact); } return; }
@@ -7663,7 +7676,7 @@ function load() {
     if (WORLD === "china" && chq && !chq.fix1) { chinaFix1(); saveDirty = true; }
     if (WORLD === "egypt") { if (o.lair) lair = o.lair; else { addLair(); saveDirty = true; } } // Egypts made before the Scorpion King moved in
     if (WORLD === "rome" && !o.streetsV1) { addStreets(); saveDirty = true; }
-    romq = o.romq || null; sakq = o.sakq || null; if (WORLD === "rome" && (!romq || !romq.v)) { romeExtras(); saveDirty = true; setTimeout(() => toast("🏛️ Rome has new secrets! A <b>thermopolium</b> and a <b>mosaic workshop</b> on the road, a riddle in the <b>Pantheon</b>, and tunnels under the <b>Colosseum</b>'s arena…", true), 3000); }
+    romq = o.romq || null; sakq = o.sakq || null; if (WORLD === "rome" && romq && romq.v === 1) { hypRestair(); romq.v = 2; saveDirty = true; } if (WORLD === "rome" && (!romq || !romq.v)) { romeExtras(); saveDirty = true; setTimeout(() => toast("🏛️ Rome has new secrets! A <b>thermopolium</b> and a <b>mosaic workshop</b> on the road, a riddle in the <b>Pantheon</b>, and tunnels under the <b>Colosseum</b>'s arena…", true), 3000); }
     if (WORLD === "rome" && !o.spinaV2) { const C = ROME.cir; for (let x = C.x0 + 4; x <= C.x1 - 4; x++) if (world[I(x, ROME.L + 1, C.cz)] === MARBLE && world[I(x, ROME.L + 2, C.cz)] === AIR) world[I(x, ROME.L + 2, C.cz)] = MARBLE; saveDirty = true; } // the middle wall grew one block
     applyProfile();
     placedSet = new Set(o.placed || []); egySites = o.egy || []; shop = o.shop || null; hawara = o.hawara || null; MONUMENTS = null; temple = o.temple || null; fruitR = o.fruitR || [];
