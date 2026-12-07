@@ -26,7 +26,7 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 | Crouch (you can't fall off edges) | `Shift` | Hold B (or press the right stick in) |
 | Hit, shoot, throw, hold to break (pickaxe or block in hand) | Left click | ZR |
 | Charged slash (katana): hold, then let go | Hold left click | Hold ZR |
-| Place a block, use doors, chests, bed, forge, campfire | Right click, **or just left click** (see below), or `Shift` + left click | ZL |
+| Place a block, use doors, chests, bed, forge, campfire | Right click, or `Shift` + left click | ZL |
 | Climb on a horse / get off | Click it / `Shift` | ZL / B |
 | Zoom out for a wider view, or a touch closer (gentle) | `+` / `-`, or pinch on a laptop touchpad | |
 | Choose an item | `1`–`9` or the mouse wheel | L / R |
@@ -48,10 +48,10 @@ Or download the files and open `index.html` in Chrome or Firefox. Click **Play**
 - In the inventory, tap an item to see what it is and where to find it. In the shops, tap a price to see what it is.
 - A controller paired to the tablet works too: the touch buttons hide while it's connected.
 
-**Playing on a laptop?** You don't need the right click. The left click does the right thing for what you look at and hold:
+**Playing on a laptop?** The left click **never places blocks**: with a block or pickaxe in hand it only breaks (hold it). To **place**, use the right click or **`Shift` + left click**. Besides that, the left click does the right thing for what you look at:
 - Click a **villager, merchant, horse or pet** to talk, trade, ride or pat it.
-- With a **block in your hand**, a quick click **places** it. **Hold** the click a moment to **break** a block instead.
 - A quick click on a **door, chest, bed, forge, fruit, kettle or paper vat** uses it. Hold to break it.
+- **On a tablet** a quick tap with a block in hand places it, and holding breaks (there's no right click there).
 - Click a **monument** (a pyramid, a temple, a blue dome…) to learn what it is. Click again for the next fact: many monuments have several.
 - With a **sword, bow or pickaxe**, the click hits, shoots or mines as usual. An enemy in front of you always gets hit first.
 - **On a horse** it all works too: trade, talk, open doors and pick fruit from the saddle. Enemies are always hit first, and `Shift` gets you off as before.

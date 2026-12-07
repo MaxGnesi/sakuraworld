@@ -140,7 +140,7 @@
     <b>Mouse / arrow keys</b><span>look around (arrows work while you walk)</span>
     <b>Left click</b><span>sword: hit (<b>hold</b> and let go: charged slash) · bow: shoot · shuriken: throw · pickaxe or block in hand: <b>hold</b> to break blocks</span>
     <b>Right click</b><span>place block · use doors, chests, beds, the forge and campfires</span>
-    <b>Laptop: left click only</b><span>click people, horses and pets to talk, trade, ride, pat · block in hand: quick click places, hold breaks · quick click opens doors and chests, picks fruit · <b>Shift</b> + click = right click · it all works from a horse too (enemies are always hit first)</span>
+    <b>Laptop: left click only</b><span>click people, horses and pets to talk, trade, ride, pat · left click never places: <b>Shift</b> + click places · quick click opens doors and chests, picks fruit · <b>Shift</b> + click = right click · it all works from a horse too (enemies are always hit first)</span>
     <b>+ / −</b><span>zoom in or out a little (or pinch on a touchpad)</span>
     <b>Right click a horse</b><span>climb on and tame it (wild horses throw you off at first: keep trying!) · <b>Shift</b> get off</span>
     <b>1 – 9 / wheel</b><span>choose tool or block</span>
@@ -6580,7 +6580,7 @@ function touchFrame() { if (!touchOn) return; const show = playing && !padNow;
   if (show) { const m = unlocked.has("yata") ? "flex" : "none"; if ($("tMirror").style.display !== m) $("tMirror").style.display = m; const sk = riding ? "🐎" : sailing ? "⚓" : "⬇️"; if ($("tSneak").textContent !== sk) $("tSneak").textContent = sk; } }
 // ---------- one-button clicks (laptops): the left click does the right thing for what you look at and hold ----------
 const USABLE = new Set([STEAMER, KILN, POTWHEEL, FORGE, STALL, KETTLE, OFFERING, BELL, TORO, TORO_LIT, SCREW, ROSETTA, PAPERVAT, SEXTANT, CAMPFIRE, CHEST, TREASURE, BED, SARCOPH, 143, 144, 145, 146, 147, 148, 149, 150, 152, 153, 154, 155, 156]);
-function smartKind() { // "now": use it at once (people, animals), "tap": a quick click uses or places, holding breaks; null: hit / mine / shoot as usual
+function smartKind(mouse) { // "now": use it at once (people, animals), "tap": a quick click uses or places, holding breaks; null: hit / mine / shoot as usual
   if (player.dead) return null; // works on a horse too: trade, talk and pick fruit from the saddle (enemies still come first)
   const o = eye(), d = lookDir(), it = item(), hit = raycastBlock(o, d, 6), ht = hit && hit.t <= 5.5 ? hit.t : 99;
   const zt = targetZombie(o, d, (it.reach || 3.4) + 1), lt = lampHit(o, d, hit);
@@ -6599,7 +6599,7 @@ function smartKind() { // "now": use it at once (people, animals), "tap": a quic
   if (isDoor(hb) || isGate(hb) || FRUIT[hb] || USABLE.has(hb) || (hb === LACQUER && isRestoTable(hit.x, hit.y, hit.z)) || mosAt(hit.x, hit.y, hit.z) || isPopina(hit.x, hit.y, hit.z) || (babq && WORLD === "babylon" && shadufAt(hit.x, hit.y, hit.z) >= 0)) return "tap";
   if (["bow", "shuriken", "starlamp", "potion", "map", "rod", "cat", "pet", "kite", "compass"].includes(it.tool)) return null; // shooting, the Star Lantern and the like always just work
   { const mo = ht <= 5.5 && monumentInfo(hit.x, hit.y, hit.z); if (mo) return { mon: mo }; } // a monument: tell what it is
-  return it.tool ? null : "tap"; } // a block in your hand: a quick click places it, holding breaks
+  return it.tool || mouse ? null : "tap"; } // tablet: a block in your hand, a quick tap places it, holding breaks. With a mouse the left click only ever breaks (right click places)
 function stallMerchant(x, y, z) { // the whole stall counts: counter, goods, sacks, posts and awning, not just the merchant
   if (WORLD !== "samarkand" || y < SAM.L + 1 || y > SAM.L + 4) return null;
   for (const v of villagers) if (v.merch != null) { const [sx, sz] = SAM.stalls[MERCH[v.merch].stall]; if (Math.abs(x - sx) <= 2 && z - sz >= -2 && z - sz <= 1) return v; }
@@ -6614,8 +6614,8 @@ function showMonument(mo) { if (tooHardT > 0) return; tooHardT = 0.6;
   const i = monIdx[mo.name] = ((monIdx[mo.name] ?? -1) + 1) % facts.length, nm = mo.name.replace(/^the /, "The ");
   tone("sine", 900, 1300, 0.12, 0.08); toast(`🏛️ <b>${nm}</b>${facts.length > 1 ? ` <small>(${i + 1} / ${facts.length})</small>` : ""}<br><i>${facts[i]}</i><br><small>✨ Magic protects it: it can't be broken.${facts.length > 1 ? " Click again to learn more." : ""}</small>`, true); }
 let tapPending = null;
-function leftDown(shift) { if (shift) { secondary(); return; } // Shift + click: the same as a right click
-  const k = smartKind(); if (k === "now") { secondary(); return; } if (k && k.mon) { showMonument(k.mon); return; }
+function leftDown(shift, mouse) { if (shift) { secondary(); return; } // Shift + click: the same as a right click
+  const k = smartKind(mouse); if (k === "now") { secondary(); return; } if (k && k.mon) { showMonument(k.mon); return; }
   if (k === "tap") { clearTimeout(tapPending); tapPending = setTimeout(() => { tapPending = null; lmb = true; primary(); }, 230); return; } // still holding: break / mine
   lmb = true; primary(); }
 function leftUp() { if (tapPending) { clearTimeout(tapPending); tapPending = null; secondary(); } lmb = false; mining = null; }
@@ -7558,7 +7558,7 @@ function zoomBy(step) { const f = Math.max(FOV_MIN, Math.min(FOV_MAX, fovBase + 
 addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); if (playing) zoomBy(Math.sign(e.deltaY)); return; } if (playing) selectSlot(sel + Math.sign(e.deltaY)); }, { passive: false });
 addEventListener("mousemove", e => { if (document.pointerLockElement !== renderer.domElement) return;
   yaw -= e.movementX * 0.0024; pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * 0.0024)); });
-renderer.domElement.addEventListener("mousedown", e => { if (document.pointerLockElement !== renderer.domElement) return; if (e.button === 0) leftDown(e.shiftKey); if (e.button === 2) secondary(); });
+renderer.domElement.addEventListener("mousedown", e => { if (document.pointerLockElement !== renderer.domElement) return; if (e.button === 0) leftDown(e.shiftKey, true); if (e.button === 2) secondary(); });
 addEventListener("mouseup", e => { if (e.button === 0) leftUp(); });
 addEventListener("contextmenu", e => e.preventDefault());
 function show(id) { for (const s of ["title", "pause", "dead", "inv", "forge", "shop", "help", "finale", "back", "story", "djinn"]) $(s).classList.toggle("hidden", s !== id); $("hud").classList.toggle("hidden", id === "title"); }
